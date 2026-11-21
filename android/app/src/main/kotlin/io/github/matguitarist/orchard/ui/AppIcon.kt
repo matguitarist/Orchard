@@ -1,0 +1,159 @@
+package io.github.matguitarist.orchard.ui
+
+import android.app.ActivityOptions
+import android.graphics.Rect
+import android.os.Bundle
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.AppEntry
+import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
+import io.github.matguitarist.orchard.ui.theme.HomeMetrics
+
+/**
+ * One app: the icon image in the continuous shape and its label under it, centered in a column-wide cell.
+ * In edit mode it jiggles, carries the "–" badge, doesn't open, and offers TalkBack move actions.
+ */
+@Composable
+fun AppIcon(
+    app: AppEntry,
+    metrics: HomeMetrics,
+    /** Null in edit mode: tapping an icon does nothing then. */
+    onOpen: ((AppEntry, Rect, Bundle) -> Unit)?,
+    showLabel: Boolean,
+    modifier: Modifier = Modifier,
+    /** The rotation in degrees, read while drawing; null keeps the icon still. */
+    jiggle: (() -> Float)? = null,
+    /** Shows the "–" badge (S-008). */
+    onRemove: (() -> Unit)? = null,
+    actions: List<CustomAccessibilityAction> = emptyList(),
+) {
+    val view = LocalView.current
+    // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
+    val description = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
+    // Where the icon is, read only when it's tapped (not on every frame of a swipe).
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val interaction = remember { MutableInteractionSource() }
+    // iOS darkens a pressed icon at once and lets it come back on release.
+    val pressed by interaction.collectIsPressedAsState()
+    val dim by animateFloatAsState(
+        targetValue = if (pressed && onOpen != null) PRESSED_DIM else 0f,
+        animationSpec = if (pressed) snap() else tween(RELEASE_MS),
+        label = "dim",
+    )
+    val inset = (metrics.columnPitch - metrics.iconSize) / 2
+    Box(modifier.width(metrics.columnPitch).graphicsLayer { if (jiggle != null) rotationZ = jiggle() }) {
+        Column(Modifier.width(metrics.columnPitch), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                app.icon,
+                contentDescription = description,
+                modifier = Modifier
+                    .size(metrics.iconSize)
+                    .onPlaced { placed[0] = it }
+                    .semantics { if (actions.isNotEmpty()) customActions = actions }
+                    .clip(ContinuousRoundedShape.Icon)
+                    // Darken only the icon's own pixels, not the clear corners around a round icon.
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), blendMode = BlendMode.SrcAtop)
+                    }
+                    .clickable(interactionSource = interaction, indication = null, enabled = onOpen != null) {
+                        val b = placed[0]?.takeIf { it.isAttached }?.boundsInWindow()
+                        val bounds = if (b == null) Rect() else Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
+                        val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
+                        onOpen?.invoke(app, bounds, options.toBundle())
+                    },
+            )
+            if (showLabel) Text(
+                app.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = TextStyle(
+                    color = Color.White, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp,
+                    // iOS keeps Home labels at 12 pt whatever the text size setting, so undo the font scale.
+                    fontSize = (metrics.labelFont.value / LocalDensity.current.fontScale).sp,
+                    shadow = Shadow(Color(0x59000000), blurRadius = 3f),
+                ),
+                // The label is already read through the image's description.
+                modifier = Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp).clearAndSetSemantics {},
+            )
+        }
+        if (onRemove != null) {
+            val removeLabel = stringResource(R.string.remove_badge, app.label)
+            // A 48 dp target centered on the badge, which sits 3.3 pt inside the icon's top-left corner.
+            Box(
+                Modifier
+                    .offset(x = inset + metrics.badgeInset - HomeGeometry.BADGE_TOUCH / 2, y = metrics.badgeInset - HomeGeometry.BADGE_TOUCH / 2)
+                    .size(HomeGeometry.BADGE_TOUCH)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onRemove)
+                    .semantics { contentDescription = removeLabel },
+                contentAlignment = Alignment.Center,
+            ) {
+                RemoveBadge(Modifier.size(metrics.deleteBadge))
+            }
+        }
+    }
+}
+
+/** The "–" badge: a light grey disc with a dark bar, as in iOS edit mode. */
+@Composable
+fun RemoveBadge(modifier: Modifier = Modifier) {
+    Canvas(modifier.clip(CircleShape).background(BadgeFill)) {
+        val bar = size.width * 0.42f
+        val y = size.height / 2
+        drawLine(BadgeInk, Offset((size.width - bar) / 2, y), Offset((size.width + bar) / 2, y), size.width * 0.1f, StrokeCap.Round)
+    }
+}
+
+private val BadgeFill = Color(0xF0E5E5EA)
+private val BadgeInk = Color(0xFF1C1C1E)
+private const val PRESSED_DIM = 0.35f
+private const val RELEASE_MS = 200

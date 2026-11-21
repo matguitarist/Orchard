@@ -41,19 +41,18 @@ import kotlinx.coroutines.withContext
 /** Which welcome card shows, if any (S-001). */
 enum class WelcomeStep { Home, Glass, Done }
 
-/** An app placed on a page, at column [x] and row [y]. */
-data class PlacedApp(val x: Int, val y: Int, val app: AppEntry)
-
-/** What the Home Screen draws: each page's apps and the dock's, in order. */
-data class HomeContent(val pages: List<List<PlacedApp>> = listOf(emptyList()), val dock: List<AppEntry> = emptyList())
-
 data class HomeState(
     val step: WelcomeStep = WelcomeStep.Done,
     val homeRefused: Boolean = false,
     val wallpaperAccess: Boolean = false,
     /** Orchard's own copy of the wallpaper, or null when access is off: the glass is tinted then. */
     val wallpaper: ImageBitmap? = null,
-    val home: HomeContent = HomeContent(),
+    /** The saved Home Screen (S-003). */
+    val layout: HomeLayout = HomeLayout.Empty,
+    /** The installed apps by key. An item without one (an app of a paused work profile) isn't drawn. */
+    val apps: Map<AppKey, AppEntry> = emptyMap(),
+    /** Edit mode (S-007): icons jiggle and can be moved. */
+    val editing: Boolean = false,
     /** Counts Home button presses while Orchard is showing: each one goes back to the first page, as on iOS. */
     val homePresses: Int = 0,
     /** Battery saver: the glass turns into a tinted platter. */
@@ -65,6 +64,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val apps = AppsRepository(app)
     private val store = LayoutStore(app)
     private val loading = Mutex()
+    /** Every read and write of layout.db, one at a time and in order. */
+    private val disk = Dispatchers.IO.limitedParallelism(1)
+    private var layoutLoaded = false
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
@@ -109,7 +111,34 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    fun homePressed() = _state.update { it.copy(homePresses = it.homePresses + 1) }
+    /** The Home button ends edit mode; otherwise it goes back to the first page. */
+    fun homePressed() {
+        if (_state.value.editing) finishEditing() else _state.update { it.copy(homePresses = it.homePresses + 1) }
+    }
+
+    fun startEditing() = _state.update { it.copy(editing = true) }
+
+    /** Ends edit mode: pages left empty go, and the layout is saved. */
+    fun finishEditing() {
+        val layout = LayoutPlanner.compact(_state.value.layout)
+        _state.update { it.copy(editing = false, layout = layout) }
+        save(layout)
+    }
+
+    /** Moves [app] to [target] and saves at once. False when the drop is refused (a full dock). */
+    fun move(app: AppKey, target: Place): Boolean {
+        val current = _state.value.layout
+        val moved = LayoutPlanner.move(current, app, target) ?: return false
+        if (moved != current) {
+            _state.update { it.copy(layout = moved) }
+            save(moved)
+        }
+        return true
+    }
+
+    private fun save(layout: HomeLayout) {
+        viewModelScope.launch(disk) { store.save(layout) }
+    }
 
     private fun nextStep(ctx: Application): WelcomeStep = when {
         !HomeRole.isHeld(ctx) -> WelcomeStep.Home
@@ -145,37 +174,29 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         loadApps()
     }
 
-    /** Reads the installed apps, brings the saved layout up to date (or makes the first one), and saves it. */
+    /**
+     * Reads the installed apps and brings the layout up to date: the saved one on the first read (or a new
+     * one on the very first launch), the one in memory after that. Saves it when it changed.
+     */
     private fun loadApps() {
         viewModelScope.launch {
-            val home = withContext(Dispatchers.IO) {
-                loading.withLock {
-                    val installed = apps.load()
-                    val keys = installed.apps.map { it.key }
-                    val saved = store.load()
-                    val layout = if (saved == null) {
-                        LayoutPlanner.first(keys, DockDefaults.packages(getApplication()), installed.personalSerial)
-                    } else {
-                        LayoutPlanner.reconcile(saved, keys, installed.readSerials)
-                    }
-                    if (layout != saved) store.save(layout)
-                    content(layout, installed.apps.associateBy { it.key })
+            loading.withLock {
+                val installed = withContext(disk) { apps.load() }
+                val keys = installed.apps.map { it.key }
+                // Read after the apps, so a move made meanwhile is kept.
+                val saved = if (layoutLoaded) _state.value.layout else withContext(disk) { store.load() }
+                val layout = if (saved == null) {
+                    val dock = withContext(Dispatchers.IO) { DockDefaults.packages(getApplication()) }
+                    LayoutPlanner.first(keys, dock, installed.personalSerial)
+                } else {
+                    LayoutPlanner.reconcile(saved, keys, installed.readSerials)
                 }
+                layoutLoaded = true
+                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }) }
+                if (layout != saved) save(layout)
             }
-            _state.update { it.copy(home = home) }
         }
     }
-
-    /** Apps of a profile that wasn't read (a paused work profile) keep their place but aren't drawn. */
-    private fun content(layout: HomeLayout, byKey: Map<AppKey, AppEntry>) = HomeContent(
-        pages = (0 until layout.pageCount).map { page ->
-            layout.page(page).mapNotNull { item ->
-                val cell = item.place as Place.Cell
-                byKey[item.app]?.let { PlacedApp(cell.x, cell.y, it) }
-            }
-        },
-        dock = layout.dock.mapNotNull { byKey[it.app] },
-    )
 
     override fun onCleared() {
         WallpaperManager.getInstance(getApplication()).removeOnColorsChangedListener(colorsListener)

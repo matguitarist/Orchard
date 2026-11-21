@@ -1,0 +1,71 @@
+package io.github.matguitarist.orchard.ui
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.matguitarist.orchard.data.COLUMNS
+import io.github.matguitarist.orchard.data.DOCK_SLOTS
+import io.github.matguitarist.orchard.data.ROWS
+import io.github.matguitarist.orchard.ui.theme.HomeMetrics
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Where things are on screen, in pixels from the window's top-left, for hit tests and drops (S-007). */
+class HomeGeometry(
+    val metrics: HomeMetrics,
+    private val density: Density,
+    safeTop: Dp,
+    val width: Float,
+    val height: Float,
+) {
+    private fun Dp.px() = with(density) { toPx() }
+
+    val icon = metrics.iconSize.px()
+    val gridTop = (safeTop + metrics.gridTopBelowSafeArea).px()
+    val dockTop = height - (metrics.dockBottomInset + metrics.dockHeight).px()
+    val pillTop = height - (metrics.pillBottom + metrics.dotsHeight).px()
+    /** How close to a side edge a dragged icon must be held to turn the page. */
+    val edge = metrics.iconSize.px() * 0.45f
+    private val badgeReach = with(density) { BADGE_TOUCH.toPx() } / 2
+
+    /** An icon image's top-left on a page. */
+    fun cellIcon(x: Int, y: Int) = Offset(metrics.iconLeft(x).px(), gridTop + metrics.iconTop(y).px())
+
+    /** A dock icon's top-left when the dock holds [count] apps. */
+    fun dockIcon(slot: Int, count: Int) = Offset(metrics.dockIconLeft(slot, count).px(), height - metrics.dockIconBottom.px() - icon)
+
+    fun iconRect(topLeft: Offset) = Rect(topLeft, Size(icon, icon))
+
+    /** The "–" badge's center for an icon at [topLeft]: 3.3 pt inside its top-left corner. */
+    fun badgeCenter(topLeft: Offset) = topLeft + Offset(metrics.badgeInset.px(), metrics.badgeInset.px())
+
+    fun nearBadge(point: Offset, topLeft: Offset): Boolean {
+        val c = badgeCenter(topLeft)
+        return abs(point.x - c.x) <= badgeReach && abs(point.y - c.y) <= badgeReach
+    }
+
+    /** The cell whose icon is nearest an icon centered at [center]. */
+    fun cellNear(center: Offset): Pair<Int, Int> {
+        val x = ((center.x - metrics.iconLeft(0).px() - icon / 2) / metrics.columnPitch.px()).roundToInt()
+        val y = ((center.y - gridTop - icon / 2) / metrics.rowPitch.px()).roundToInt()
+        return x.coerceIn(0, COLUMNS - 1) to y.coerceIn(0, ROWS - 1)
+    }
+
+    fun overDock(center: Offset) = center.y > dockTop
+
+    /** The dock slot nearest [x] when the dock will hold [count] apps. */
+    fun dockSlotNear(x: Float, count: Int): Int {
+        val n = count.coerceIn(1, DOCK_SLOTS)
+        return (0 until n).minBy { abs(dockIcon(it, n).x + icon / 2 - x) }
+    }
+
+    /** The top bar and the pill: taps there belong to their buttons, not to the wallpaper. */
+    fun inChrome(point: Offset) = point.y < gridTop || (point.y > pillTop && point.y < dockTop)
+
+    companion object {
+        val BADGE_TOUCH = 48.dp
+    }
+}

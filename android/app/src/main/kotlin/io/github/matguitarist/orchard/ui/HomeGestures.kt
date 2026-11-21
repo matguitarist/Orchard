@@ -1,0 +1,121 @@
+package io.github.matguitarist.orchard.ui
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.pointerInput
+
+/** What a gesture on the Home Screen does; the screen decides with what it knows (S-007). */
+interface HomeGestureHandler {
+    /** Off while a menu is open: its scrim takes the taps. */
+    val enabled: Boolean
+    val editing: Boolean
+    /** The icon under [point], with its top-left, or null over the wallpaper. */
+    fun iconAt(point: Offset): IconHit?
+    /** Buttons, badges, the pill: their own clickables handle them. */
+    fun isControl(point: Offset): Boolean
+    fun onLongPress(hit: IconHit)
+    /** A long press on the wallpaper goes straight to edit mode, as on iOS 27. */
+    fun onLongPressWallpaper()
+    /** Still holding after the menu showed: edit mode starts, as on iOS. */
+    fun onHeld()
+    /** [touched] is where the finger first came down: where on the icon it holds it. */
+    fun onDragStart(hit: IconHit, touched: Offset, finger: Offset)
+    fun onDrag(finger: Offset)
+    fun onDragEnd()
+    fun onTapWallpaper()
+}
+
+class IconHit(val key: io.github.matguitarist.orchard.data.AppKey, val topLeft: Offset)
+
+/**
+ * The Home Screen's own gestures, seen before the pager and the icons (Initial pass):
+ * - outside edit mode: a long press on an icon opens its menu; holding on starts edit mode; moving then drags
+ * - in edit mode: touching an icon and moving drags it; tapping the wallpaper ends edit mode
+ * Taps on icons, and swipes that don't start on a dragged icon, go on to the icons and the pager.
+ */
+fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(handler) {
+    val slop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (!handler.enabled || handler.isControl(down.position)) return@awaitEachGesture
+        val hit = handler.iconAt(down.position)
+        val id = down.id
+
+        if (handler.editing) {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@awaitEachGesture
+                if (!change.pressed) {
+                    if (hit == null) handler.onTapWallpaper() else change.consume()
+                    return@awaitEachGesture
+                }
+                if ((change.position - down.position).getDistance() > slop) {
+                    if (hit == null) return@awaitEachGesture // a page swipe
+                    change.consume()
+                    dragIcon(handler, hit, id, down.position, change.position)
+                    return@awaitEachGesture
+                }
+                if (hit != null) change.consume()
+            }
+        }
+
+        if (hit == null) {
+            if (withTimeoutOrNull(LONG_PRESS_MS) { liftedOrMoved(id, down.position, slop) } != null) return@awaitEachGesture
+            handler.onLongPressWallpaper()
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@awaitEachGesture
+                change.consume()
+                if (!change.pressed) return@awaitEachGesture
+            }
+        }
+        // Lifted or moved before the long press: a tap for the icon, or a swipe for the pager.
+        if (withTimeoutOrNull(LONG_PRESS_MS) { liftedOrMoved(id, down.position, slop) } != null) return@awaitEachGesture
+        handler.onLongPress(hit)
+        var held = false
+        while (true) {
+            val event = if (held) awaitPointerEvent(PointerEventPass.Initial)
+            else withTimeoutOrNull(HOLD_TO_EDIT_MS - LONG_PRESS_MS) { awaitPointerEvent(PointerEventPass.Initial) }
+            if (event == null) {
+                held = true
+                handler.onHeld()
+                continue
+            }
+            val change = event.changes.firstOrNull { it.id == id } ?: return@awaitEachGesture
+            change.consume() // so the icon doesn't also open the app
+            if (!change.pressed) return@awaitEachGesture
+            if ((change.position - down.position).getDistance() > slop) {
+                dragIcon(handler, hit, id, down.position, change.position)
+                return@awaitEachGesture
+            }
+        }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.liftedOrMoved(id: PointerId, start: Offset, slop: Float): Boolean {
+    while (true) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return true
+        if (!change.pressed || (change.position - start).getDistance() > slop) return true
+    }
+}
+
+private suspend fun AwaitPointerEventScope.dragIcon(handler: HomeGestureHandler, hit: IconHit, id: PointerId, touched: Offset, at: Offset) {
+    handler.onDragStart(hit, touched, at)
+    try {
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: break
+            change.consume()
+            if (!change.pressed) break
+            handler.onDrag(change.position)
+        }
+    } finally {
+        handler.onDragEnd()
+    }
+}
+
+/** iOS opens an icon's menu after about half a second, and edit mode if the finger stays a second. */
+private const val LONG_PRESS_MS = 450L
+private const val HOLD_TO_EDIT_MS = 1100L

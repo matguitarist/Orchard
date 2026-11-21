@@ -101,7 +101,7 @@ UX:
 - States: a full page pushes the last item to the next page; a full dock refuses the drop with a bounce
 - Words: "Edit Home Screen" / « Modifier l'écran d'accueil »; "Done" / « OK »
 - Access: TalkBack custom actions "Move to page…" and "Move to dock"; Reduce Motion stops the jiggle
-Status: todo
+Status: done 2026-11-21. A long press on the wallpaper also starts edit mode, as on iOS 27 (13-wallpaper-press). The Edit button opens the edit menu (Add Widget, Customize, Edit Pages, Settings), greyed until each exists. Layout saving is checked on the Pixel (force-stop); the move rules are unit-tested (MoveTest). While icons jiggle, `uiautomator dump` can't get an idle screen, so checks tap by coordinates.
 
 ### S-008 Remove an app from the Home Screen
 As the user, I tap the "–" on an app and choose to take it off the page or uninstall it.
@@ -143,7 +143,7 @@ Acceptance:
 - [snap] Settings has grouped inset lists (Home app, Wallpaper access, Language, About) in light and dark, in English and French.
 - [unit] Language offers System, English, Français.
 UX:
-- Flow: Long-press the wallpaper → glass menu → Settings → back gesture returns home
+- Flow: Long-press the wallpaper (edit mode) → Edit button → glass menu → Settings → back gesture returns home. This follows iOS 27, where the wallpaper long-press opens edit mode (S-007).
 - Surface: screen (a place people come back to)
 - States: not the home app: a top row "Set Orchard as Home app"
 - Words: "Settings" / « Réglages »; "Language" / « Langue »; "Wallpaper access" / « Accès au fond d'écran »
@@ -455,6 +455,7 @@ Status: todo
 - Today View to the left of page 1.
 - Smart Rotate for stacks.
 - XL widgets for Orchard's own widgets (weather, photos).
+- A Settings choice to pan the wallpaper with the pages (WallpaperScroll does the math; iOS keeps it still, and so does Orchard by default).
 
 ## Dropped
 - Fake lock screen: reviewers say it fights the real one.

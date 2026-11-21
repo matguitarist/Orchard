@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,11 +17,22 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
     val state by model.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
-            home = state.home,
+            layout = state.layout,
+            apps = state.apps,
+            editing = state.editing,
             homePresses = state.homePresses,
             wallpaper = state.wallpaper,
             frostedGlass = !state.powerSave,
-            onOpen = model::open,
+            actions = remember(model) {
+                HomeActions(
+                    open = model::open,
+                    move = model::move,
+                    startEditing = model::startEditing,
+                    finishEditing = model::finishEditing,
+                    remove = { },
+                    openSettings = null,
+                )
+            },
             modifier = Modifier.fillMaxSize(),
         )
         when (state.step) {

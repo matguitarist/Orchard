@@ -18,4 +18,18 @@
     <string name="pill_search">Search</string>
     <!-- TalkBack, for the page dots: "Page 2 of 3". -->
     <string name="page_of">Page %1$d of %2$d</string>
+    <!-- Edit mode (S-007). -->
+    <string name="edit_home_screen">Edit Home Screen</string>
+    <string name="edit">Edit</string>
+    <string name="done">Done</string>
+    <string name="add_widget">Add Widget</string>
+    <string name="customize">Customize</string>
+    <string name="edit_pages">Edit Pages</string>
+    <string name="settings">Settings</string>
+    <!-- TalkBack, for the "–" badge on an app in edit mode: "Remove Maps". -->
+    <string name="remove_badge">Remove %1$s</string>
+    <!-- TalkBack actions on an app in edit mode. -->
+    <string name="move_to_dock">Move to Dock</string>
+    <string name="move_to_page">Move to page %1$d</string>
+    <string name="move_to_new_page">Move to a new page</string>
 </resources>

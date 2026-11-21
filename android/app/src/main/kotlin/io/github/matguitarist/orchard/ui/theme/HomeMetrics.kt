@@ -47,6 +47,17 @@ class HomeMetrics(screenWidthDp: Float) {
     /** Blur of the glass, by eye against the reference. */
     val glassBlur: Dp = pt(14f)
     val deleteBadge: Dp = pt(26f)
+    /** The badge's center sits this far inside the icon image's top-left corner. */
+    val badgeInset: Dp = pt(3.3f)
+    /** Edit mode's top buttons: 68 × 28 pt capsules, lefts at 52.3 and 319.7 pt. */
+    val topButtonWidth: Dp = pt(68f)
+    val topButtonHeight: Dp = pt(28f)
+    val topButtonLeft: Dp = pt(52.3f)
+    val topButtonRight: Dp = pt(IOS_WIDTH - 319.7f - 68f)
+    /** Glass menus: rows 44 pt high, 250 pt wide (by eye from 03-icon-menu). */
+    val menuWidth: Dp = pt(250f)
+    val menuRow: Dp = pt(44f)
+    val menuCorner: Dp = pt(26f)
     /** Dock icons: 68 pt images 96 pt apart, centered, vertically centered in the 117.3 pt dock frame. */
     val dockIconPitch: Dp = pt(96f)
     /** From the dock icon's bottom to the screen's bottom edge: 956 − (821.7 + (117.3 + 68) ÷ 2). */

@@ -52,7 +52,7 @@ object LayoutPlanner {
         val kept = layout.items
             .filter { it.app.userSerial !in readSerials || it.app in present }
             .distinctBy { it.app }
-        val compacted = dropEmptyPages(HomeLayout(layout.pageCount, kept))
+        val compacted = compact(HomeLayout(layout.pageCount, kept))
         val placed = compacted.items.mapTo(HashSet()) { it.app }
         val occupied = compacted.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
         var pageCount = compacted.pageCount
@@ -69,13 +69,94 @@ object LayoutPlanner {
         return HomeLayout(pageCount, compacted.items + added)
     }
 
+    /**
+     * Edit mode (S-007): moves [app] to [target], iOS style.
+     * - Leaving a page, the apps after it on that page slide back one cell, up to the first gap.
+     * - Landing on a taken cell pushes the apps from there forward one cell, up to the first gap; when the
+     *   page is full, its last app goes to the start of the next page (made if needed), and so on.
+     * - The dock holds [DOCK_SLOTS] apps in order; a full dock refuses the drop (null).
+     * Empty pages stay until edit mode ends ([compact]).
+     */
+    fun move(layout: HomeLayout, app: AppKey, target: Place): HomeLayout? {
+        val item = layout.items.firstOrNull { it.app == app } ?: return null
+        if (item.place == target) return layout
+        val without = remove(layout, app)
+        return when (target) {
+            is Place.Dock -> {
+                val dock = without.dock.map { it.app }
+                if (dock.size >= DOCK_SLOTS) return null
+                val order = dock.toMutableList().apply { add(target.slot.coerceIn(0, dock.size), app) }
+                HomeLayout(
+                    without.pageCount,
+                    without.items.filter { it.place !is Place.Dock } + order.mapIndexed { slot, a -> HomeItem(a, Place.Dock(slot)) },
+                )
+            }
+            is Place.Cell -> insert(without, app, target)
+        }
+    }
+
+    /** Takes [app] out: the apps after it on its page slide back to the first gap; the dock closes up. */
+    fun remove(layout: HomeLayout, app: AppKey): HomeLayout {
+        val item = layout.items.firstOrNull { it.app == app } ?: return layout
+        val rest = layout.items - item
+        return when (val place = item.place) {
+            is Place.Dock -> HomeLayout(
+                layout.pageCount,
+                rest.filter { it.place !is Place.Dock } +
+                    rest.filter { it.place is Place.Dock }.sortedBy { (it.place as Place.Dock).slot }
+                        .mapIndexed { slot, it -> it.copy(place = Place.Dock(slot)) },
+            )
+            is Place.Cell -> {
+                val byIndex = rest.filter { (it.place as? Place.Cell)?.page == place.page }.associateBy { index(it.place as Place.Cell) }
+                val moved = HashMap<AppKey, Place>()
+                var k = index(place) + 1
+                while (k < CELLS_PER_PAGE) {
+                    val next = byIndex[k] ?: break
+                    moved[next.app] = cellAt(place.page, k - 1)
+                    k++
+                }
+                HomeLayout(layout.pageCount, rest.map { moved[it.app]?.let { p -> it.copy(place = p) } ?: it })
+            }
+        }
+    }
+
+    private fun insert(layout: HomeLayout, app: AppKey, cell: Place.Cell): HomeLayout {
+        val pageCount = maxOf(layout.pageCount, cell.page + 1)
+        val byIndex = layout.items.filter { (it.place as? Place.Cell)?.page == cell.page }.associateBy { index(it.place as Place.Cell) }
+        val start = index(cell)
+        var end = start
+        while (end < CELLS_PER_PAGE && byIndex[end] != null) end++
+        // Apps start..end−1 move forward one cell; with no gap left on the page, the last one moves on.
+        val overflow = if (end == CELLS_PER_PAGE) byIndex[CELLS_PER_PAGE - 1] else null
+        val moved = HashMap<AppKey, Place>()
+        val lastShifted = if (overflow == null) end else CELLS_PER_PAGE - 1
+        for (k in start until lastShifted) {
+            moved[byIndex.getValue(k).app] = cellAt(cell.page, k + 1)
+        }
+        val items = layout.items.filter { it.app != overflow?.app }.map { moved[it.app]?.let { p -> it.copy(place = p) } ?: it } +
+            HomeItem(app, cellAt(cell.page, start))
+        val placed = HomeLayout(pageCount, items)
+        return if (overflow == null) placed else insert(placed, overflow.app, Place.Cell(cell.page + 1, 0, 0))
+    }
+
+    /** Where "Move to page" puts an app: the page's first free cell, or its last cell when it's full. */
+    fun firstFreeCell(layout: HomeLayout, page: Int): Place.Cell {
+        val taken = layout.page(page).mapTo(HashSet()) { index(it.place as Place.Cell) }
+        val free = (0 until CELLS_PER_PAGE).firstOrNull { it !in taken } ?: (CELLS_PER_PAGE - 1)
+        return cellAt(page, free)
+    }
+
+    private fun index(cell: Place.Cell) = cell.y * COLUMNS + cell.x
+    private fun cellAt(page: Int, index: Int) = Place.Cell(page, index % COLUMNS, index / COLUMNS)
+
     private fun cellAt(index: Int) = Place.Cell(
         page = index / CELLS_PER_PAGE,
         x = index % COLUMNS,
         y = (index % CELLS_PER_PAGE) / COLUMNS,
     )
 
-    private fun dropEmptyPages(layout: HomeLayout): HomeLayout {
+    /** Removes pages with nothing on them, keeping at least one: on reconcile, and when edit mode ends. */
+    fun compact(layout: HomeLayout): HomeLayout {
         val used = layout.items.mapNotNull { (it.place as? Place.Cell)?.page }.toSortedSet()
         if (used.size == layout.pageCount) return layout
         val renumber = used.withIndex().associate { (new, old) -> old to new }
