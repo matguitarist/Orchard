@@ -112,4 +112,12 @@
     <string name="icon_pack_own">Leur propre icône</string>
     <string name="edit_icon">Modifier l’icône</string>
     <string name="edit_icon_own">Icône de l’app</string>
+    <string name="customize_look">Apparence</string>
+    <string name="look_default">Par défaut</string>
+    <string name="look_dark">Sombre</string>
+    <string name="look_clear">Transparent</string>
+    <string name="look_tinted">Teinté</string>
+    <string name="appearance_light">Clair</string>
+    <string name="appearance_dark">Sombre</string>
+    <string name="appearance_auto">Auto</string>
 </resources>

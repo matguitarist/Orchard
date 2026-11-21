@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.data.IconLook
+import androidx.compose.runtime.CompositionLocalProvider
 import android.graphics.RectF
 import io.github.matguitarist.orchard.data.IconStyle
 import android.provider.Settings
@@ -126,7 +128,7 @@ fun HomeScreen(
 
     // iOS keeps the wallpaper still while the pages slide. (Panning it is a later choice in Settings.)
     val wallpaperX = { WallpaperScroll.offset(0f, 1) }
-    val look = GlassLook(wallpaper, wallpaperX, frostedGlass, dark)
+    val look = GlassLook(wallpaper, wallpaperX, frostedGlass, dark, clear = iconStyle.look == IconLook.Clear)
     ReportWallpaperOffsets(pager, c.pageCount)
     LaunchedEffect(homePresses) {
         if (homePresses == 0) return@LaunchedEffect
@@ -175,197 +177,203 @@ fun HomeScreen(
 
     val moves = rememberAccessibilityMoves(c)
 
-    BoxWithConstraints(modifier) {
-        val metrics = remember(maxWidth) { HomeMetrics(maxWidth.value) }
-        val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val geometry = remember(metrics, safeTop, constraints) {
-            HomeGeometry(metrics, density, safeTop, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        }
-        c.geometry = geometry
-        val columnInset = with(density) { ((metrics.columnPitch - metrics.iconSize) / 2).toPx() }
-        LaunchedEffect(pager.currentPage) { c.drag?.let(c::retarget) }
-
-        // Swipe home into the icon (S-009): the dock's icons always show; a page's only when it's the one showing.
-        if (icons != null) {
-            DisposableEffect(icons, geometry) {
-                icons.find = { app -> c.iconOf(app)?.let { geometry.iconRect(it) }?.let { RectF(it.left, it.top, it.right, it.bottom) } }
-                onDispose { icons.find = { null } }
+    // Clear icons sit on glass (S-032): their renderer leaves the plate empty for it.
+    val iconGlass = if (iconStyle.look == IconLook.Clear && iconStyle.pack == null) {
+        GlassLook(wallpaper, wallpaperX, frostedGlass, iconStyle.darkIcons(dark))
+    } else null
+    CompositionLocalProvider(LocalIconGlass provides iconGlass) {
+        BoxWithConstraints(modifier) {
+            val metrics = remember(maxWidth) { HomeMetrics(maxWidth.value) }
+            val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val geometry = remember(metrics, safeTop, constraints) {
+                HomeGeometry(metrics, density, safeTop, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             }
-        }
+            c.geometry = geometry
+            val columnInset = with(density) { ((metrics.columnPitch - metrics.iconSize) / 2).toPx() }
+            LaunchedEffect(pager.currentPage) { c.drag?.let(c::retarget) }
 
-        // Hold a dragged icon at a side edge for 600 ms to turn the page, adding one past the last.
-        val edge by remember {
-            derivedStateOf {
-                val d = c.drag ?: return@derivedStateOf 0
-                when {
-                    d.finger.x < geometry.edge -> -1
-                    d.finger.x > geometry.width - geometry.edge -> 1
-                    else -> 0
+            // Swipe home into the icon (S-009): the dock's icons always show; a page's only when it's the one showing.
+            if (icons != null) {
+                DisposableEffect(icons, geometry) {
+                    icons.find = { app -> c.iconOf(app)?.let { geometry.iconRect(it) }?.let { RectF(it.left, it.top, it.right, it.bottom) } }
+                    onDispose { icons.find = { null } }
                 }
             }
-        }
-        LaunchedEffect(edge) {
-            if (edge == 0) return@LaunchedEffect
-            while (true) {
-                delay(EDGE_HOLD_MS)
-                val next = pager.currentPage + edge
-                if (next < 0) break
-                if (next >= pager.pageCount) {
-                    c.extraPage = true
-                    snapshotFlow { pager.pageCount }.first { it > next }
-                }
-                // Its own job: moving off the edge mid-turn must not leave the pages half-way.
-                scope.launch { pager.animateScrollToPage(next) }.join()
-            }
-        }
 
-        val shown = c.shown
-        val hidden = c.hidden
-        @Composable
-        fun Item(key: ItemKey, showLabel: Boolean, itemModifier: Modifier) = ItemIcon(c, key, look, metrics, showLabel, moves, itemModifier)
-
-        Box(
-            Modifier
-                .fillMaxSize()
-                .swipeDown(
-                    // A stack of widgets takes its own vertical swipes (S-027).
-                    enabled = { at -> !c.editing && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
-                    onSwipeDown = { NotificationShade.expand(context) },
-                )
-                .homeGestures(c.gestures),
-        ) {
-          // Everything behind an open folder blurs and dims as it zooms open (S-013).
-          val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
-          // An App Library tile opened blurs it the same way.
-          val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch || c.pagesDraft != null || c.widgetGallery) 1f else 0f, tween(220), label = "group")
-          Box(
-              Modifier
-                  .fillMaxSize()
-                  .graphicsLayer {
-                      val p = maxOf(c.folderZoom.value, groupOpen)
-                      if (p > 0.01f) renderEffect = BlurEffect(folderBlur * p, folderBlur * p, TileMode.Clamp)
-                  },
-          ) {
-            // Orchard's copy of the wallpaper; without it the system wallpaper shows through the window.
-            // It blurs as the App Library slides in.
-            val libraryBlur = with(density) { metrics.glassBlur.toPx() } * 2f
-            wallpaper?.let {
-                WallpaperCopy(
-                    it, wallpaperX,
-                    Modifier.fillMaxSize().graphicsLayer {
-                        val p = libraryShare()
-                        if (p > 0.01f) renderEffect = BlurEffect(libraryBlur * p, libraryBlur * p, TileMode.Clamp)
-                    },
-                )
-            }
-            HorizontalPager(
-                pager,
-                Modifier.fillMaxSize(),
-                userScrollEnabled = c.drag == null && c.categoryMenu == null && c.pagesDraft == null && !c.widgetGallery,
-                flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 350f)),
-                overscrollEffect = remember { RubberBandOverscroll() },
-            ) { index ->
-                if (index >= c.pageCount) {
-                    AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) })
-                    return@HorizontalPager
-                }
-                // Each page draws into its own layer, so sliding it only moves the layer.
-                Box(Modifier.fillMaxSize().graphicsLayer().padding(top = safeTop + metrics.gridTopBelowSafeArea)) {
-                    shown.page(index).forEach { item ->
-                        if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
-                        key(item.key) {
-                            val cell = item.place as Place.Cell
-                            val target = with(density) {
-                                IntOffset(
-                                    (metrics.iconLeft(cell.x) - (metrics.columnPitch - metrics.iconSize) / 2).roundToPx(),
-                                    metrics.iconTop(cell.y).roundToPx(),
-                                )
-                            }
-                            // Other items slide aside with a spring as the dragged one moves.
-                            val position by animateIntOffsetAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "cell")
-                            Item(item.key, showLabel = true, Modifier.offset { position })
-                        }
+            // Hold a dragged icon at a side edge for 600 ms to turn the page, adding one past the last.
+            val edge by remember {
+                derivedStateOf {
+                    val d = c.drag ?: return@derivedStateOf 0
+                    when {
+                        d.finger.x < geometry.edge -> -1
+                        d.finger.x > geometry.width - geometry.edge -> 1
+                        else -> 0
                     }
                 }
             }
-            PagePill(
-                pageCount = c.pageCount,
-                currentPage = pager.currentPage,
-                position = { pager.currentPage + pager.currentPageOffsetFraction },
-                // In edit mode the page dots replace the pill, as on iOS.
-                showDots = showDots || editing,
-                onPage = { scope.launch { pager.animateScrollToPage(it) } },
-                wallpaper = wallpaper,
-                wallpaperX = wallpaperX,
-                frosted = frostedGlass,
-                dark = dark,
-                metrics = metrics,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.pillBottom)
-                    .graphicsLayer { alpha = 1f - libraryShare() },
-            )
-            // The dock stays still while the pages slide.
-            GlassPlatter(
-                wallpaper = wallpaper,
-                wallpaperX = wallpaperX,
-                frosted = frostedGlass,
-                dark = dark,
-                shape = ContinuousRoundedShape.Dock,
-                blur = metrics.glassBlur,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = metrics.dockSideInset, end = metrics.dockSideInset, bottom = metrics.dockBottomInset)
-                    .fillMaxWidth()
-                    .height(metrics.dockHeight)
-                    .graphicsLayer { alpha = 1f - libraryShare() },
-            )
-            // The dock fades away on the App Library, and its icons stop answering there.
-            val dock = if (onLibrary) emptyList() else shown.dock
-            dock.forEach { item ->
-                if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
-                key(item.key) {
-                    val target = geometry.dockIcon((item.place as Place.Dock).slot, dock.size) - Offset(columnInset, 0f)
-                    val position by animateIntOffsetAsState(target.round(), spring(stiffness = Spring.StiffnessMediumLow), label = "dock")
-                    Item(item.key, showLabel = false, Modifier.offset { position }.graphicsLayer { alpha = 1f - libraryShare() })
+            LaunchedEffect(edge) {
+                if (edge == 0) return@LaunchedEffect
+                while (true) {
+                    delay(EDGE_HOLD_MS)
+                    val next = pager.currentPage + edge
+                    if (next < 0) break
+                    if (next >= pager.pageCount) {
+                        c.extraPage = true
+                        snapshotFlow { pager.pageCount }.first { it > next }
+                    }
+                    // Its own job: moving off the edge mid-turn must not leave the pages half-way.
+                    scope.launch { pager.animateScrollToPage(next) }.join()
                 }
             }
 
-            if (editing) {
-                val top = safeTop + 4.dp - (48.dp - metrics.topButtonHeight) / 2
-                GlassCapsuleButton(
-                    stringResource(R.string.edit), look, metrics, onClick = { c.editMenu = true },
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = metrics.topButtonLeft).offset(y = top),
-                )
-                GlassCapsuleButton(
-                    stringResource(R.string.done), look, metrics, onClick = actions.finishEditing, bold = true,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = metrics.topButtonRight).offset(y = top),
-                )
-            }
+            val shown = c.shown
+            val hidden = c.hidden
+            @Composable
+            fun Item(key: ItemKey, showLabel: Boolean, itemModifier: Modifier) = ItemIcon(c, key, look, metrics, showLabel, moves, itemModifier)
 
-            // The item being dragged, or flying to where it was dropped: a little larger, without its label.
-            c.drag?.let { d ->
-                ItemIcon(
-                    c, d.key, look, metrics, showLabel = false, moves = null,
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .swipeDown(
+                        // A stack of widgets takes its own vertical swipes (S-027).
+                        enabled = { at -> !c.editing && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
+                        onSwipeDown = { NotificationShade.expand(context) },
+                    )
+                    .homeGestures(c.gestures),
+            ) {
+              // Everything behind an open folder blurs and dims as it zooms open (S-013).
+              val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
+              // An App Library tile opened blurs it the same way.
+              val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch || c.pagesDraft != null || c.widgetGallery) 1f else 0f, tween(220), label = "group")
+              Box(
+                  Modifier
+                      .fillMaxSize()
+                      .graphicsLayer {
+                          val p = maxOf(c.folderZoom.value, groupOpen)
+                          if (p > 0.01f) renderEffect = BlurEffect(folderBlur * p, folderBlur * p, TileMode.Clamp)
+                      },
+              ) {
+                // Orchard's copy of the wallpaper; without it the system wallpaper shows through the window.
+                // It blurs as the App Library slides in.
+                val libraryBlur = with(density) { metrics.glassBlur.toPx() } * 2f
+                wallpaper?.let {
+                    WallpaperCopy(
+                        it, wallpaperX,
+                        Modifier.fillMaxSize().graphicsLayer {
+                            val p = libraryShare()
+                            if (p > 0.01f) renderEffect = BlurEffect(libraryBlur * p, libraryBlur * p, TileMode.Clamp)
+                        },
+                    )
+                }
+                HorizontalPager(
+                    pager,
+                    Modifier.fillMaxSize(),
+                    userScrollEnabled = c.drag == null && c.categoryMenu == null && c.pagesDraft == null && !c.widgetGallery,
+                    flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 350f)),
+                    overscrollEffect = remember { RubberBandOverscroll() },
+                ) { index ->
+                    if (index >= c.pageCount) {
+                        AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) })
+                        return@HorizontalPager
+                    }
+                    // Each page draws into its own layer, so sliding it only moves the layer.
+                    Box(Modifier.fillMaxSize().graphicsLayer().padding(top = safeTop + metrics.gridTopBelowSafeArea)) {
+                        shown.page(index).forEach { item ->
+                            if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
+                            key(item.key) {
+                                val cell = item.place as Place.Cell
+                                val target = with(density) {
+                                    IntOffset(
+                                        (metrics.iconLeft(cell.x) - (metrics.columnPitch - metrics.iconSize) / 2).roundToPx(),
+                                        metrics.iconTop(cell.y).roundToPx(),
+                                    )
+                                }
+                                // Other items slide aside with a spring as the dragged one moves.
+                                val position by animateIntOffsetAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "cell")
+                                Item(item.key, showLabel = true, Modifier.offset { position })
+                            }
+                        }
+                    }
+                }
+                PagePill(
+                    pageCount = c.pageCount,
+                    currentPage = pager.currentPage,
+                    position = { pager.currentPage + pager.currentPageOffsetFraction },
+                    // In edit mode the page dots replace the pill, as on iOS.
+                    showDots = showDots || editing,
+                    onPage = { scope.launch { pager.animateScrollToPage(it) } },
+                    wallpaper = wallpaper,
+                    wallpaperX = wallpaperX,
+                    frosted = frostedGlass,
+                    dark = dark,
+                    metrics = metrics,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.pillBottom)
+                        .graphicsLayer { alpha = 1f - libraryShare() },
+                )
+                // The dock stays still while the pages slide.
+                GlassPlatter(
+                    wallpaper = wallpaper,
+                    wallpaperX = wallpaperX,
+                    frosted = frostedGlass,
+                    dark = dark,
+                    shape = ContinuousRoundedShape.Dock,
+                    blur = metrics.glassBlur,
                     modifier = Modifier
-                        .offset { (d.finger - d.grab - Offset(columnInset, 0f)).round() }
-                        .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
+                        .align(Alignment.BottomCenter)
+                        .padding(start = metrics.dockSideInset, end = metrics.dockSideInset, bottom = metrics.dockBottomInset)
+                        .fillMaxWidth()
+                        .height(metrics.dockHeight)
+                        .graphicsLayer { alpha = 1f - libraryShare() },
                 )
-            }
-            c.settling?.let { s ->
-                ItemIcon(
-                    c, s.key, look, metrics, showLabel = false, moves = null,
-                    modifier = Modifier.offset { (s.position.value - Offset(columnInset, 0f)).round() },
-                )
-            }
+                // The dock fades away on the App Library, and its icons stop answering there.
+                val dock = if (onLibrary) emptyList() else shown.dock
+                dock.forEach { item ->
+                    if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
+                    key(item.key) {
+                        val target = geometry.dockIcon((item.place as Place.Dock).slot, dock.size) - Offset(columnInset, 0f)
+                        val position by animateIntOffsetAsState(target.round(), spring(stiffness = Spring.StiffnessMediumLow), label = "dock")
+                        Item(item.key, showLabel = false, Modifier.offset { position }.graphicsLayer { alpha = 1f - libraryShare() })
+                    }
+                }
 
-          }
-            FolderPanel(c, look, metrics, safeTop)
-            LibraryGroupPanel(c, look, metrics, safeTop)
-            LibrarySearch(c, look, metrics, safeTop)
-            EditPages(c, look, metrics, safeTop)
-            WidgetGallery(c, look, metrics, safeTop)
-            HomeOverlays(c, look, metrics, safeTop)
-            CustomizeSheet(c, iconStyle, look, metrics)
-            IconPicker(c, look, metrics)
+                if (editing) {
+                    val top = safeTop + 4.dp - (48.dp - metrics.topButtonHeight) / 2
+                    GlassCapsuleButton(
+                        stringResource(R.string.edit), look, metrics, onClick = { c.editMenu = true },
+                        modifier = Modifier.align(Alignment.TopStart).padding(start = metrics.topButtonLeft).offset(y = top),
+                    )
+                    GlassCapsuleButton(
+                        stringResource(R.string.done), look, metrics, onClick = actions.finishEditing, bold = true,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(end = metrics.topButtonRight).offset(y = top),
+                    )
+                }
+
+                // The item being dragged, or flying to where it was dropped: a little larger, without its label.
+                c.drag?.let { d ->
+                    ItemIcon(
+                        c, d.key, look, metrics, showLabel = false, moves = null,
+                        modifier = Modifier
+                            .offset { (d.finger - d.grab - Offset(columnInset, 0f)).round() }
+                            .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
+                    )
+                }
+                c.settling?.let { s ->
+                    ItemIcon(
+                        c, s.key, look, metrics, showLabel = false, moves = null,
+                        modifier = Modifier.offset { (s.position.value - Offset(columnInset, 0f)).round() },
+                    )
+                }
+
+              }
+                FolderPanel(c, look, metrics, safeTop)
+                LibraryGroupPanel(c, look, metrics, safeTop)
+                LibrarySearch(c, look, metrics, safeTop)
+                EditPages(c, look, metrics, safeTop)
+                WidgetGallery(c, look, metrics, safeTop)
+                HomeOverlays(c, look, metrics, safeTop)
+                CustomizeSheet(c, iconStyle, look, metrics)
+                IconPicker(c, look, metrics)
+            }
         }
     }
 }

@@ -73,7 +73,7 @@ class AppsRepository(private val context: Context) {
     /** The installed icon packs (S-030). */
     val packs = IconPacks(context)
 
-    fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle(), icons: Map<String, IconChoice> = emptyMap()): InstalledApps {
+    fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle(), icons: Map<String, IconChoice> = emptyMap(), systemDark: Boolean = false): InstalledApps {
         val me = android.os.Process.myUserHandle()
         val density = context.resources.displayMetrics.densityDpi
         val iconPx = (context.resources.displayMetrics.density * 64).toInt()
@@ -91,7 +91,7 @@ class AppsRepository(private val context: Context) {
                         component = info.componentName,
                         user = user,
                         label = info.label.toString(),
-                        icon = renderer.render(info.getIcon(density), user, style, iconPx, component, pack, own).asImageBitmap(),
+                        icon = renderer.render(info.getIcon(density), user, style, iconPx, component, pack, own, systemDark).asImageBitmap(),
                         isWork = user != me,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
                         category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),
@@ -105,10 +105,10 @@ class AppsRepository(private val context: Context) {
     }
 
     /** [app]'s own icon in [style]'s shape, without the pack or its choice: Edit Icon's first row (S-031). */
-    fun ownIcon(app: AppEntry, style: IconStyle): ImageBitmap? {
+    fun ownIcon(app: AppEntry, style: IconStyle, systemDark: Boolean): ImageBitmap? {
         val info = launcherApps.getActivityList(app.component.packageName, app.user).firstOrNull { it.componentName == app.component } ?: return null
         val px = (context.resources.displayMetrics.density * 64).toInt()
-        return renderer.render(info.getIcon(context.resources.displayMetrics.densityDpi), app.user, style.copy(pack = null), px).asImageBitmap()
+        return renderer.render(info.getIcon(context.resources.displayMetrics.densityDpi), app.user, style.copy(pack = null), px, systemDark = systemDark).asImageBitmap()
     }
 
     fun launch(app: AppEntry, bounds: Rect?, options: Bundle?) {

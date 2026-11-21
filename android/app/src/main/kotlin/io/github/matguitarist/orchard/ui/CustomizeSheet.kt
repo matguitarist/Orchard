@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.IconShape
 import io.github.matguitarist.orchard.data.IconStyle
+import io.github.matguitarist.orchard.data.IconLook
+import io.github.matguitarist.orchard.data.IconAppearance
+import io.github.matguitarist.orchard.data.IconColors
 import io.github.matguitarist.orchard.data.PackFallback
 import io.github.matguitarist.orchard.system.IconPack
 import androidx.compose.foundation.layout.heightIn
@@ -77,6 +80,7 @@ fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics
             val packs by produceState<List<IconPack>>(emptyList()) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
             val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
             SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { packsOpen = true })
+            LookSection(c, style, ink, s)
             Section(stringResource(R.string.customize_shape), ink, s) {
                 Row(Modifier.fillMaxWidth()) {
                     IconShape.entries.forEach { shape ->
@@ -136,6 +140,60 @@ fun SheetHeader(title: String, ink: Color, s: Float, onBack: (() -> Unit)? = nul
         Text(title, modifier = Modifier.align(Alignment.Center).padding(horizontal = (44 * s).dp), maxLines = 1, style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
     }
 }
+
+/** The looks (S-032), each previewed as a small icon, then Light, Dark or Auto for all but Dark. */
+@Composable
+private fun LookSection(c: HomeController, style: IconStyle, ink: Color, s: Float) {
+    Section(stringResource(R.string.customize_look), ink, s) {
+        Row(Modifier.fillMaxWidth()) {
+            IconLook.entries.forEach { look ->
+                Choice(lookName(look), selected = style.look == look, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(look = look)) }) {
+                    LookPreview(look, style.tint, style.shape, s)
+                }
+            }
+        }
+        if (style.look != IconLook.Dark) {
+            Row(Modifier.fillMaxWidth().padding(top = (6 * s).dp)) {
+                IconAppearance.entries.forEach { a ->
+                    Choice(appearanceName(a), selected = style.appearance == a, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(appearance = a)) }) {}
+                }
+            }
+        }
+    }
+}
+
+/** A small icon in [look]: its plate and a round glyph. */
+@Composable
+private fun LookPreview(look: IconLook, tint: Int, shape: IconShape, s: Float) {
+    val (plate, glyph) = when (look) {
+        IconLook.Default -> Color.White to Color(0xFF34C759)
+        IconLook.Dark -> Color(0xFF1C1C1E) to Color(0xFF34C759)
+        IconLook.Clear -> Color.White.copy(alpha = 0.22f) to Color.White
+        IconLook.Tinted -> Color(IconColors.tintedPlate(tint, dark = true)) to Color(tint)
+    }
+    Box(Modifier.size((44 * s).dp).clip(shape.composeShape()).background(plate), contentAlignment = Alignment.Center) {
+        Box(Modifier.size((20 * s).dp).clip(CircleShape).background(glyph))
+    }
+}
+
+@Composable
+private fun lookName(look: IconLook) = stringResource(
+    when (look) {
+        IconLook.Default -> R.string.look_default
+        IconLook.Dark -> R.string.look_dark
+        IconLook.Clear -> R.string.look_clear
+        IconLook.Tinted -> R.string.look_tinted
+    },
+)
+
+@Composable
+private fun appearanceName(a: IconAppearance) = stringResource(
+    when (a) {
+        IconAppearance.Light -> R.string.appearance_light
+        IconAppearance.Dark -> R.string.appearance_dark
+        IconAppearance.Auto -> R.string.appearance_auto
+    },
+)
 
 /** A row that opens a page of the sheet: its name, its value, a chevron. */
 @Composable

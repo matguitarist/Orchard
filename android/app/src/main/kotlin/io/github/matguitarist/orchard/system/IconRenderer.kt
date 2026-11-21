@@ -16,6 +16,8 @@ import android.os.UserHandle
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.graphics.drawable.toBitmap
 import io.github.matguitarist.orchard.data.IconPlate
+import io.github.matguitarist.orchard.data.IconColors
+import io.github.matguitarist.orchard.data.IconLook
 import io.github.matguitarist.orchard.data.AppFilter
 import io.github.matguitarist.orchard.data.PackFallback
 import io.github.matguitarist.orchard.data.IconShape
@@ -33,7 +35,11 @@ class IconRenderer(private val context: Context) {
      * [component] is "pkg/cls", how an icon pack names the app. With a [pack], its drawable wins; an app it
      * doesn't cover gets its frame, or keeps its own icon on the shape (S-030).
      */
-    fun render(icon: Drawable, user: UserHandle, style: IconStyle, size: Int, component: String = "", pack: LoadedPack? = null, chosen: Drawable? = null): Bitmap {
+    fun render(
+        icon: Drawable, user: UserHandle, style: IconStyle, size: Int, component: String = "", pack: LoadedPack? = null, chosen: Drawable? = null,
+        /** The phone's dark theme, for the Auto appearance (S-032). */
+        systemDark: Boolean = false,
+    ): Bitmap {
         // The owner's choice for this app (S-031) beats the pack.
         if (chosen != null) return badged(plain(chosen, size), user, size)
         if (pack != null) {
@@ -42,16 +48,8 @@ class IconRenderer(private val context: Context) {
         }
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        if (icon is AdaptiveIconDrawable) {
-            // Each layer is 108 units for a 72-unit icon: a quarter of the size spills out on every side.
-            val spill = size / 4
-            listOfNotNull(icon.background, icon.foreground).forEach {
-                it.setBounds(-spill, -spill, size + spill, size + spill)
-                it.draw(canvas)
-            }
-        } else {
-            drawOnPlate(canvas, icon, size)
-        }
+        val dark = style.darkIcons(systemDark)
+        if (icon is AdaptiveIconDrawable) drawAdaptive(canvas, icon, style, dark, size) else drawOnPlate(canvas, icon, size, style, dark)
         // Everything outside the shape goes, with smooth edges.
         val outside = shapePath(style.shape, size.toFloat()).apply { fillType = Path.FillType.INVERSE_WINDING }
         canvas.drawPath(outside, clear)
@@ -102,19 +100,65 @@ class IconRenderer(private val context: Context) {
      * An old icon (S-029): drawn full-bleed when it fills its square, a hair larger so no edge shows; else shrunk
      * onto a plate of its own edge color, so no white border shows around it.
      */
-    private fun drawOnPlate(canvas: Canvas, icon: Drawable, size: Int) {
+    private fun drawOnPlate(canvas: Canvas, icon: Drawable, size: Int, style: IconStyle, dark: Boolean) {
         val probe = icon.toBitmap(PROBE, PROBE, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(PROBE * PROBE).also { probe.getPixels(it, 0, PROBE, 0, 0, PROBE, PROBE) }
-        if (IconPlate.fillsSquare(pixels, PROBE, PROBE)) {
-            val bleed = size / 50
-            icon.setBounds(-bleed, -bleed, size + bleed, size + bleed)
-            icon.draw(canvas)
-            return
+        val full = IconPlate.fillsSquare(pixels, PROBE, PROBE)
+        val inset = if (full) -size / 50 else ((1 - IconPlate.SCALE) * size / 2).toInt()
+        val glyph = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
+            icon.setBounds(inset, inset, size - inset, size - inset)
+            icon.draw(Canvas(it))
         }
-        canvas.drawColor(IconPlate.color(pixels, PROBE, PROBE))
-        val inset = ((1 - IconPlate.SCALE) * size / 2).toInt()
-        icon.setBounds(inset, inset, size - inset, size - inset)
-        icon.draw(canvas)
+        when (style.look) {
+            IconLook.Default, IconLook.Dark -> {
+                if (!full) canvas.drawColor(IconPlate.color(pixels, PROBE, PROBE).let { if (dark) IconColors.darkPlate(it) else it })
+                canvas.drawBitmap(glyph, 0f, 0f, null)
+            }
+            IconLook.Tinted -> {
+                canvas.drawColor(IconColors.tintedPlate(style.tint, dark))
+                canvas.drawBitmap(glyph.mapPixels { IconColors.tintGlyph(it, style.tint) }, 0f, 0f, null)
+            }
+            IconLook.Clear -> canvas.drawBitmap(glyph.mapPixels(IconColors::clearGlyph), 0f, 0f, null)
+        }
+    }
+
+    /**
+     * An adaptive icon in its look (S-032). Each layer is 108 units for a 72-unit icon: a quarter of the size
+     * spills out on every side. Tinted and Clear use the monochrome layer when the app has one, else its
+     * foreground turned gray; Clear leaves the plate empty, for the glass Compose draws behind it.
+     */
+    private fun drawAdaptive(canvas: Canvas, icon: AdaptiveIconDrawable, style: IconStyle, dark: Boolean, size: Int) {
+        val spill = size / 4
+        fun layer(d: Drawable) = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
+            d.setBounds(-spill, -spill, size + spill, size + spill)
+            d.draw(Canvas(it))
+        }
+        val mono = icon.monochrome
+        when (style.look) {
+            IconLook.Default, IconLook.Dark -> {
+                icon.background?.let { bg -> canvas.drawBitmap(if (dark) layer(bg).mapPixels(IconColors::darkPlate) else layer(bg), 0f, 0f, null) }
+                icon.foreground?.let { canvas.drawBitmap(layer(it), 0f, 0f, null) }
+            }
+            IconLook.Tinted -> {
+                canvas.drawColor(IconColors.tintedPlate(style.tint, dark))
+                val glyph = mono?.let { layer(it).mapPixels { p -> IconColors.tintMask(p, style.tint) } }
+                    ?: icon.foreground?.let { layer(it).mapPixels { p -> IconColors.tintGlyph(p, style.tint) } }
+                glyph?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+            }
+            IconLook.Clear -> {
+                val glyph = mono?.let { layer(it).mapPixels(IconColors::clearMask) } ?: icon.foreground?.let { layer(it).mapPixels(IconColors::clearGlyph) }
+                glyph?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+            }
+        }
+    }
+
+    /** Every pixel of this bitmap through [f], in place. */
+    private inline fun Bitmap.mapPixels(f: (Int) -> Int): Bitmap {
+        val px = IntArray(width * height)
+        getPixels(px, 0, width, 0, 0, width, height)
+        for (i in px.indices) px[i] = f(px[i])
+        setPixels(px, 0, width, 0, 0, width, height)
+        return this
     }
 
     companion object {

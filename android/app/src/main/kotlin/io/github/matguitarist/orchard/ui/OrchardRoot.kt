@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
@@ -37,6 +38,8 @@ fun OrchardRoot(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     // Everything shaped like an icon takes the shape Customize chose (S-028).
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    LaunchedEffect(systemDark) { model.setSystemDark(systemDark) }
     val iconShape = state.iconStyle.shape.composeShape()
     CompositionLocalProvider(
         LocalIconShape provides iconShape,

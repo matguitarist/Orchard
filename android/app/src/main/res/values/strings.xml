@@ -148,4 +148,13 @@
     <!-- Edit Icon (S-031): the long-press menu's row, and the sheet's row that gives the app back its icon. -->
     <string name="edit_icon">Edit Icon</string>
     <string name="edit_icon_own">App’s Own Icon</string>
+    <!-- Looks (S-032): how icons are colored, as iOS's Customize names them; then light or dark icons. -->
+    <string name="customize_look">Look</string>
+    <string name="look_default">Default</string>
+    <string name="look_dark">Dark</string>
+    <string name="look_clear">Clear</string>
+    <string name="look_tinted">Tinted</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_auto">Auto</string>
 </resources>

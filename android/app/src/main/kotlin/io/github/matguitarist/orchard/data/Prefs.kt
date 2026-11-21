@@ -20,11 +20,17 @@ class Prefs(context: Context) {
             shape = IconShape.fromId(prefs.getString("iconShape", null)),
             pack = prefs.getString("iconPack", null),
             packFallback = PackFallback.fromId(prefs.getString("packFallback", null)),
+            look = IconLook.fromId(prefs.getString("iconLook", null)),
+            appearance = IconAppearance.fromId(prefs.getString("iconAppearance", null)),
+            tint = prefs.getInt("iconTint", IconStyle.DEFAULT_TINT),
         )
         set(value) = prefs.edit()
             .putString("iconShape", value.shape.id)
             .putString("iconPack", value.pack)
             .putString("packFallback", value.packFallback.id)
+            .putString("iconLook", value.look.id)
+            .putString("iconAppearance", value.appearance.id)
+            .putInt("iconTint", value.tint)
             .apply()
 
     /** Where a newly installed app goes (S-019). */

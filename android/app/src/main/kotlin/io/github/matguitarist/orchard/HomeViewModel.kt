@@ -31,6 +31,7 @@ import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.CategoryChoices
 import io.github.matguitarist.orchard.data.IconChoice
 import io.github.matguitarist.orchard.data.IconChoices
+import android.content.res.Configuration
 import io.github.matguitarist.orchard.data.componentId
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.ItemKey
@@ -344,7 +345,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadApps() {
         viewModelScope.launch {
             loading.withLock {
-                val installed = withContext(disk) { apps.load(categoryChoices.read(), _state.value.iconStyle, iconChoices.read()) }
+                val installed = withContext(disk) { apps.load(categoryChoices.read(), _state.value.iconStyle, iconChoices.read(), systemDark) }
                 val launches = withContext(disk) { launchLog.read() }
                 val keys = installed.apps.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.
@@ -384,7 +385,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun iconChoiceOf(app: AppEntry): IconChoice? = iconChoices.read()[app.componentId]
 
-    fun ownIcon(app: AppEntry): ImageBitmap? = apps.ownIcon(app, _state.value.iconStyle)
+    fun ownIcon(app: AppEntry): ImageBitmap? = apps.ownIcon(app, _state.value.iconStyle, systemDark)
+
+    /** The phone's dark theme: icons in the Auto appearance follow it (S-032). */
+    private var systemDark = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    fun setSystemDark(dark: Boolean) {
+        if (dark == systemDark) return
+        val style = _state.value.iconStyle
+        val before = style.darkIcons(systemDark)
+        systemDark = dark
+        if (style.darkIcons(dark) != before) loadApps()
+    }
 
     /** Gives [app] (in every profile) one icon of a pack, or back its own with null; every surface redraws. */
     fun setAppIcon(app: AppEntry, choice: IconChoice?) {

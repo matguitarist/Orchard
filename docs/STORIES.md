@@ -336,7 +336,7 @@ Depends: S-028
 Acceptance:
 - [unit] Dark darkens the plate and keeps the glyph. Tinted uses the monochrome layer, or a generated one, times the tint. Clear puts a white glyph on glass.
 - [snap] Each look on the same page, compared with the reference Customize screens.
-Status: todo
+Status: done
 
 ### S-033 Set the tint color
 As the user, in Tinted I drag hue and saturation sliders, or take the color from the wallpaper.

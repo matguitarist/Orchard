@@ -57,6 +57,9 @@ class GlassLook(
     val clear: Boolean = false,
 )
 
+/** The glass Clear icons sit on (S-032), or null in the other looks. */
+val LocalIconGlass = androidx.compose.runtime.staticCompositionLocalOf<GlassLook?> { null }
+
 /** A full-screen layer that closes a menu when tapped outside it. */
 @Composable
 fun Scrim(onDismiss: () -> Unit) {
