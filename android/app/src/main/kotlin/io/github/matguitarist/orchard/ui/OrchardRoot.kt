@@ -117,7 +117,7 @@ fun OrchardRoot(
             icons = model.icons,
             iconStyle = state.iconStyle,
             customizing = state.customizing,
-            profiles = state.profiles,
+            profiles = state.profiles.others,
         )
         AnimatedVisibility(
             state.settings,

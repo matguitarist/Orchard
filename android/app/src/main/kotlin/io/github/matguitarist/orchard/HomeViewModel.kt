@@ -64,7 +64,8 @@ import io.github.matguitarist.orchard.system.CalendarSource
 import io.github.matguitarist.orchard.system.BadgeListener
 import io.github.matguitarist.orchard.data.Profile
 import io.github.matguitarist.orchard.data.LayoutBackup
-import io.github.matguitarist.orchard.data.ProfileState
+import io.github.matguitarist.orchard.data.Profiles
+import io.github.matguitarist.orchard.system.LayoutFiles
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import android.appwidget.AppWidgetProviderInfo
@@ -93,10 +94,8 @@ data class HomeState(
     val step: WelcomeStep = WelcomeStep.Done,
     val homeRefused: Boolean = false,
     val wallpaperAccess: Boolean = false,
-    /** The work profile and private space (S-042). */
-    val profiles: List<ProfileState> = emptyList(),
-    /** The personal profile's serial, for matching an imported layout's apps (S-044). */
-    val personalSerial: Long = 0,
+    /** The personal profile, the work profile and the private space (S-042), for the tiles and imports. */
+    val profiles: Profiles = Profiles(),
     /** What the last export or import did, for Settings to say (S-044). */
     val backup: BackupResult? = null,
     /** Notification access for the badges (S-041). */
@@ -140,6 +139,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val launchLog = LaunchLog(app)
     private val categoryChoices = CategoryChoices(app)
     private val iconChoices = IconChoices(app)
+    private val files = LayoutFiles(app)
     /** The Android widgets on the pages (S-021). */
     val widgets = WidgetHost(app)
     private val loading = Mutex()
@@ -395,7 +395,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 // Apps gone from a profile that was read stop counting; a paused profile's apps keep theirs.
                 val gone = launches.keys.filter { it.userSerial in installed.readSerials } - keys.toSet()
                 if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
-                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, profiles = installed.profiles, personalSerial = installed.personalSerial, launches = launches - gone.toSet(), renderedTint = style.tint) }
+                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, profiles = Profiles(installed.profiles, installed.personalSerial), launches = launches - gone.toSet(), renderedTint = style.tint) }
                 if (layout != saved) save(layout)
                 // Widget ids no page uses (a crash mid-add, a restored layout) go back to the host once per start.
                 if (firstLoad) withContext(disk) { WidgetCleanup.stale(widgets.boundIds(), layout).forEach(widgets::delete) }
@@ -405,8 +405,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun profileOf(serial: Long): Profile = _state.value.profiles.firstOrNull { it.serial == serial }?.kind ?: Profile.Personal
-
     /** Export Layout (S-044): the pages, dock, folders, widgets and look, as JSON, to the file the owner picked. */
     fun exportLayout(uri: Uri) {
         viewModelScope.launch {
@@ -414,12 +412,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val json = LayoutBackup.encode(
                 s.layout,
                 LayoutBackup.Appearance(s.iconStyle, s.glassStrength, prefs.newApps),
-                refOf = { key -> LayoutBackup.AppRef(key.component, profileOf(key.userSerial), s.apps[key]?.label ?: key.packageName) },
-                profileOf = ::profileOf,
+                refOf = { key -> LayoutBackup.AppRef(key.component, s.profiles.kindOf(key.userSerial), s.apps[key]?.label ?: key.packageName) },
+                profileOf = s.profiles::kindOf,
             )
-            val ok = withContext(Dispatchers.IO) {
-                runCatching { getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) } }.isSuccess
-            }
+            val ok = files.write(uri, json)
             _state.update { it.copy(backup = if (ok) BackupResult.Exported else BackupResult.Failed) }
         }
     }
@@ -430,9 +426,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun importLayout(uri: Uri) {
         viewModelScope.launch {
-            val text = withContext(Dispatchers.IO) {
-                runCatching { getApplication<Application>().contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() } }.getOrNull()
-            }
+            val text = files.read(uri)
             val decoded = text?.let { runCatching { LayoutBackup.decode(it) }.getOrNull() }
             if (decoded == null) {
                 _state.update { it.copy(backup = BackupResult.Failed) }
@@ -441,21 +435,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             loading.withLock {
                 val s = _state.value
                 val installed = s.apps.values.filter { it.profile != Profile.Private }.map { it.key }
-                val work = s.profiles.firstOrNull { it.kind == Profile.Work && !it.locked }?.serial
-                val serialOf = { p: Profile -> when (p) { Profile.Personal -> s.personalSerial; Profile.Work -> work; Profile.Private -> null } }
-                val restored = LayoutBackup.restore(decoded, installed, serialOf, decoded.appearance.newApps)
-                var layout = restored.layout
-                var lost = 0
-                withContext(disk) {
-                    for (key in restored.widgetsToBind) {
-                        val w = layout.widgets[key] ?: continue
-                        val bound = w.members.mapNotNull { m -> if (m.builtIn != null) m else widgets.rebind(m.provider, m.userSerial)?.let { m.copy(appWidgetId = it) } }
-                        lost += w.members.size - bound.size
-                        layout = if (bound.isEmpty()) LayoutPlanner.removeWidget(layout, key)
-                        else layout.copy(widgets = layout.widgets + (key to bound.first().copy(stack = bound.drop(1), shown = w.shown.coerceIn(0, bound.size - 1))))
-                    }
+                val restored = LayoutBackup.restore(decoded, installed, s.profiles::importSerialOf, decoded.appearance.newApps)
+                val (layout, lost) = withContext(disk) {
+                    val rebound = LayoutBackup.rebind(restored.layout, restored.widgetsToBind) { widgets.rebind(it.provider, it.userSerial) }
                     // The replaced layout's Android widgets let go of their ids.
                     s.layout.widgets.values.flatMap { it.members }.filter { it.builtIn == null }.forEach { widgets.delete(it.appWidgetId) }
+                    rebound
                 }
                 commit(s.layout, layout)
                 prefs.newApps = decoded.appearance.newApps
@@ -477,7 +462,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pauses or turns on the work profile, locks or unlocks the private space (S-042). */
     fun setProfileLocked(kind: Profile, locked: Boolean) {
-        val serial = _state.value.profiles.firstOrNull { it.kind == kind }?.serial ?: return
+        val serial = _state.value.profiles.serialOf(kind) ?: return
         viewModelScope.launch(Dispatchers.IO) { apps.setLocked(serial, locked) }
     }
 

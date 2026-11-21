@@ -200,6 +200,24 @@ object LayoutBackup {
         return Restored(layout, missing.toList(), toBind)
     }
 
+    /**
+     * Gives the Android widgets of [keys] new host ids with [bind] (null when Android refuses). A stack keeps the
+     * members that bound; a widget none of whose members bound leaves the page. Returns the layout and how many
+     * widgets were lost.
+     */
+    fun rebind(layout: HomeLayout, keys: List<WidgetKey>, bind: (Widget) -> Int?): Pair<HomeLayout, Int> {
+        var out = layout
+        var lost = 0
+        for (key in keys) {
+            val w = out.widgets[key] ?: continue
+            val bound = w.members.mapNotNull { m -> if (m.builtIn != null) m else bind(m)?.let { m.copy(appWidgetId = it) } }
+            lost += w.members.size - bound.size
+            out = if (bound.isEmpty()) LayoutPlanner.removeWidget(out, key)
+            else out.copy(widgets = out.widgets + (key to bound.first().copy(stack = bound.drop(1), shown = w.shown.coerceIn(0, bound.size - 1))))
+        }
+        return out to lost
+    }
+
     private fun profileNamed(name: String?): Profile = when (name) {
         Profile.Work.name -> Profile.Work
         else -> Profile.Personal

@@ -3,12 +3,6 @@ package io.github.matguitarist.orchard.data
 /** How often and how lately the owner opened an app from Orchard: the App Library's Suggestions (S-015). */
 data class LaunchStats(val count: Int, val last: Long)
 
-/** Which of the phone's profiles an app lives in (S-042). */
-enum class Profile { Personal, Work, Private }
-
-/** A work profile or a private space, and whether it's paused or locked now (its apps unreadable). */
-data class ProfileState(val kind: Profile, val serial: Long, val locked: Boolean)
-
 /** What the App Library needs to know of an app, without Android's types, so it can be tested. */
 data class LibraryApp(val key: AppKey, val category: Category, val installedAt: Long, val profile: Profile = Profile.Personal)
 
