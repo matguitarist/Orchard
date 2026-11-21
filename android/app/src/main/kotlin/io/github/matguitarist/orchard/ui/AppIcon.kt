@@ -149,10 +149,11 @@ fun HomeIcon(
     val outline by animateFloatAsState(if (highlighted) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "outline")
     val inset = (metrics.columnPitch - metrics.iconSize) / 2
     val large = LocalLargeIcons.current
-    Box(modifier.width(metrics.columnPitch).graphicsLayer { if (jiggle != null) rotationZ = jiggle() }) {
+    // Layers only when they do something: two dozen icons a page, each built again as the page scrolls in.
+    Box(modifier.width(metrics.columnPitch).then(if (jiggle != null) Modifier.graphicsLayer { rotationZ = jiggle() } else Modifier)) {
         Column(Modifier.width(metrics.columnPitch), horizontalAlignment = Alignment.CenterHorizontally) {
             // Large icons (S-034) grow around their center in the same grid; their names go.
-            Box(Modifier.graphicsLayer { if (large) { scaleX = LARGE_ICON_SCALE; scaleY = LARGE_ICON_SCALE } }, contentAlignment = Alignment.Center) {
+            Box(if (large) Modifier.graphicsLayer { scaleX = LARGE_ICON_SCALE; scaleY = LARGE_ICON_SCALE } else Modifier, contentAlignment = Alignment.Center) {
                 if (outline > 0.01f) {
                     // The folder it would become: a light squircle growing around the icon.
                     Box(
@@ -163,22 +164,29 @@ fun HomeIcon(
                     )
                 }
                 val tintPreview = LocalTintPreview.current
+                val clipShape = LocalIconClip.current
                 LocalIconGlass.current?.let { g ->
                     GlassPlatter(g.wallpaper, g.wallpaperX, g.frosted, g.dark, LocalIconShape.current, metrics.clearGlass, Modifier.size(metrics.iconSize))
                 }
                 image(
                     Modifier
                         .size(metrics.iconSize)
-                        .graphicsLayer { val s = 1f - 0.08f * outline; scaleX = s; scaleY = s }
                         .onPlaced { placed[0] = it }
                         .semantics {
                             contentDescription = description
                             if (actions.isNotEmpty()) customActions = actions
                         }
-                        .clip(LocalIconClip.current)
-                        .graphicsLayer { renderEffect = tintPreview.effect() }
-                        // Darken only the icon's own pixels, not the clear corners around a round icon.
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        // One layer, not four: the shrink under a folder outline, the clip to the icon's shape, Tinted's
+                        // preview, and an offscreen pass only while pressed, so the dim darkens the icon's own pixels.
+                        .graphicsLayer {
+                            val s = 1f - 0.08f * outline
+                            scaleX = s
+                            scaleY = s
+                            shape = clipShape
+                            clip = true
+                            renderEffect = tintPreview.effect()
+                            compositingStrategy = if (dim > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                        }
                         .drawWithContent {
                             drawContent()
                             if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), blendMode = BlendMode.SrcAtop)

@@ -2,6 +2,7 @@ package io.github.matguitarist.orchard.ui
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +22,9 @@ class TodayReveal(private val scope: CoroutineScope) : EdgePull {
     var editing by mutableStateOf(false)
     private var settle: Job? = null
 
-    val isOpen get() = share > 0f
+    /** Derived, so composition that asks only recomposes when the view comes or goes, not on every frame of the slide. */
+    private val open = derivedStateOf { share > 0f }
+    val isOpen get() = open.value
     override val inProgress get() = share > 0f
 
     override fun drag(delta: Float) {

@@ -3,7 +3,6 @@ package io.github.matguitarist.orchard.ui
 import android.appwidget.AppWidgetHostView
 import android.view.View
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -36,7 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
@@ -64,17 +66,27 @@ import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 @Composable
 fun TodayView(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop: Dp) {
     val reveal = c.today
-    if (!reveal.isOpen) return
+    // Built the first time it opens, then kept while closed (not placed, so not drawn or touched): opening it again
+    // doesn't rebuild every widget, which took a frame or two each time.
+    var built by remember { mutableStateOf(false) }
+    if (reveal.isOpen) built = true
+    if (!built) return
     val s = metrics.scale
     val widgets = Today.widgets(c.layout)
-    BackHandler { if (reveal.editing) reveal.editing = false else reveal.close() }
+    BackHandler(enabled = reveal.isOpen) { if (reveal.editing) reveal.editing = false else reveal.close() }
+    val dim = if (look.dark) 0.3f else 0.12f
     val drag = rememberDraggableState { reveal.drag(it) }
     val title = stringResource(R.string.today_view)
     Box(
         Modifier
             .fillMaxSize()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) { if (reveal.isOpen) placeable.place(0, 0) }
+            }
             .onSizeChanged { reveal.width = it.width.toFloat().coerceAtLeast(1f) }
-            .background(Color.Black.copy(alpha = (if (look.dark) 0.3f else 0.12f) * reveal.share))
+            // Read while drawing: the slide redraws the dim without recomposing.
+            .drawBehind { drawRect(Color.Black.copy(alpha = dim * reveal.share)) }
             // A swipe left sends it back; vertical moves scroll the column.
             .draggable(drag, Orientation.Horizontal, onDragStopped = { reveal.release(it) })
             .semantics { paneTitle = title },
