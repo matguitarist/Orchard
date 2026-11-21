@@ -6,9 +6,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 4) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0)")
         // page is -1 for the dock; x is then the dock slot.
         db.execSQL(
             "CREATE TABLE items (component TEXT NOT NULL, user_serial INTEGER NOT NULL, " +
@@ -24,6 +24,8 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         if (oldVersion < 2) createOffHome(db)
         if (oldVersion < 3) createFolders(db)
         if (oldVersion < 4) createShortcuts(db)
+        // Pages hidden in Edit Pages (S-020), version 5.
+        if (oldVersion < 5) db.execSQL("ALTER TABLE meta ADD COLUMN hidden_pages INTEGER NOT NULL DEFAULT 0")
     }
 
     /** Folders (S-012), version 3: where each sits, its name, and its apps in order. page is -1 for the dock. */
@@ -52,8 +54,8 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
     }
 
     fun load(): HomeLayout? = readableDatabase.run {
-        val pageCount = rawQuery("SELECT page_count FROM meta", null).use { c ->
-            if (c.moveToFirst()) c.getInt(0) else return null
+        val (pageCount, hiddenPages) = rawQuery("SELECT page_count, hidden_pages FROM meta", null).use { c ->
+            if (c.moveToFirst()) c.getInt(0) to c.getInt(1) else return null
         }
         val items = rawQuery("SELECT component, user_serial, page, x, y FROM items", null).use { c ->
             buildList {
@@ -87,7 +89,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 while (c.moveToNext()) add(HomeItem(ShortcutKey(c.getString(0), c.getString(1), c.getLong(2)), place(c.getInt(3), c.getInt(4), c.getInt(5))))
             }
         }
-        HomeLayout(pageCount, items + folderItems + shortcutItems, offHome, folders)
+        HomeLayout(pageCount, items + folderItems + shortcutItems, offHome, folders, hiddenPages)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -99,7 +101,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             delete("folders", null, null)
             delete("folder_apps", null, null)
             delete("shortcuts", null, null)
-            insertOrThrow("meta", null, ContentValues().apply { put("id", 0); put("page_count", layout.pageCount) })
+            insertOrThrow("meta", null, ContentValues().apply { put("id", 0); put("page_count", layout.pageCount); put("hidden_pages", layout.hiddenPages) })
             for (item in layout.items) {
                 val (page, x, y) = when (val p = item.place) {
                     is Place.Cell -> Triple(p.page, p.x, p.y)

@@ -72,4 +72,7 @@
     <string name="category_menu_title">Afficher %1$s dans</string>
     <string name="category_change">Changer de catégorie</string>
     <string name="pin_add">Ajouter à l’écran d’accueil</string>
+    <string name="edit_pages_show">Afficher la page %1$d</string>
+    <string name="move_earlier">Déplacer avant</string>
+    <string name="move_later">Déplacer après</string>
 </resources>

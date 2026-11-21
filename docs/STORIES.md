@@ -229,7 +229,7 @@ Screens: edit-pages
 Depends: S-007
 Acceptance:
 - [snap] Page thumbnails with checkmarks. Hidden pages keep their layout and come back when checked.
-Status: todo
+Status: done 2026-11-21. Edit menu › Edit Pages shows every page three across with a check under it; unchecking hides a page (it keeps its icons, the pager and dots skip it, new apps and moves stay off it), and a long press then a drag reorders. Done, Back, Home or a tap on the background apply it. Hidden pages come after the shown ones and come back at the end when checked. Saved in layout.db (version 5). Checked on the Pixel: page 8 hidden and page 7 moved first, kept after leaving edit mode, then put back; light and dark, English and French.
 
 ## M3 Widgets (0.3)
 Android widgets and Orchard's own, in iOS sizes.

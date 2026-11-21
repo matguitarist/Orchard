@@ -45,6 +45,7 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                     shortcutsOf = model::shortcutsOf,
                     openShortcut = model::openShortcut,
                     removeShortcut = model::removeShortcut,
+                    arrangePages = model::arrangePages,
                 )
             },
             modifier = Modifier.fillMaxSize(),

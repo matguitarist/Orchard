@@ -34,11 +34,20 @@ data class HomeItem(val key: ItemKey, val place: Place)
  * loads don't put them back. [folders] holds what's in each folder item (S-012).
  */
 data class HomeLayout(
+    /** The pages shown, numbered from 0. */
     val pageCount: Int,
     val items: List<HomeItem>,
     val offHome: Set<AppKey> = emptySet(),
     val folders: Map<FolderKey, Folder> = emptyMap(),
+    /**
+     * Pages hidden in Edit Pages (S-020), numbered after the shown ones: [pageCount] up to
+     * [pageCount] + [hiddenPages] − 1. They keep their items, and the pager never reaches them.
+     */
+    val hiddenPages: Int = 0,
 ) {
+    /** Shown and hidden pages, as Edit Pages lists them. */
+    val allPages: Int get() = pageCount + hiddenPages
+
     val dock: List<HomeItem> get() = items.filter { it.place is Place.Dock }.sortedBy { (it.place as Place.Dock).slot }
     fun page(index: Int): List<HomeItem> = items.filter { (it.place as? Place.Cell)?.page == index }
     fun placeOf(key: ItemKey): Place? = items.firstOrNull { it.key == key }?.place
@@ -100,11 +109,16 @@ object LayoutPlanner {
         val tidied = dissolveSmallFolders(layout.copy(items = kept, folders = folders))
         val compacted = compact(tidied.copy(offHome = tidied.offHome.filterTo(HashSet()) { stays(it) }))
         val placed = compacted.homeApps + compacted.offHome
-        val occupied = compacted.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
-        var pageCount = compacted.pageCount
         if (newApps == NewApps.AppLibraryOnly) {
             return compacted.copy(offHome = compacted.offHome + installed.filter { it !in placed })
         }
+        // New apps go to the shown pages only, never onto a hidden one.
+        return onShown(compacted) { shown -> placeNew(shown, installed, placed) }!!
+    }
+
+    private fun placeNew(compacted: HomeLayout, installed: List<AppKey>, placed: Set<AppKey>): HomeLayout {
+        val occupied = compacted.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
+        var pageCount = compacted.pageCount
         val added = mutableListOf<HomeItem>()
         var next = 0 // cells before this index are known to be taken
         for (app in installed.distinct()) {
@@ -150,7 +164,9 @@ object LayoutPlanner {
      * - The dock holds [DOCK_SLOTS] items in order; a full dock refuses the drop (null).
      * Empty pages stay until edit mode ends ([compact]).
      */
-    fun move(layout: HomeLayout, key: ItemKey, target: Place): HomeLayout? {
+    fun move(layout: HomeLayout, key: ItemKey, target: Place): HomeLayout? = onShown(layout) { moveShown(it, key, target) }
+
+    private fun moveShown(layout: HomeLayout, key: ItemKey, target: Place): HomeLayout? {
         val fromFolder = key is AppKey && layout.folderOf(key) != null
         val item = layout.items.firstOrNull { it.key == key }
         if (item == null && !fromFolder) return null
@@ -259,7 +275,9 @@ object LayoutPlanner {
      * A shortcut an app asked to pin (S-018) goes to the first free cell, from the first page on, with a new
      * page when they're all full. Already there: nothing changes.
      */
-    fun addShortcut(layout: HomeLayout, key: ShortcutKey): HomeLayout {
+    fun addShortcut(layout: HomeLayout, key: ShortcutKey): HomeLayout = onShown(layout) { addShortcutShown(it, key) }!!
+
+    private fun addShortcutShown(layout: HomeLayout, key: ShortcutKey): HomeLayout {
         if (layout.items.any { it.key == key }) return layout
         val occupied = layout.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
         var next = 0
@@ -284,15 +302,50 @@ object LayoutPlanner {
         y = (index % CELLS_PER_PAGE) / COLUMNS,
     )
 
-    /** Removes pages with nothing on them, keeping at least one: on reconcile, and when edit mode ends. */
+    /**
+     * Removes pages with nothing on them, shown or hidden, keeping at least one shown page: on reconcile, and
+     * when edit mode ends.
+     */
     fun compact(layout: HomeLayout): HomeLayout {
         val used = layout.items.mapNotNull { (it.place as? Place.Cell)?.page }.toSortedSet()
-        if (used.size == layout.pageCount) return layout
-        val renumber = used.withIndex().associate { (new, old) -> old to new }
-        val items = layout.items.map { item ->
-            val cell = item.place as? Place.Cell ?: return@map item
-            item.copy(place = cell.copy(page = renumber.getValue(cell.page)))
-        }
-        return layout.copy(pageCount = maxOf(1, used.size), items = items)
+        val shown = used.filter { it < layout.pageCount }
+        val hidden = used.filter { it >= layout.pageCount }
+        if (shown.size == layout.pageCount && hidden.size == layout.hiddenPages && hidden.all { it < layout.allPages }) return layout
+        val shownCount = maxOf(1, shown.size)
+        val renumber = shown.withIndex().associate { (new, old) -> old to new } +
+            hidden.withIndex().associate { (new, old) -> old to shownCount + new }
+        return layout.copy(pageCount = shownCount, hiddenPages = hidden.size, items = renumbered(layout.items, renumber))
+    }
+
+    /**
+     * Edit Pages (S-020): [order] lists every page, shown and hidden, as the owner arranged them; [shown] holds
+     * the ones checked. Shown pages come first in that order, then the hidden ones. At least one stays shown.
+     */
+    fun arrangePages(layout: HomeLayout, order: List<Int>, shown: Set<Int>): HomeLayout {
+        val all = order.filter { it in 0 until layout.allPages }.distinct() + (0 until layout.allPages).filter { it !in order }
+        val visible = all.filter { it in shown }.ifEmpty { all.take(1) }
+        val hidden = all - visible.toSet()
+        val renumber = (visible + hidden).withIndex().associate { (new, old) -> old to new }
+        return layout.copy(pageCount = visible.size, hiddenPages = hidden.size, items = renumbered(layout.items, renumber))
+    }
+
+    private fun renumbered(items: List<HomeItem>, renumber: Map<Int, Int>): List<HomeItem> = items.map { item ->
+        val cell = item.place as? Place.Cell ?: return@map item
+        item.copy(place = cell.copy(page = renumber[cell.page] ?: cell.page))
+    }
+
+    /**
+     * Runs [change] on the shown pages alone. The hidden ones (S-020) are set aside, then put back after the
+     * shown pages, however many [change] left.
+     */
+    private fun onShown(layout: HomeLayout, change: (HomeLayout) -> HomeLayout?): HomeLayout? {
+        if (layout.hiddenPages == 0) return change(layout)
+        val hidden = layout.items.filter { (it.place as? Place.Cell)?.let { c -> c.page >= layout.pageCount } == true }
+        val out = change(layout.copy(items = layout.items - hidden.toSet(), hiddenPages = 0)) ?: return null
+        val shift = out.pageCount - layout.pageCount
+        return out.copy(
+            items = out.items + hidden.map { it.copy(place = (it.place as Place.Cell).let { c -> c.copy(page = c.page + shift) }) },
+            hiddenPages = layout.hiddenPages,
+        )
     }
 }

@@ -223,6 +223,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** Edit Pages (S-020): hides and reorders pages; edit mode goes on. */
+    fun arrangePages(order: List<Int>, shown: Set<Int>) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.arrangePages(current, order, shown))
+    }
+
     fun reorderInFolder(folder: FolderKey, app: AppKey, index: Int) {
         val current = _state.value.layout
         commit(current, LayoutPlanner.reorderInFolder(current, folder, app, index))

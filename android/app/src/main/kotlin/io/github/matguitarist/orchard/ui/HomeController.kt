@@ -54,6 +54,8 @@ class HomeActions(
     val shortcutsOf: (AppEntry) -> List<ShortcutEntry> = { emptyList() },
     val openShortcut: (ShortcutEntry, Rect?, Bundle?) -> Unit = { _, _, _ -> },
     val removeShortcut: (ShortcutKey) -> Unit = {},
+    /** Edit Pages (S-020): every page in its new order, and the ones to show. */
+    val arrangePages: (List<Int>, Set<Int>) -> Unit = { _, _ -> },
 )
 
 /** The App Library's category menu (S-017): the app long-pressed, and its icon's bounds in window pixels. */
@@ -110,6 +112,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var librarySearch by mutableStateOf(false)
     /** The category menu of an app long-pressed in the App Library (S-017). */
     var categoryMenu by mutableStateOf<CategoryMenu?>(null)
+    /** Edit Pages, open (S-020). */
+    var pagesDraft by mutableStateOf<PagesDraft?>(null)
     /** How far the App Library has slid in: 0 on the Home pages, 1 on it. Set by the screen. */
     var libraryShare: () -> Float = { 0f }
     /** The open folder's zoom, 0 (its icon) to 1 (the panel): the panel and the blur behind it follow it (S-013). */
@@ -117,6 +121,19 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** An app dragged out of the open folder: the panel fades but stays until the finger lifts. */
     var folderHandedOff by mutableStateOf(false)
         private set
+
+    /** Edit Pages (S-020), from the edit menu. */
+    fun openEditPages() {
+        editMenu = false
+        pagesDraft = PagesDraft(layout)
+    }
+
+    /** Applies Edit Pages and goes back to edit mode. */
+    fun closeEditPages() {
+        val draft = pagesDraft ?: return
+        pagesDraft = null
+        actions.arrangePages(draft.order.toList(), draft.shown)
+    }
 
     /** Opens a folder from its icon (S-013). */
     fun openFolder(key: FolderKey, iconTopLeft: Offset) {
@@ -293,7 +310,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
         override val enabled get() = iconMenu == null && !editMenu && removing == null && openFolder == null &&
-            libraryGroup == null && !librarySearch && categoryMenu == null && libraryShare() < 0.02f
+            libraryGroup == null && !librarySearch && categoryMenu == null && pagesDraft == null && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout
