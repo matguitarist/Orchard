@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 3) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL)")
         // page is -1 for the dock; x is then the dock slot.
@@ -17,11 +17,13 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         )
         createOffHome(db)
         createFolders(db)
+        createShortcuts(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createOffHome(db)
         if (oldVersion < 3) createFolders(db)
+        if (oldVersion < 4) createShortcuts(db)
     }
 
     /** Folders (S-012), version 3: where each sits, its name, and its apps in order. page is -1 for the dock. */
@@ -33,6 +35,14 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         db.execSQL(
             "CREATE TABLE folder_apps (folder_id INTEGER NOT NULL, position INTEGER NOT NULL, " +
                 "component TEXT NOT NULL, user_serial INTEGER NOT NULL, PRIMARY KEY (component, user_serial))",
+        )
+    }
+
+    /** Pinned shortcuts (S-018), version 4: the app's package, the shortcut's id and profile, where it sits. */
+    private fun createShortcuts(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE shortcuts (package TEXT NOT NULL, shortcut_id TEXT NOT NULL, user_serial INTEGER NOT NULL, " +
+                "page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, PRIMARY KEY (package, shortcut_id, user_serial))",
         )
     }
 
@@ -72,7 +82,12 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 }
             }
         }
-        HomeLayout(pageCount, items + folderItems, offHome, folders)
+        val shortcutItems = rawQuery("SELECT package, shortcut_id, user_serial, page, x, y FROM shortcuts", null).use { c ->
+            buildList {
+                while (c.moveToNext()) add(HomeItem(ShortcutKey(c.getString(0), c.getString(1), c.getLong(2)), place(c.getInt(3), c.getInt(4), c.getInt(5))))
+            }
+        }
+        HomeLayout(pageCount, items + folderItems + shortcutItems, offHome, folders)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -83,6 +98,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             delete("off_home", null, null)
             delete("folders", null, null)
             delete("folder_apps", null, null)
+            delete("shortcuts", null, null)
             insertOrThrow("meta", null, ContentValues().apply { put("id", 0); put("page_count", layout.pageCount) })
             for (item in layout.items) {
                 val (page, x, y) = when (val p = item.place) {
@@ -92,6 +108,12 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 when (val key = item.key) {
                     is AppKey -> insertOrThrow("items", null, ContentValues().apply {
                         put("component", key.component)
+                        put("user_serial", key.userSerial)
+                        put("page", page); put("x", x); put("y", y)
+                    })
+                    is ShortcutKey -> insertOrThrow("shortcuts", null, ContentValues().apply {
+                        put("package", key.packageName)
+                        put("shortcut_id", key.id)
                         put("user_serial", key.userSerial)
                         put("page", page); put("x", x); put("y", y)
                     })

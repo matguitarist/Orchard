@@ -213,7 +213,7 @@ Depends: S-007
 Acceptance:
 - [live] Static and dynamic shortcuts appear above the system actions, with their icons.
 - [unit] Pinned shortcuts dropped on a page are saved as items.
-Status: todo
+Status: done 2026-11-21. A long press on an app lists up to four of its shortcuts (from its manifest first, then the ones it added), each with its icon, above Edit Home Screen. An app that asks to pin a shortcut gets Orchard's card (Add to Home Screen, Cancel); the shortcut lands in the first free cell, opens like an app, moves in edit mode, and its "–" takes it off and unpins it. Saved in layout.db (version 4). Checked on the Pixel with Chrome: its two shortcuts in the menu, a page pinned from Chrome, opened, then removed; light and dark, English and French.
 
 ### S-019 Choose where new apps go
 As the user, I choose whether new apps go to the Home Screen or only to the App Library.

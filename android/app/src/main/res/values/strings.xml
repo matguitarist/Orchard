@@ -86,4 +86,6 @@
     <string name="category_menu_title">Show %1$s in</string>
     <!-- TalkBack, the long-press action on an app in the App Library. -->
     <string name="category_change">Change category</string>
+    <!-- The card that confirms a shortcut an app asked to pin to the Home Screen (S-018). -->
+    <string name="pin_add">Add to Home Screen</string>
 </resources>

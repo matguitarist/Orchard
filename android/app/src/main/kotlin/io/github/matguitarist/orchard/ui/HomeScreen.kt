@@ -13,7 +13,13 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import android.app.ActivityOptions
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import io.github.matguitarist.orchard.data.ShortcutEntry
+import io.github.matguitarist.orchard.data.ShortcutKey
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -93,6 +99,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** Which apps the owner opens: the App Library's order and Suggestions (S-015). */
     launches: Map<AppKey, LaunchStats> = emptyMap(),
+    /** The shortcuts pinned to the pages (S-018). */
+    shortcuts: Map<ShortcutKey, ShortcutEntry> = emptyMap(),
     /** Filled in with where each icon is, for swiping home into it (S-009). */
     icons: IconLocator? = null,
 ) {
@@ -108,6 +116,7 @@ fun HomeScreen(
     // Kept current on every composition, like rememberUpdatedState: the gesture handler reads them later.
     c.layout = layout
     c.apps = apps
+    c.shortcuts = shortcuts
     c.editing = editing
     c.actions = actions
     // The App Library is the page past the last one, out of reach in edit mode (S-015).
@@ -387,6 +396,31 @@ private fun ItemIcon(
                 actions = moves?.invoke(key).orEmpty(),
                 highlighted = highlighted,
             )
+        }
+        is ShortcutKey -> {
+            val shortcut = c.shortcuts[key] ?: return
+            val view = LocalView.current
+            HomeIcon(
+                label = shortcut.label,
+                description = shortcut.label,
+                metrics = metrics,
+                onClick = if (c.editing || !live) null else ({ bounds ->
+                    val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
+                    c.actions.openShortcut(shortcut, bounds, options.toBundle())
+                }),
+                showLabel = showLabel,
+                modifier = modifier,
+                jiggle = if (live) c.jiggleOf(key) else null,
+                // A shortcut goes without asking, as a bookmark does on iOS: nothing is uninstalled.
+                onRemove = if (c.editing && live) ({ c.actions.removeShortcut(key) }) else null,
+                removeLabel = stringResource(R.string.remove_badge, shortcut.label),
+                actions = moves?.invoke(key).orEmpty(),
+                highlighted = highlighted,
+            ) { imageModifier ->
+                val icon = shortcut.icon
+                if (icon != null) Image(icon, contentDescription = null, modifier = imageModifier)
+                else Box(imageModifier.background(Color.White))
+            }
         }
         is FolderKey -> {
             val folder = c.shown.folders[key] ?: c.layout.folders[key] ?: return

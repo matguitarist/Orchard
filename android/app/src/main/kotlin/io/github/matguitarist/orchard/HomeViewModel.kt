@@ -38,6 +38,9 @@ import io.github.matguitarist.orchard.data.LaunchLog
 import io.github.matguitarist.orchard.data.LaunchStats
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.Prefs
+import io.github.matguitarist.orchard.data.PinInbox
+import io.github.matguitarist.orchard.data.ShortcutEntry
+import io.github.matguitarist.orchard.data.ShortcutKey
 import io.github.matguitarist.orchard.system.DockDefaults
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.WallpaperSource
@@ -76,6 +79,8 @@ data class HomeState(
     val language: AppLanguage = AppLanguage.System,
     /** Which apps the owner opens, and when: the App Library's Suggestions (S-015). */
     val launches: Map<AppKey, LaunchStats> = emptyMap(),
+    /** The shortcuts pinned to the pages, as their apps describe them now (S-018). */
+    val shortcuts: Map<ShortcutKey, ShortcutEntry> = emptyMap(),
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -104,6 +109,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
         _state.update { it.copy(powerSave = power.isPowerSaveMode) }
         apps.onChange = { loadApps() }
+        apps.onShortcutsChange = { refreshShortcuts() }
+        PinInbox.listener = { Handler(Looper.getMainLooper()).post { takePins() } }
         loadApps()
     }
 
@@ -314,14 +321,68 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
                 _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, launches = launches - gone.toSet()) }
                 if (layout != saved) save(layout)
+                readShortcuts(installed.readSerials)
+            }
+            takePins()
+        }
+    }
+
+    /** Fills in the pinned shortcuts; one its app took back (removed or disabled) leaves the page. */
+    private suspend fun readShortcuts(readSerials: Set<Long>? = null) {
+        val keys = _state.value.layout.items.mapNotNull { it.key as? ShortcutKey }
+        val (pinned, canRead) = withContext(disk) { apps.pinned(keys) to apps.canReadShortcuts() }
+        _state.update { it.copy(shortcuts = pinned) }
+        if (!canRead) return
+        val serials = readSerials ?: _state.value.apps.keys.mapTo(HashSet()) { it.userSerial }
+        val current = _state.value.layout
+        val gone = keys.filter { it.userSerial in serials && it !in pinned }
+        if (gone.isNotEmpty()) commit(current, gone.fold(current) { l, k -> LayoutPlanner.remove(l, k) })
+    }
+
+    private fun refreshShortcuts() {
+        viewModelScope.launch { loading.withLock { readShortcuts() } }
+    }
+
+    /** Places the shortcuts accepted in PinShortcutActivity, once the layout is read (S-018). */
+    private fun takePins() {
+        viewModelScope.launch {
+            loading.withLock {
+                if (!layoutLoaded) return@withLock
+                val keys = withContext(disk) { PinInbox.drain(getApplication()) }
+                if (keys.isEmpty()) return@withLock
+                val current = _state.value.layout
+                commit(current, keys.fold(current) { l, k -> LayoutPlanner.addShortcut(l, k) })
+                readShortcuts()
             }
         }
+    }
+
+    /** [app]'s shortcuts for its long-press menu (S-018). Reads LauncherApps: call it off the main thread. */
+    fun shortcutsOf(app: AppEntry): List<ShortcutEntry> = apps.shortcutsOf(app)
+
+    fun openShortcut(shortcut: ShortcutEntry, bounds: Rect?, options: Bundle?) {
+        try {
+            apps.launchShortcut(shortcut, bounds, options)
+        } catch (e: RuntimeException) {
+            // Gone or disabled since the menu opened (ActivityNotFoundException, IllegalStateException).
+            val ctx = getApplication<Application>()
+            Log.w("Orchard.Launch", "can't open shortcut ${shortcut.key}", e)
+            Toast.makeText(ctx, ctx.getString(R.string.app_cant_open, shortcut.label), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** The "–" on a pinned shortcut (S-018): off the page, and Orchard stops pinning it. */
+    fun removeShortcut(key: ShortcutKey) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.remove(current, key))
+        viewModelScope.launch(disk) { apps.unpin(key) }
     }
 
     override fun onCleared() {
         WallpaperManager.getInstance(getApplication()).removeOnColorsChangedListener(colorsListener)
         getApplication<Application>().unregisterReceiver(powerReceiver)
         apps.close()
+        PinInbox.listener = null
         store.close()
     }
 }

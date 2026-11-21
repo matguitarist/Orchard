@@ -25,6 +25,8 @@ import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.LayoutPlanner
 import io.github.matguitarist.orchard.data.LibraryTile
 import io.github.matguitarist.orchard.data.Place
+import io.github.matguitarist.orchard.data.ShortcutEntry
+import io.github.matguitarist.orchard.data.ShortcutKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -48,6 +50,10 @@ class HomeActions(
     val openSettings: (() -> Unit)?,
     /** Files an app under another App Library category (S-017). */
     val chooseCategory: (AppEntry, Category) -> Unit = { _, _ -> },
+    /** An app's shortcuts for its long-press menu (S-018); reads LauncherApps, so off the main thread. */
+    val shortcutsOf: (AppEntry) -> List<ShortcutEntry> = { emptyList() },
+    val openShortcut: (ShortcutEntry, Rect?, Bundle?) -> Unit = { _, _, _ -> },
+    val removeShortcut: (ShortcutKey) -> Unit = {},
 )
 
 /** The App Library's category menu (S-017): the app long-pressed, and its icon's bounds in window pixels. */
@@ -82,6 +88,7 @@ class OpenFolder(val key: FolderKey, val iconTopLeft: Offset)
 class HomeController(private val scope: CoroutineScope, private val haptics: HapticFeedback) {
     var layout by mutableStateOf(HomeLayout.Empty)
     var apps by mutableStateOf<Map<AppKey, AppEntry>>(emptyMap())
+    var shortcuts by mutableStateOf<Map<ShortcutKey, ShortcutEntry>>(emptyMap())
     var editing by mutableStateOf(false)
     lateinit var actions: HomeActions
     lateinit var pager: PagerState
@@ -161,6 +168,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     fun drawable(key: ItemKey, l: HomeLayout = layout) = when (key) {
         is AppKey -> key in apps
         is FolderKey -> key in l.folders
+        is ShortcutKey -> key in shortcuts
     }
 
     fun jiggleOf(key: ItemKey): (() -> Float)? = wobble?.let { w ->
@@ -305,8 +313,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
             if (!this@HomeController.editing) return false
             if (geometry.inChrome(point)) return true
             val l = layout
-            return l.dock.any { it.key is AppKey && geometry.nearBadge(point, geometry.dockIcon((it.place as Place.Dock).slot, l.dock.size)) } ||
-                l.page(pager.currentPage).any { it.key is AppKey && (it.place as Place.Cell).let { c -> geometry.nearBadge(point, geometry.cellIcon(c.x, c.y)) } }
+            return l.dock.any { it.key !is FolderKey && geometry.nearBadge(point, geometry.dockIcon((it.place as Place.Dock).slot, l.dock.size)) } ||
+                l.page(pager.currentPage).any { it.key !is FolderKey && (it.place as Place.Cell).let { c -> geometry.nearBadge(point, geometry.cellIcon(c.x, c.y)) } }
         }
         override fun onLongPress(hit: IconHit) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)

@@ -1,6 +1,6 @@
 package io.github.matguitarist.orchard.data
 
-/** What sits in a cell or a dock slot: an app or a folder. */
+/** What sits in a cell or a dock slot: an app, a folder, or a pinned shortcut. */
 sealed interface ItemKey
 
 /** One app in one profile. The profile is its serial number, which stays the same across reboots. */
@@ -10,6 +10,9 @@ data class AppKey(val component: String, val userSerial: Long) : ItemKey {
 
 /** A folder, by its number in layout.db (S-012). */
 data class FolderKey(val id: Long) : ItemKey
+
+/** A shortcut an app pinned to the Home Screen (S-018): the app's package, the shortcut's id, the profile. */
+data class ShortcutKey(val packageName: String, val id: String, val userSerial: Long) : ItemKey
 
 /**
  * A folder's apps in order, the category it was named after, and the name typed for it (S-014).
@@ -84,10 +87,13 @@ object LayoutPlanner {
         fun stays(app: AppKey) = app.userSerial !in readSerials || app in present
         val folders = layout.folders.mapValues { (_, f) -> f.copy(apps = f.apps.filter(::stays).distinct()) }
         val inFolders = folders.values.flatMapTo(HashSet()) { it.apps }
+        val packages = installed.mapTo(HashSet()) { it.packageName to it.userSerial }
         val kept = layout.items.filter {
             when (val key = it.key) {
                 is AppKey -> stays(key) && key !in inFolders
                 is FolderKey -> key in folders
+                // A shortcut goes with its app.
+                is ShortcutKey -> key.userSerial !in readSerials || (key.packageName to key.userSerial) in packages
             }
         }.distinctBy { it.key }
         val tidied = dissolveSmallFolders(layout.copy(items = kept, folders = folders))
@@ -174,6 +180,8 @@ object LayoutPlanner {
                 val folder = without.folders.getValue(onto)
                 without.copy(folders = without.folders + (onto to folder.copy(apps = folder.apps + app)))
             }
+            // A shortcut isn't an app: nothing to merge with.
+            is ShortcutKey -> null
             is AppKey -> {
                 val id = FolderKey((without.folders.keys.maxOfOrNull { it.id } ?: 0) + 1)
                 val mine = categoryOf(onto)
@@ -241,6 +249,19 @@ object LayoutPlanner {
             HomeItem(key, cellAt(cell.page, start))
         val placed = layout.copy(pageCount = pageCount, items = items)
         return if (overflow == null) placed else insert(placed, overflow.key, Place.Cell(cell.page + 1, 0, 0))
+    }
+
+    /**
+     * A shortcut an app asked to pin (S-018) goes to the first free cell, from the first page on, with a new
+     * page when they're all full. Already there: nothing changes.
+     */
+    fun addShortcut(layout: HomeLayout, key: ShortcutKey): HomeLayout {
+        if (layout.items.any { it.key == key }) return layout
+        val occupied = layout.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
+        var next = 0
+        while (cellAt(next) in occupied) next++
+        val cell = cellAt(next)
+        return layout.copy(pageCount = maxOf(layout.pageCount, cell.page + 1), items = layout.items + HomeItem(key, cell))
     }
 
     /** Where "Move to page" puts an item: the page's first free cell, or its last cell when it's full. */

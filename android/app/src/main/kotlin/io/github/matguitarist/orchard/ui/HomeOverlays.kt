@@ -1,6 +1,14 @@
 package io.github.matguitarist.orchard.ui
 
+import android.app.ActivityOptions
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalView
+import io.github.matguitarist.orchard.data.AppKey
+import io.github.matguitarist.orchard.data.ShortcutEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -22,17 +30,24 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
     c.iconMenu?.let { hit ->
         Scrim { c.iconMenu = null }
         val rect = geometry.iconRect(hit.topLeft)
-        val menuHeight = with(density) { (maxOf(metrics.menuRow, 48.dp) + 8.dp).toPx() }
-        val below = rect.bottom + with(density) { 12.dp.toPx() }
-        val y = if (below + menuHeight < geometry.dockTop) below else rect.top - menuHeight - with(density) { 12.dp.toPx() }
-        val menuWidth = with(density) { metrics.menuWidth.toPx() }
         val margin = with(density) { 16.dp.toPx() }
-        val x = rect.left.coerceIn(margin, geometry.width - menuWidth - margin)
-        GlassMenu(
-            listOf(MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() }),
-            look, metrics,
-            Modifier.offset { IntOffset(x.toInt(), y.toInt()) },
-        )
+        // An app's shortcuts come first, above what Orchard itself offers (S-018).
+        val app = (hit.key as? AppKey)?.let { c.apps[it] }
+        val shortcuts by produceState(emptyList<ShortcutEntry>(), app) {
+            value = if (app == null) emptyList() else withContext(Dispatchers.IO) { c.actions.shortcutsOf(app) }
+        }
+        val view = LocalView.current
+        val rows = shortcuts.map { s ->
+            MenuRow(s.label, icon = s.icon) {
+                c.iconMenu = null
+                val bounds = android.graphics.Rect(rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt())
+                val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
+                c.actions.openShortcut(s, bounds, options.toBundle())
+            }
+        } + MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() }
+        AnchoredMenu(rect, top = with(density) { safeTop.toPx() } + margin, bottom = geometry.dockTop) {
+            GlassMenu(rows, look, metrics)
+        }
     }
     c.removing?.let { app ->
         // An alert waits for an answer: tapping outside it does nothing, as on iOS.

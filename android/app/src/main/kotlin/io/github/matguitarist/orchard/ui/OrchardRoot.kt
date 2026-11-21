@@ -42,10 +42,14 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                     uninstall = model::uninstall,
                     openSettings = model::openSettings,
                     chooseCategory = model::chooseCategory,
+                    shortcutsOf = model::shortcutsOf,
+                    openShortcut = model::openShortcut,
+                    removeShortcut = model::removeShortcut,
                 )
             },
             modifier = Modifier.fillMaxSize(),
             launches = state.launches,
+            shortcuts = state.shortcuts,
             icons = model.icons,
         )
         AnimatedVisibility(

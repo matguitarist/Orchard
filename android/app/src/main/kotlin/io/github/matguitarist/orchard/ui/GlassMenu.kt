@@ -1,6 +1,9 @@
 package io.github.matguitarist.orchard.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -34,12 +37,15 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
 /** One row of a glass menu; a row without [onClick] is greyed (the feature isn't built yet). [checked] shows a check. */
-class MenuRow(val label: String, val checked: Boolean = false, val onClick: (() -> Unit)?)
+class MenuRow(val label: String, val checked: Boolean = false, val icon: ImageBitmap? = null, val onClick: (() -> Unit)?)
 
 /** Glass that the pages, menus and buttons share. */
 class GlassLook(val wallpaper: ImageBitmap?, val wallpaperX: () -> Float, val frosted: Boolean, val dark: Boolean)
@@ -85,8 +91,15 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (row.checked) CheckMark(ink, Modifier.offset(x = (-26).dp).size(14.dp))
+                    if (row.icon != null) {
+                        // A shortcut's icon sits at the end of its row, as on iOS (S-018).
+                        Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(ContinuousRoundedShape.Icon))
+                    }
                     Text(
                         row.label,
+                        modifier = Modifier.padding(end = if (row.icon != null) 36.dp else 0.dp),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
                             color = ink.copy(alpha = if (row.onClick != null) 1f else 0.35f),
                             // iOS menus use 17 pt text and follow the text size setting.
@@ -96,6 +109,31 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Places [menu] at [anchor]'s left (in window pixels), under it when it fits above [bottom], else over it when
+ * it fits under [top], else as low as it goes. Fills the screen, so it goes in a full-size box.
+ */
+@Composable
+fun AnchoredMenu(anchor: androidx.compose.ui.geometry.Rect, top: Float, bottom: Float, menu: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val gap = with(density) { 12.dp.toPx() }
+    val margin = with(density) { 16.dp.toPx() }
+    Layout(content = menu, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
+        val placeable = measurables.first().measure(Constraints())
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val x = anchor.left.coerceIn(margin, maxOf(margin, constraints.maxWidth - placeable.width - margin))
+            val below = anchor.bottom + gap
+            val above = anchor.top - gap - placeable.height
+            val y = when {
+                below + placeable.height <= bottom -> below
+                above >= top -> above
+                else -> (bottom - placeable.height).coerceAtLeast(top)
+            }
+            placeable.place(x.toInt(), y.toInt())
         }
     }
 }
