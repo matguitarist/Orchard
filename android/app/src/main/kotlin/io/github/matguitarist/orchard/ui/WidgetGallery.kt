@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.Today
 import io.github.matguitarist.orchard.data.AppSearch
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.system.WidgetApp
@@ -88,7 +89,7 @@ fun WidgetGallery(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
         val ink = if (look.dark) Color.White else Color.Black
         val sheet = if (look.dark) Color(0xFF1C1C1E) else Color(0xFFF4F4F4)
         var open by remember { mutableStateOf<WidgetApp?>(null) }
-        val close = { c.widgetGallery = false }
+        val close = { c.widgetGallery = false; c.galleryForToday = false }
         BackHandler { if (open != null) open = null else close() }
         val pitch = with(density) { metrics.columnPitch.toPx() to metrics.rowPitch.toPx() }
         val apps by produceState<List<WidgetApp>?>(null) {
@@ -124,8 +125,9 @@ fun WidgetGallery(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
                         AppList(apps, ink, metrics) { open = it }
                     } else {
                         AppWidgets(c, app, ink, metrics, onBack = { open = null }) { choice, size ->
+                            val page = if (c.galleryForToday) Today.PAGE else c.pager.currentPage.coerceIn(0, c.layout.pageCount - 1)
                             close()
-                            c.actions.addWidget(choice, size, c.pager.currentPage.coerceIn(0, c.layout.pageCount - 1))
+                            c.actions.addWidget(choice, size, page)
                         }
                     }
                 }

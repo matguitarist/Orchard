@@ -191,6 +191,8 @@
     </plurals>
     <!-- Widget stacks (S-027): the long-press menu's row that takes the showing widget out of its stack. -->
     <string name="widget_unstack">Remove from Stack</string>
+    <!-- TalkBack, when the column of widgets left of the first page comes in (S-050). -->
+    <string name="today_view">Today View</string>
     <!-- Smart Rotate (S-048): checked when the stack turns by itself to the widget most likely wanted. -->
     <string name="widget_smart_rotate">Smart Rotate</string>
     <!-- Customize (S-028): the icon shape. -->

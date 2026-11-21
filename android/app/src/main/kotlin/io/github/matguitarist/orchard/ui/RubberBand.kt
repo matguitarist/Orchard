@@ -23,7 +23,7 @@ import kotlin.math.sign
  * iOS's rubber band for a horizontal pager: pulling past the first or last page moves the pages less and
  * less, and letting go springs them back. Replaces Android's stretch.
  */
-class RubberBandOverscroll : OverscrollEffect {
+class RubberBandOverscroll(private val start: EdgePull? = null) : OverscrollEffect {
     /** How far the finger went past the edge, before resistance. Positive pulls from the left edge. */
     private var pull by mutableFloatStateOf(0f)
     private var width = 1f
@@ -34,6 +34,11 @@ class RubberBandOverscroll : OverscrollEffect {
     override val isInProgress: Boolean get() = pull != 0f
 
     override fun applyToScroll(delta: Offset, source: NestedScrollSource, performScroll: (Offset) -> Offset): Offset {
+        // While the Today View is coming in (S-050), the finger moves it and the pages stay.
+        if (start != null && start.inProgress) {
+            start.drag(delta.x)
+            return delta
+        }
         // Moving back toward the edge undoes the pull before the pages scroll again.
         var relaxed = 0f
         if (pull != 0f && sign(delta.x) == -sign(pull)) {
@@ -44,12 +49,22 @@ class RubberBandOverscroll : OverscrollEffect {
         val rest = Offset(delta.x - relaxed, delta.y)
         val scrolled = performScroll(rest)
         val leftOver = rest.x - scrolled.x
+        // Pulling right past the first page brings in the Today View instead of the rubber band.
+        if (start != null && pull == 0f && leftOver > 0.5f && source == NestedScrollSource.UserInput) {
+            start.drag(leftOver)
+            return Offset(relaxed + scrolled.x + leftOver, scrolled.y)
+        }
         val pulled = if (source == NestedScrollSource.UserInput && abs(leftOver) > 0.5f) leftOver else 0f
         pull += pulled
         return Offset(relaxed + scrolled.x + pulled, scrolled.y)
     }
 
     override suspend fun applyToFling(velocity: Velocity, performFling: suspend (Velocity) -> Velocity) {
+        if (start != null && start.inProgress) {
+            start.release(velocity.x)
+            performFling(Velocity.Zero)
+            return
+        }
         if (pull == 0f) {
             performFling(velocity)
             return
@@ -68,6 +83,14 @@ class RubberBandOverscroll : OverscrollEffect {
             width = size.width.toFloat().coerceAtLeast(1f)
         }
     }
+}
+
+/** What a pull past the pages' first edge drives instead of the rubber band: the Today View (S-050). */
+interface EdgePull {
+    /** Partly or fully in: the finger's moves are its. */
+    val inProgress: Boolean
+    fun drag(delta: Float)
+    fun release(velocity: Float)
 }
 
 /** UIScrollView's rubber band: (1 − 1 ÷ (x × c ÷ d + 1)) × d, with c = 0.55 and d the page width. */

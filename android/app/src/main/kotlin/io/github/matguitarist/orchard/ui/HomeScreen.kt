@@ -163,13 +163,14 @@ fun HomeScreen(
         if (homePresses == 0) return@LaunchedEffect
         // Home closes an open folder first, as on iOS.
         when {
-            c.widgetGallery -> c.widgetGallery = false
+            c.widgetGallery -> { c.widgetGallery = false; c.galleryForToday = false }
             c.pagesDraft != null -> c.closeEditPages()
             c.categoryMenu != null -> c.categoryMenu = null
             c.openFolder != null -> c.closeFolder()
             c.libraryGroup != null -> c.libraryGroup = null
             c.librarySearch -> c.librarySearch = false
             c.spotlight -> c.spotlight = false
+            c.today.isOpen -> c.today.close()
             else -> pager.animateScrollToPage(0)
         }
     }
@@ -270,7 +271,7 @@ fun HomeScreen(
                     .fillMaxSize()
                     .swipeDown(
                         // A stack of widgets takes its own vertical swipes (S-027).
-                        enabled = { at -> !c.editing && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
+                        enabled = { at -> !c.editing && !c.today.isOpen && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
                         // From the top-right quarter, the notification shade; anywhere else, Search (S-049).
                         onSwipeDown = { start, page ->
                             if (Spotlight.opensShade(start.x, start.y, page.width.toFloat(), page.height.toFloat())) NotificationShade.expand(context)
@@ -287,7 +288,7 @@ fun HomeScreen(
                   Modifier
                       .fillMaxSize()
                       .graphicsLayer {
-                          val p = maxOf(c.folderZoom.value, groupOpen)
+                          val p = maxOf(c.folderZoom.value, groupOpen, c.today.share)
                           if (p > 0.01f) renderEffect = BlurEffect(folderBlur * p, folderBlur * p, TileMode.Clamp)
                       },
               ) {
@@ -308,7 +309,7 @@ fun HomeScreen(
                     Modifier.fillMaxSize(),
                     userScrollEnabled = c.drag == null && c.categoryMenu == null && c.pagesDraft == null && !c.widgetGallery,
                     flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.pageSettle),
-                    overscrollEffect = remember { RubberBandOverscroll() },
+                    overscrollEffect = remember { RubberBandOverscroll(c.today) },
                 ) { index ->
                     if (index >= c.pageCount) {
                         AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = c::open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) }, onUnlock = { actions.setProfileLocked(it, false) })
@@ -411,6 +412,7 @@ fun HomeScreen(
                 LibrarySearch(c, look, metrics, safeTop)
                 SpotlightSearch(c, look, metrics, safeTop, launches)
                 EditPages(c, look, metrics, safeTop)
+                TodayView(c, look, metrics, safeTop)
                 WidgetGallery(c, look, metrics, safeTop)
                 HomeOverlays(c, look, metrics, safeTop)
                 CustomizeSheet(c, iconStyle, look, metrics)

@@ -6,9 +6,10 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 10) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 11) {
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0, today_set INTEGER NOT NULL DEFAULT 0)")
+        createToday(db)
         // page is -1 for the dock; x is then the dock slot.
         db.execSQL(
             "CREATE TABLE items (component TEXT NOT NULL, user_serial INTEGER NOT NULL, " +
@@ -43,6 +44,19 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         if (oldVersion < 9) addHidden(db)
         // Smart Rotate (S-048), version 10.
         if (oldVersion in 6 until 10) db.execSQL("ALTER TABLE widgets ADD COLUMN smart_rotate INTEGER NOT NULL DEFAULT 0")
+        // The Today View (S-050), version 11.
+        if (oldVersion < 11) {
+            db.execSQL("ALTER TABLE meta ADD COLUMN today_set INTEGER NOT NULL DEFAULT 0")
+            createToday(db)
+        }
+    }
+
+    /** The Today View's widgets (S-050), top to bottom; meta.today_set says whether it was ever changed. */
+    private fun createToday(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE today (ord INTEGER PRIMARY KEY, app_widget_id INTEGER NOT NULL, provider TEXT NOT NULL, " +
+                "user_serial INTEGER NOT NULL, size TEXT NOT NULL, built_in TEXT)",
+        )
     }
 
     /** Hidden apps (S-043), version 9: an app off the Home Screen that the tiles leave out too. */
@@ -93,8 +107,16 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
     }
 
     fun load(): HomeLayout? = readableDatabase.run {
-        val (pageCount, hiddenPages) = rawQuery("SELECT page_count, hidden_pages FROM meta", null).use { c ->
-            if (c.moveToFirst()) c.getInt(0) to c.getInt(1) else return null
+        val (pageCount, hiddenPages, todaySet) = rawQuery("SELECT page_count, hidden_pages, today_set FROM meta", null).use { c ->
+            if (c.moveToFirst()) Triple(c.getInt(0), c.getInt(1), c.getInt(2) != 0) else return null
+        }
+        val today = if (!todaySet) null else rawQuery("SELECT app_widget_id, provider, user_serial, size, built_in FROM today ORDER BY ord", null).use { c ->
+            buildList<Widget> {
+                while (c.moveToNext()) {
+                    val size = WidgetSize.fromId(c.getString(3)) ?: continue
+                    add(Widget(c.getInt(0), c.getString(1), c.getLong(2), size, BuiltInWidget.fromId(c.getString(4))))
+                }
+            }
         }
         val items = rawQuery("SELECT component, user_serial, page, x, y FROM items", null).use { c ->
             buildList {
@@ -154,7 +176,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 widgets[key] = host.copy(stack = host.stack + member)
             }
         }
-        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden)
+        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden, today)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -168,7 +190,17 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             delete("shortcuts", null, null)
             delete("widgets", null, null)
             delete("widget_stack", null, null)
-            insertOrThrow("meta", null, ContentValues().apply { put("id", 0); put("page_count", layout.pageCount); put("hidden_pages", layout.hiddenPages) })
+            delete("today", null, null)
+            insertOrThrow("meta", null, ContentValues().apply {
+                put("id", 0); put("page_count", layout.pageCount); put("hidden_pages", layout.hiddenPages)
+                put("today_set", if (layout.today != null) 1 else 0)
+            })
+            layout.today?.forEachIndexed { i, w ->
+                insertOrThrow("today", null, ContentValues().apply {
+                    put("ord", i); put("app_widget_id", w.appWidgetId); put("provider", w.provider)
+                    put("user_serial", w.userSerial); put("size", w.size.id); put("built_in", w.builtIn?.id)
+                })
+            }
             for (item in layout.items) {
                 val (page, x, y) = when (val p = item.place) {
                     is Place.Cell -> Triple(p.page, p.x, p.y)

@@ -510,7 +510,8 @@ Depends: S-021, S-047
 Acceptance:
 - [unit] The Today View's widgets are saved apart from the pages, in order; the first time it holds Clock (Medium) and Calendar (Medium).
 - [live] Swiping right on page 1 slides the Today View in over the blurred wallpaper; Edit there adds a widget from the gallery, removes one with its "–", and moves them by dragging. Light, dark and French.
-Status: todo
+Checked 2026-11-21 on the Pixel 7: pulling right on page 1 slides the Today View in over the blurred pages, first with Clock (Medium) and Calendar (Medium). Edit shows "+", Done and each widget's "–": "–" took the Calendar out, "+" opened the gallery and added a Small Clock at the top, a long press dragged it below the Medium one, Done ended editing. A swipe left and Home both close it. After a force-stop the column came back as left (layout.db v11). Light, dark and French ("Modifier", "OK", "Samedi 21 novembre"). Default, add, remove, move, cleanup of host ids and the backup are unit-tested. Small widgets sit one per row, centered, rather than in pairs as on iOS.
+Status: done
 
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.

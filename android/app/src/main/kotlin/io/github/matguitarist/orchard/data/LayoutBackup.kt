@@ -68,6 +68,7 @@ object LayoutBackup {
             put("items", items)
             put("offHome", JSONArray((layout.offHome - layout.hidden).map(::app)))
             put("hidden", JSONArray(layout.hidden.map(::app)))
+            layout.today?.let { put("today", JSONArray(it.map(::widget))) }
             put("appearance", JSONObject().apply {
                 put("shape", style.shape.id)
                 style.pack?.let { put("pack", it) }
@@ -138,6 +139,7 @@ object LayoutBackup {
             hiddenPages = root.optInt("hiddenPages", 0).coerceAtLeast(0),
             widgets = widgets,
             hidden = hidden,
+            today = root.optJSONArray("today")?.let { a -> (0 until a.length()).mapNotNull { widget(a.getJSONObject(it)) } },
         )
         val a = root.optJSONObject("appearance") ?: JSONObject()
         val appearance = Appearance(
@@ -193,7 +195,7 @@ object LayoutBackup {
         val kept = items.filter { it.key !is WidgetKey || it.key in widgets }
         val offHome = l.offHome.mapNotNullTo(HashSet()) { mapped[it] }
         val hidden = l.hidden.mapNotNullTo(HashSet()) { mapped[it] }
-        val restored = HomeLayout(l.pageCount, kept, offHome, folders, l.hiddenPages, widgets, hidden)
+        val restored = HomeLayout(l.pageCount, kept, offHome, folders, l.hiddenPages, widgets, hidden, l.today?.mapNotNull(::widgetSerial))
         val readSerials = listOfNotNull(serialOf(Profile.Personal), serialOf(Profile.Work)).toSet()
         val layout = LayoutPlanner.reconcile(restored, installed, readSerials, newApps)
         val toBind = layout.widgets.filterValues { w -> w.members.any { it.builtIn == null } }.keys.toList()

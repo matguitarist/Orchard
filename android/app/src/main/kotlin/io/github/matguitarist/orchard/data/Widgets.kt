@@ -97,7 +97,7 @@ object WidgetCleanup {
 
     /** Ids the host still holds that no widget on the pages uses: left by a crash mid-add, or a restored layout. */
     fun stale(hostIds: IntArray, layout: HomeLayout): List<Int> {
-        val used = layout.widgets.values.flatMap { it.members }.mapTo(HashSet()) { it.appWidgetId }
+        val used = (layout.widgets.values.flatMap { it.members } + layout.today.orEmpty()).mapTo(HashSet()) { it.appWidgetId }
         return hostIds.filter { it !in used }
     }
 }

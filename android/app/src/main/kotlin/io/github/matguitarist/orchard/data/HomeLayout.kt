@@ -48,6 +48,8 @@ data class HomeLayout(
     val widgets: Map<WidgetKey, Widget> = emptyMap(),
     /** Apps the owner hid (S-043): off the pages and the App Library's tiles, found only by search. Part of [offHome]. */
     val hidden: Set<AppKey> = emptySet(),
+    /** The Today View's widgets, top to bottom (S-050); null until it was first changed, showing [Today.DEFAULT]. */
+    val today: List<Widget>? = null,
 ) {
     /** Shown and hidden pages, as Edit Pages lists them. */
     val allPages: Int get() = pageCount + hiddenPages

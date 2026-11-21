@@ -102,6 +102,8 @@ fun OrchardRoot(
                     unstack = model::unstack,
                     setSmartRotate = model::setSmartRotate,
                     askContacts = onAskContacts,
+                    removeFromToday = model::removeFromToday,
+                    moveInToday = model::moveInToday,
                     openCustomize = model::openCustomize,
                     closeCustomize = model::closeCustomize,
                     setIconStyle = model::setIconStyle,

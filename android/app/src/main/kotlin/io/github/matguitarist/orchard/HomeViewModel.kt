@@ -65,6 +65,7 @@ import io.github.matguitarist.orchard.system.BadgeListener
 import io.github.matguitarist.orchard.data.Profile
 import io.github.matguitarist.orchard.data.LayoutBackup
 import io.github.matguitarist.orchard.data.Profiles
+import io.github.matguitarist.orchard.data.Today
 import io.github.matguitarist.orchard.system.LayoutFiles
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -445,10 +446,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val installed = s.apps.values.filter { it.profile != Profile.Private }.map { it.key }
                 val restored = LayoutBackup.restore(decoded, installed, s.profiles::importSerialOf, decoded.appearance.newApps)
                 val (layout, lost) = withContext(disk) {
-                    val rebound = LayoutBackup.rebind(restored.layout, restored.widgetsToBind) { widgets.rebind(it.provider, it.userSerial) }
+                    var (rebound, lostPages) = LayoutBackup.rebind(restored.layout, restored.widgetsToBind) { widgets.rebind(it.provider, it.userSerial) }
+                    // The Today View's Android widgets bind the same way (S-050).
+                    rebound.today?.let { list ->
+                        val bound = list.mapNotNull { w -> if (w.builtIn != null) w else widgets.rebind(w.provider, w.userSerial)?.let { w.copy(appWidgetId = it) } }
+                        lostPages += list.size - bound.size
+                        rebound = rebound.copy(today = bound)
+                    }
+                    s.layout.today.orEmpty().filter { it.builtIn == null }.forEach { widgets.delete(it.appWidgetId) }
                     // The replaced layout's Android widgets let go of their ids.
                     s.layout.widgets.values.flatMap { it.members }.filter { it.builtIn == null }.forEach { widgets.delete(it.appWidgetId) }
-                    rebound
+                    rebound to lostPages
                 }
                 commit(s.layout, layout)
                 prefs.newApps = decoded.appearance.newApps
@@ -586,7 +594,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** One of Orchard's own widgets goes on [page] like any other; it needs no binding. */
     fun placeBuiltIn(widget: BuiltInWidget, size: WidgetSize, page: Int) {
         val current = _state.value.layout
-        commit(current, LayoutPlanner.addWidget(current, widget.widget(size), page))
+        commit(current, if (page == Today.PAGE) Today.add(current, widget.widget(size)) else LayoutPlanner.addWidget(current, widget.widget(size), page))
+    }
+
+    /** The Today View's "–" (S-050): the widget leaves, and an Android one gives its host id back. */
+    fun removeFromToday(index: Int) {
+        val current = _state.value.layout
+        val (after, gone) = Today.remove(current, index)
+        gone?.takeIf { it.builtIn == null }?.let { viewModelScope.launch(disk) { widgets.delete(it.appWidgetId) } }
+        commit(current, after)
+    }
+
+    fun moveInToday(from: Int, to: Int) {
+        val current = _state.value.layout
+        commit(current, Today.move(current, from, to))
     }
 
     /** Today's events for the Calendar widget (S-026); reads nothing until the person allows it. */
@@ -596,7 +617,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun placeWidget(id: Int, info: AppWidgetProviderInfo, size: WidgetSize, page: Int) {
         val current = _state.value.layout
         val widget = Widget(id, info.provider.flattenToString(), widgets.serialOf(info.profile), size)
-        commit(current, LayoutPlanner.addWidget(current, widget, page))
+        commit(current, if (page == Today.PAGE) Today.add(current, widget) else LayoutPlanner.addWidget(current, widget, page))
     }
 
     /** Resizes a widget (S-022) and saves. False when it would cover another widget. */

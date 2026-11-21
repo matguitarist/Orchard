@@ -88,6 +88,9 @@ class HomeActions(
     /** The sizes a widget can take (S-022), by its appWidgetId, for a cell pitch in pixels. */
     val widgetSizes: (Int, Float, Float) -> List<WidgetSize> = { _, _, _ -> emptyList() },
     val setSmartRotate: (WidgetKey, Boolean) -> Unit = { _, _ -> },
+    /** The Today View's "–" and its reordering (S-050). */
+    val removeFromToday: (Int) -> Unit = {},
+    val moveInToday: (Int, Int) -> Unit = { _, _ -> },
     /** Asks for the contacts once, the first time a search could show them (S-049). */
     val askContacts: () -> Unit = {},
     /** Resizes a widget on its page; false when it would cover another widget. */
@@ -190,6 +193,9 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var librarySearch by mutableStateOf(false)
     /** Search from any page (S-049). */
     var spotlight by mutableStateOf(false)
+    /** The Today View left of the first page (S-050), and whether the gallery adds to it. */
+    val today = TodayReveal(scope)
+    var galleryForToday by mutableStateOf(false)
     /** The category menu of an app long-pressed in the App Library (S-017). */
     var categoryMenu by mutableStateOf<CategoryMenu?>(null)
     /** The widget whose remove alert is open (S-023). */
@@ -470,7 +476,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
         override val enabled get() = iconMenu == null && !editMenu && removing == null && removingWidget == null && openFolder == null &&
-            libraryGroup == null && !librarySearch && !spotlight && categoryMenu == null && pagesDraft == null && !widgetGallery && !customizing && editingIcon == null && libraryShare() < 0.02f
+            libraryGroup == null && !librarySearch && !spotlight && !today.isOpen && categoryMenu == null && pagesDraft == null && !widgetGallery && !customizing && editingIcon == null && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout
