@@ -74,4 +74,11 @@
     <string name="category_travel">Travel</string>
     <string name="category_games">Games</string>
     <string name="category_other">Other</string>
+    <string name="library_title">App Library</string>
+    <string name="library_suggestions">Suggestions</string>
+    <string name="library_recent">Recently Added</string>
+    <plurals name="library_show_all">
+        <item quantity="one">Show the %1$d app in %2$s</item>
+        <item quantity="other">Show all %1$d apps in %2$s</item>
+    </plurals>
 </resources>

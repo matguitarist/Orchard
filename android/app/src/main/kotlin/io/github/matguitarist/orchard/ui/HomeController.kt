@@ -22,6 +22,7 @@ import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.LayoutPlanner
+import io.github.matguitarist.orchard.data.LibraryTile
 import io.github.matguitarist.orchard.data.Place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -90,6 +91,10 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var removing by mutableStateOf<AppEntry?>(null)
     var openFolder by mutableStateOf<OpenFolder?>(null)
         private set
+    /** An App Library tile opened to show all its apps (S-015). */
+    var libraryGroup by mutableStateOf<LibraryTile?>(null)
+    /** How far the App Library has slid in: 0 on the Home pages, 1 on it. Set by the screen. */
+    var libraryShare: () -> Float = { 0f }
     /** The open folder's zoom, 0 (its icon) to 1 (the panel): the panel and the blur behind it follow it (S-013). */
     val folderZoom = Animatable(0f)
     /** An app dragged out of the open folder: the panel fades but stays until the finger lifts. */
@@ -269,7 +274,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
 
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
-        override val enabled get() = iconMenu == null && !editMenu && removing == null && openFolder == null
+        override val enabled get() = iconMenu == null && !editMenu && removing == null && openFolder == null &&
+            libraryGroup == null && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout

@@ -187,7 +187,7 @@ Depends: S-003
 Acceptance:
 - [snap] Suggestions and Recently Added come first. Each tile has 3 large icons and a 2×2 mini grid, on glass.
 - [unit] Categories come from ApplicationInfo.category plus a package map in shared/categories.json.
-Status: todo
+Status: done 2026-11-21. The App Library is the page past the last one, out of reach in edit mode; the dock and the pill fade and the wallpaper blurs as it slides in. Suggestions are the four apps opened last from Orchard (counted on the phone only); Recently Added covers 30 days. Categories the owner uses most come first. Tapping a tile's small icons opens all its apps. Checked on the Pixel in light and dark, English and French.
 
 ### S-016 Search the App Library
 As the user, I tap the search field and get every app A–Z, filtered as I type.

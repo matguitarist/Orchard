@@ -57,4 +57,11 @@
     <string name="category_travel">Voyages</string>
     <string name="category_games">Jeux</string>
     <string name="category_other">Autres</string>
+    <string name="library_title">Bibliothèque d’apps</string>
+    <string name="library_suggestions">Suggestions</string>
+    <string name="library_recent">Ajouts récents</string>
+    <plurals name="library_show_all">
+        <item quantity="one">Afficher l’app de %2$s</item>
+        <item quantity="other">Afficher les %1$d apps de %2$s</item>
+    </plurals>
 </resources>

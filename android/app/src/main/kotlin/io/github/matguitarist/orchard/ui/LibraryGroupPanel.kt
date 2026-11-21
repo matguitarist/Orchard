@@ -1,0 +1,114 @@
+package io.github.matguitarist.orchard.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
+import io.github.matguitarist.orchard.ui.theme.HomeMetrics
+
+/**
+ * One App Library tile opened (S-015): all its apps in a glass panel the size of an open folder, three
+ * across and scrolling, its name above. Tapping outside, back or Home closes it.
+ */
+@Composable
+fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop: Dp) {
+    // Kept while it fades out, after the controller let go of it.
+    var last by remember { mutableStateOf(c.libraryGroup) }
+    c.libraryGroup?.let { last = it }
+    val tile = last ?: return
+    val s = metrics.scale
+    val fontScale = LocalDensity.current.fontScale
+    AnimatedVisibility(
+        c.libraryGroup != null,
+        enter = fadeIn(tween(200)) + scaleIn(tween(250), initialScale = 0.9f),
+        exit = fadeOut(tween(180)) + scaleOut(tween(200), targetScale = 0.9f),
+    ) {
+        BackHandler { c.libraryGroup = null }
+        val name = libraryGroupName(tile.group)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (look.dark) 0.3f else 0.12f))
+                .clickable(remember { MutableInteractionSource() }, indication = null) { c.libraryGroup = null }
+                .semantics { paneTitle = name },
+        ) {
+            Text(
+                name,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = safeTop + ((PANEL_TOP - TITLE_ABOVE) * s).dp)
+                    .padding(horizontal = (PANEL_SIDE * s).dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = TextStyle(color = Color.White, fontSize = (TITLE_FONT * s / fontScale).sp, fontWeight = FontWeight.Bold),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = safeTop + (PANEL_TOP * s).dp)
+                    .size((PANEL_WIDTH * s).dp, (PANEL_HEIGHT * s).dp)
+                    // Taps inside the panel don't close it.
+                    .clickable(remember { MutableInteractionSource() }, indication = null) {},
+            ) {
+                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, ContinuousRoundedShape(PANEL_CORNER / PANEL_WIDTH), metrics.glassBlur, Modifier.matchParentSize())
+                LazyVerticalGrid(
+                    GridCells.Fixed(3),
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = (24 * s).dp, horizontal = ((PANEL_WIDTH - 3 * HomeMetrics.COLUMN_PITCH) / 2 * s).dp),
+                ) {
+                    items(tile.apps.mapNotNull { c.apps[it] }, key = { it.key.toString() }) { app ->
+                        Box(Modifier.padding(bottom = (16 * s).dp), contentAlignment = Alignment.Center) {
+                            AppIcon(app, metrics, onOpen = { a, bounds, options -> c.libraryGroup = null; c.actions.open(a, bounds, options) }, showLabel = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The open folder's panel (docs/METRICS.md, "Folders").
+private const val PANEL_TOP = 227.5f
+private const val PANEL_SIDE = 32.5f
+private const val PANEL_WIDTH = 375f
+private const val PANEL_HEIGHT = 420f
+private const val PANEL_CORNER = 38f
+private const val TITLE_ABOVE = 79.8f
+private const val TITLE_FONT = 34f

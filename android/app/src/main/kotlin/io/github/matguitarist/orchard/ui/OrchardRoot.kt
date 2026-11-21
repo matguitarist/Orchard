@@ -44,6 +44,7 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                 )
             },
             modifier = Modifier.fillMaxSize(),
+            launches = state.launches,
             icons = model.icons,
         )
         AnimatedVisibility(

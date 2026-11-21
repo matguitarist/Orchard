@@ -92,15 +92,7 @@ fun PagePill(
 private fun SearchLabel(text: String, metrics: HomeMetrics) {
     val fontScale = LocalDensity.current.fontScale
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(metrics.pillGlyph)) {
-            // A magnifying glass: a ring and a short handle down to the right.
-            val stroke = size.minDimension * 0.14f
-            val r = size.minDimension * 0.34f
-            val c = Offset(r + stroke / 2, r + stroke / 2)
-            drawCircle(PillInk, radius = r, center = c, style = Stroke(stroke))
-            val start = Offset(c.x + r * 0.72f, c.y + r * 0.72f)
-            drawLine(PillInk, start, Offset(size.width - stroke / 2, size.height - stroke / 2), stroke, StrokeCap.Round)
-        }
+        MagnifierGlyph(PillInk, Modifier.size(metrics.pillGlyph))
         Spacer(Modifier.width(metrics.pillGap))
         Text(
             text,
@@ -130,3 +122,16 @@ private fun Dots(pageCount: Int, position: () -> Float, onPage: (Int) -> Unit, m
 }
 
 private val PillInk = Color.White.copy(alpha = 0.85f)
+
+/** A magnifying glass: a ring and a short handle down to the right. */
+@Composable
+fun MagnifierGlyph(color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.14f
+        val r = size.minDimension * 0.34f
+        val c = Offset(r + stroke / 2, r + stroke / 2)
+        drawCircle(color, radius = r, center = c, style = Stroke(stroke))
+        val start = Offset(c.x + r * 0.72f, c.y + r * 0.72f)
+        drawLine(color, start, Offset(size.width - stroke / 2, size.height - stroke / 2), stroke, StrokeCap.Round)
+    }
+}

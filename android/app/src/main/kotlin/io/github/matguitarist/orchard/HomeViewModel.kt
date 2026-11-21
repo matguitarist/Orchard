@@ -33,6 +33,8 @@ import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.LayoutPlanner
 import io.github.matguitarist.orchard.data.LayoutStore
+import io.github.matguitarist.orchard.data.LaunchLog
+import io.github.matguitarist.orchard.data.LaunchStats
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.Prefs
 import io.github.matguitarist.orchard.system.DockDefaults
@@ -71,12 +73,15 @@ data class HomeState(
     val settings: Boolean = false,
     val isHome: Boolean = true,
     val language: AppLanguage = AppLanguage.System,
+    /** Which apps the owner opens, and when: the App Library's Suggestions (S-015). */
+    val launches: Map<AppKey, LaunchStats> = emptyMap(),
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
     private val apps = AppsRepository(app)
     private val store = LayoutStore(app)
+    private val launchLog = LaunchLog(app)
     private val loading = Mutex()
     /** Every read and write of layout.db, one at a time and in order. */
     private val disk = Dispatchers.IO.limitedParallelism(1)
@@ -258,6 +263,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun open(app: AppEntry, bounds: Rect?, options: Bundle?) {
         try {
             apps.launch(app, bounds, options)
+            val stats = launchLog.record(app.key, _state.value.launches[app.key], System.currentTimeMillis())
+            _state.update { it.copy(launches = it.launches + (app.key to stats)) }
         } catch (e: ActivityNotFoundException) {
             cantOpen(app, e)
         } catch (e: SecurityException) {
@@ -280,6 +287,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             loading.withLock {
                 val installed = withContext(disk) { apps.load() }
+                val launches = withContext(disk) { launchLog.read() }
                 val keys = installed.apps.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.
                 val saved = if (layoutLoaded) _state.value.layout else withContext(disk) { store.load() }
@@ -290,7 +298,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     LayoutPlanner.reconcile(saved, keys, installed.readSerials)
                 }
                 layoutLoaded = true
-                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }) }
+                // Apps gone from a profile that was read stop counting; a paused profile's apps keep theirs.
+                val gone = launches.keys.filter { it.userSerial in installed.readSerials } - keys.toSet()
+                if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
+                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, launches = launches - gone.toSet()) }
                 if (layout != saved) save(layout)
             }
         }

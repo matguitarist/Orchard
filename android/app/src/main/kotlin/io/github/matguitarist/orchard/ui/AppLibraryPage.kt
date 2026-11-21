@@ -1,0 +1,242 @@
+package io.github.matguitarist.orchard.ui
+
+import android.app.ActivityOptions
+import android.graphics.Rect
+import android.os.Bundle
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.AppEntry
+import io.github.matguitarist.orchard.data.AppKey
+import io.github.matguitarist.orchard.data.LibraryGroup
+import io.github.matguitarist.orchard.data.LibraryTile
+import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
+import io.github.matguitarist.orchard.ui.theme.HomeMetrics
+
+/**
+ * The App Library (S-015), the page past the last one: a search field, then every app in glass tiles two
+ * across. A tile shows three apps and a 2 × 2 of the next ones; tapping those opens the whole group.
+ * Measurements: docs/METRICS.md, "App Library".
+ */
+@Composable
+fun AppLibraryPage(
+    tiles: List<LibraryTile>,
+    apps: Map<AppKey, AppEntry>,
+    look: GlassLook,
+    metrics: HomeMetrics,
+    safeTop: Dp,
+    onOpen: (AppEntry, Rect, Bundle) -> Unit,
+    onExpand: (LibraryTile) -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val s = metrics.scale
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = safeTop + (FIELD_TOP * s).dp, bottom = bottom + (32 * s).dp),
+    ) {
+        item(key = "search") {
+            LibrarySearchField(look, metrics, onSearch, Modifier.padding(horizontal = (SIDE * s).dp))
+            Spacer(Modifier.height((32 * s).dp))
+        }
+        items(tiles.chunked(2), key = { row -> row.first().group.toString() }) { row ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = (SIDE * s).dp).height((ROW_PITCH * s).dp),
+                horizontalArrangement = Arrangement.spacedBy((TILE_GAP * s).dp),
+            ) {
+                row.forEach { tile -> LibraryTileView(tile, apps, look, metrics, onOpen, onExpand) }
+            }
+        }
+    }
+}
+
+/** The search capsule at the top: "App Library" with a magnifying glass, on glass. */
+@Composable
+fun LibrarySearchField(look: GlassLook, metrics: HomeMetrics, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val s = metrics.scale
+    val fontScale = LocalDensity.current.fontScale
+    val title = stringResource(R.string.library_title)
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height((FIELD_HEIGHT * s).dp)
+            .clip(shape)
+            .clickable(onClickLabel = stringResource(R.string.pill_search), role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = title },
+        contentAlignment = Alignment.Center,
+    ) {
+        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MagnifierGlyph(LibraryInk, Modifier.size((20 * s).dp))
+            Spacer(Modifier.width((10 * s).dp))
+            Text(title, maxLines = 1, style = TextStyle(color = LibraryInk, fontSize = (FIELD_FONT * s / fontScale).sp))
+        }
+    }
+}
+
+@Composable
+private fun LibraryTileView(
+    tile: LibraryTile,
+    apps: Map<AppKey, AppEntry>,
+    look: GlassLook,
+    metrics: HomeMetrics,
+    onOpen: (AppEntry, Rect, Bundle) -> Unit,
+    onExpand: (LibraryTile) -> Unit,
+) {
+    val s = metrics.scale
+    val fontScale = LocalDensity.current.fontScale
+    val shown = tile.apps.mapNotNull { apps[it] }
+    val name = libraryGroupName(tile.group)
+    // Four apps or fewer fill the slots; more leave the fourth slot to a 2 × 2 of the rest.
+    val large = if (shown.size <= SLOTS) shown else shown.take(SLOTS - 1)
+    val rest = shown.drop(large.size)
+    Column(Modifier.width((TILE * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size((TILE * s).dp)) {
+            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, ContinuousRoundedShape.Icon, metrics.glassBlur, Modifier.matchParentSize())
+            repeat(SLOTS) { slot ->
+                val x = ((TILE_PADDING + (slot % 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp
+                val y = ((TILE_PADDING + (slot / 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp
+                val at = Modifier.offset(x, y).size((IMAGE * s).dp)
+                when {
+                    slot < large.size -> LibraryIcon(large[slot], onOpen, at)
+                    slot == SLOTS - 1 && rest.isNotEmpty() -> MiniCluster(
+                        rest.take(4), metrics,
+                        description = pluralStringResource(R.plurals.library_show_all, shown.size, shown.size, name),
+                        onClick = { onExpand(tile) },
+                        modifier = at,
+                    )
+                }
+            }
+        }
+        Text(
+            name,
+            modifier = Modifier.padding(top = (8 * s).dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            style = TextStyle(color = LibraryInk, fontSize = (LABEL_FONT * s / fontScale).sp),
+        )
+    }
+}
+
+/** An app's image that opens it, growing out of where it is; dimmed while pressed, like the Home Screen's. */
+@Composable
+fun LibraryIcon(app: AppEntry, onOpen: (AppEntry, Rect, Bundle) -> Unit, modifier: Modifier) {
+    val view = LocalView.current
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val label = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
+    Image(
+        app.icon,
+        contentDescription = label,
+        modifier = modifier
+            .onGloballyPositioned { placed[0] = it }
+            .graphicsLayer { alpha = if (pressed) 0.6f else 1f }
+            .clip(ContinuousRoundedShape.Icon)
+            .clickable(interaction, indication = null) {
+                val r = placed[0]?.boundsInWindow() ?: return@clickable
+                val bounds = Rect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
+                val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
+                onOpen(app, bounds, options.toBundle())
+            },
+    )
+}
+
+/** The fourth slot of a full tile: four small icons, 30 pt each, 8 pt apart. */
+@Composable
+private fun MiniCluster(apps: List<AppEntry>, metrics: HomeMetrics, description: String, onClick: () -> Unit, modifier: Modifier) {
+    val s = metrics.scale
+    Box(
+        modifier
+            .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+    ) {
+        apps.forEachIndexed { i, app ->
+            Image(
+                app.icon,
+                contentDescription = null,
+                modifier = Modifier
+                    .offset(((i % 2) * (MINI + MINI_GAP) * s).dp, ((i / 2) * (MINI + MINI_GAP) * s).dp)
+                    .size((MINI * s).dp)
+                    .clip(ContinuousRoundedShape.Icon),
+            )
+        }
+    }
+}
+
+/** A tile's name: Suggestions, Recently Added, or its category's, in the current language. */
+@Composable
+fun libraryGroupName(group: LibraryGroup): String = when (group) {
+    LibraryGroup.Suggestions -> stringResource(R.string.library_suggestions)
+    LibraryGroup.RecentlyAdded -> stringResource(R.string.library_recent)
+    is LibraryGroup.Of -> categoryName(group.category, LocalContext.current)
+}
+
+private val LibraryInk = Color.White.copy(alpha = 0.92f)
+
+// iOS points, from docs/METRICS.md.
+private const val SIDE = 31f
+private const val FIELD_TOP = 32f
+private const val FIELD_HEIGHT = 48f
+private const val FIELD_FONT = 20f
+private const val TILE = 176.7f
+private const val TILE_GAP = 24.6f
+private const val ROW_PITCH = 220f
+private const val TILE_PADDING = 12f
+private const val SLOT = 72f
+private const val SLOT_GAP = 8.7f
+private const val IMAGE = 68f
+private const val SLOTS = 4
+private const val MINI = 30f
+private const val MINI_GAP = 8f
+private const val LABEL_FONT = 13f

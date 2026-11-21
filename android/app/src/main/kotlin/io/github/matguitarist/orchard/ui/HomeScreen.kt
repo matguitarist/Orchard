@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -57,6 +58,9 @@ import androidx.compose.ui.unit.round
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
+import io.github.matguitarist.orchard.data.AppLibrary
+import io.github.matguitarist.orchard.data.LaunchStats
+import io.github.matguitarist.orchard.data.LibraryApp
 import io.github.matguitarist.orchard.data.DOCK_SLOTS
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.HomeLayout
@@ -87,6 +91,8 @@ fun HomeScreen(
     frostedGlass: Boolean,
     actions: HomeActions,
     modifier: Modifier = Modifier,
+    /** Which apps the owner opens: the App Library's order and Suggestions (S-015). */
+    launches: Map<AppKey, LaunchStats> = emptyMap(),
     /** Filled in with where each icon is, for swiping home into it (S-009). */
     icons: IconLocator? = null,
 ) {
@@ -104,8 +110,15 @@ fun HomeScreen(
     c.apps = apps
     c.editing = editing
     c.actions = actions
-    val pager = rememberPagerState { c.pageCount }
+    // The App Library is the page past the last one, out of reach in edit mode (S-015).
+    val pager = rememberPagerState { c.pageCount + if (c.editing) 0 else 1 }
     c.pager = pager
+    val libraryShare = remember(pager) { { (pager.currentPage + pager.currentPageOffsetFraction - (c.pageCount - 1)).coerceIn(0f, 1f) } }
+    c.libraryShare = libraryShare
+    val onLibrary by remember { derivedStateOf { !c.editing && libraryShare() > 0.98f } }
+    val tiles = remember(apps, launches) {
+        AppLibrary.tiles(apps.values.map { LibraryApp(it.key, it.category, it.installedAt) }, launches, System.currentTimeMillis())
+    }
 
     // iOS keeps the wallpaper still while the pages slide. (Panning it is a later choice in Settings.)
     val wallpaperX = { WallpaperScroll.offset(0f, 1) }
@@ -114,7 +127,11 @@ fun HomeScreen(
     LaunchedEffect(homePresses) {
         if (homePresses == 0) return@LaunchedEffect
         // Home closes an open folder first, as on iOS.
-        if (c.openFolder != null) c.closeFolder() else pager.animateScrollToPage(0)
+        when {
+            c.openFolder != null -> c.closeFolder()
+            c.libraryGroup != null -> c.libraryGroup = null
+            else -> pager.animateScrollToPage(0)
+        }
     }
 
     var showDots by remember { mutableStateOf(false) }
@@ -203,23 +220,35 @@ fun HomeScreen(
             Modifier
                 .fillMaxSize()
                 .swipeDown(
-                    enabled = { !c.editing && c.gestures.enabled && c.drag == null },
+                    enabled = { !c.editing && c.gestures.enabled && c.drag == null && libraryShare() == 0f },
                     onSwipeDown = { NotificationShade.expand(context) },
                 )
                 .homeGestures(c.gestures),
         ) {
           // Everything behind an open folder blurs and dims as it zooms open (S-013).
           val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
+          // An App Library tile opened blurs it the same way.
+          val groupOpen by animateFloatAsState(if (c.libraryGroup != null) 1f else 0f, tween(220), label = "group")
           Box(
               Modifier
                   .fillMaxSize()
                   .graphicsLayer {
-                      val p = c.folderZoom.value
+                      val p = maxOf(c.folderZoom.value, groupOpen)
                       if (p > 0.01f) renderEffect = BlurEffect(folderBlur * p, folderBlur * p, TileMode.Clamp)
                   },
           ) {
             // Orchard's copy of the wallpaper; without it the system wallpaper shows through the window.
-            wallpaper?.let { WallpaperCopy(it, wallpaperX, Modifier.fillMaxSize()) }
+            // It blurs as the App Library slides in.
+            val libraryBlur = with(density) { metrics.glassBlur.toPx() } * 2f
+            wallpaper?.let {
+                WallpaperCopy(
+                    it, wallpaperX,
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val p = libraryShare()
+                        if (p > 0.01f) renderEffect = BlurEffect(libraryBlur * p, libraryBlur * p, TileMode.Clamp)
+                    },
+                )
+            }
             HorizontalPager(
                 pager,
                 Modifier.fillMaxSize(),
@@ -227,6 +256,10 @@ fun HomeScreen(
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 350f)),
                 overscrollEffect = remember { RubberBandOverscroll() },
             ) { index ->
+                if (index >= c.pageCount) {
+                    AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = {})
+                    return@HorizontalPager
+                }
                 // Each page draws into its own layer, so sliding it only moves the layer.
                 Box(Modifier.fillMaxSize().graphicsLayer().padding(top = safeTop + metrics.gridTopBelowSafeArea)) {
                     shown.page(index).forEach { item ->
@@ -258,7 +291,8 @@ fun HomeScreen(
                 frosted = frostedGlass,
                 dark = dark,
                 metrics = metrics,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.pillBottom),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.pillBottom)
+                    .graphicsLayer { alpha = 1f - libraryShare() },
             )
             // The dock stays still while the pages slide.
             GlassPlatter(
@@ -272,15 +306,17 @@ fun HomeScreen(
                     .align(Alignment.BottomCenter)
                     .padding(start = metrics.dockSideInset, end = metrics.dockSideInset, bottom = metrics.dockBottomInset)
                     .fillMaxWidth()
-                    .height(metrics.dockHeight),
+                    .height(metrics.dockHeight)
+                    .graphicsLayer { alpha = 1f - libraryShare() },
             )
-            val dock = shown.dock
+            // The dock fades away on the App Library, and its icons stop answering there.
+            val dock = if (onLibrary) emptyList() else shown.dock
             dock.forEach { item ->
                 if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
                 key(item.key) {
                     val target = geometry.dockIcon((item.place as Place.Dock).slot, dock.size) - Offset(columnInset, 0f)
                     val position by animateIntOffsetAsState(target.round(), spring(stiffness = Spring.StiffnessMediumLow), label = "dock")
-                    Item(item.key, showLabel = false, Modifier.offset { position })
+                    Item(item.key, showLabel = false, Modifier.offset { position }.graphicsLayer { alpha = 1f - libraryShare() })
                 }
             }
 
@@ -314,6 +350,7 @@ fun HomeScreen(
 
           }
             FolderPanel(c, look, metrics, safeTop)
+            LibraryGroupPanel(c, look, metrics, safeTop)
             HomeOverlays(c, look, metrics, safeTop)
         }
     }
