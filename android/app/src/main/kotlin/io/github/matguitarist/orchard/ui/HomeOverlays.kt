@@ -74,9 +74,8 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
     }
     c.removingWidget?.let { key ->
         Scrim { }
-        val widget = c.layout.widgets[key]?.front
-        val pkg = widget?.provider?.substringBefore('/')
-        val label = c.apps.values.firstOrNull { it.component.packageName == pkg && it.key.userSerial == widget?.userSerial }?.label.orEmpty()
+        // Orchard's own widgets are named by Orchard, the others by their app (S-025).
+        val label = c.layout.widgets[key]?.front?.let { widgetLabel(c, it) }.orEmpty()
         RemoveWidgetAlert(
             label, look, metrics,
             onRemove = { c.removingWidget = null; c.actions.removeWidget(key) },

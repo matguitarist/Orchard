@@ -154,7 +154,7 @@ fun WidgetItem(
 
 /** The name under a widget: its app's, or Orchard's own widget's. */
 @Composable
-private fun widgetLabel(c: HomeController, widget: Widget): String {
+fun widgetLabel(c: HomeController, widget: Widget): String {
     widget.builtIn?.let { return stringResource(builtInName(it)) }
     val packageName = widget.provider.substringBefore('/')
     return c.apps.values.firstOrNull { it.component.packageName == packageName && it.key.userSerial == widget.userSerial }?.label.orEmpty()
