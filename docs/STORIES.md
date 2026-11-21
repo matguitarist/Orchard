@@ -124,7 +124,7 @@ Depends: S-004
 Acceptance:
 - [live] With gesture navigation, the GestureNavContract callback lands the window on the icon's bounds on Android 17. If it doesn't, the result is written in the research file.
 - [live] Tested with Notification Access on and off, with no stutter over 16 ms.
-Status: todo
+Status: done 2026-11-21 with a finding. Android 17 sends the contract and Orchard answers in 6 ms with the icon's bounds, but QuickStep keeps its own shrink-and-fade (docs/research/launcher.md). Notification Access doesn't exist yet in Orchard, so that line waits on it. Also, Home from an app now keeps the page that was showing.
 
 ### S-010 Open notifications with a swipe down
 As the user, I swipe down anywhere on a page and the notification shade opens.
@@ -455,6 +455,7 @@ Status: todo
 - Today View to the left of page 1.
 - Smart Rotate for stacks.
 - XL widgets for Orchard's own widgets (weather, photos).
+- Swipe home into the icon, again: a control test with Lawnchair on Android 17, and the icon surface and finish callback in the reply (S-009 finding).
 - A Settings choice to pan the wallpaper with the pages (WallpaperScroll does the math; iOS keeps it still, and so does Orchard by default).
 
 ## Dropped

@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
 import androidx.activity.OnBackPressedCallback
+import io.github.matguitarist.orchard.system.GestureNavContract
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.WallpaperSource
 import io.github.matguitarist.orchard.ui.OrchardRoot
@@ -45,13 +46,26 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
+    /** Stopped since Orchard last showed: an app or the lock screen was in front. */
+    private var away = false
+
     override fun onResume() {
         super.onResume()
+        away = false
         model.refresh()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        away = true
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        model.homePressed()
+        // Swiping home from an app: answer with the app's icon, so its window shrinks into it (S-009).
+        GestureNavContract.from(intent)?.let(model::swipedHome)
+        // From an app, Home comes back to the page you left; on the Home Screen, it goes to the first page.
+        // Android pauses Orchard before delivering the intent even when it's in front, so "away" means stopped.
+        if (away) model.cameHome() else model.homePressed()
     }
 }

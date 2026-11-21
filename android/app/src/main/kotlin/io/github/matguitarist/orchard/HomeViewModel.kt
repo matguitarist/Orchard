@@ -15,6 +15,9 @@ import android.content.IntentFilter
 import android.app.LocaleManager
 import android.net.Uri
 import android.os.LocaleList
+import android.os.UserManager
+import io.github.matguitarist.orchard.system.GestureNavContract
+import io.github.matguitarist.orchard.ui.IconLocator
 import io.github.matguitarist.orchard.data.AppLanguage
 import android.os.PowerManager
 import android.graphics.Rect
@@ -148,6 +151,25 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun readLanguage(): AppLanguage {
         val locales = getApplication<Application>().getSystemService(LocaleManager::class.java) ?: return AppLanguage.System
         return AppLanguage.fromTags(locales.applicationLocales.toLanguageTags())
+    }
+
+    /** Back from an app: Settings and edit mode end, and the page stays where it was. */
+    fun cameHome() {
+        if (_state.value.settings) closeSettings()
+        if (_state.value.editing) finishEditing()
+    }
+
+    /** Where each icon is on screen; the Home Screen keeps it current (S-009). */
+    val icons = IconLocator()
+
+    /**
+     * Swiped home from an app (S-009): answer at once with its icon, while the system's animation is still
+     * choosing where to go. Nothing to answer when the icon isn't showing; the system then fades the window.
+     */
+    fun swipedHome(contract: GestureNavContract) {
+        val users = getApplication<Application>().getSystemService(UserManager::class.java)
+        val key = AppKey(contract.component.flattenToString(), users.getSerialNumberForUser(contract.user))
+        icons.find(key)?.let(contract::sendEndPosition)
     }
 
     fun startEditing() = _state.update { it.copy(editing = true) }

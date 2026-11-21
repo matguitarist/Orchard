@@ -2,9 +2,9 @@ package io.github.matguitarist.orchard.ui
 
 import android.app.WallpaperManager
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Bundle
 import android.provider.Settings
-import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -31,6 +31,7 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -104,6 +105,8 @@ fun HomeScreen(
     frostedGlass: Boolean,
     actions: HomeActions,
     modifier: Modifier = Modifier,
+    /** Filled in with where each icon is, for swiping home into it (S-009). */
+    icons: IconLocator? = null,
 ) {
     val dark = isSystemInDarkTheme()
     val density = LocalDensity.current
@@ -201,13 +204,29 @@ fun HomeScreen(
         }
         LaunchedEffect(pager.currentPage) { drag?.let(::retarget) }
 
+        // Swipe home into the icon (S-009): the dock's icons always show; a page's only when it's the one showing.
+        if (icons != null) {
+            DisposableEffect(icons, geometry) {
+                icons.find = find@{ app ->
+                    val now = layoutState.value
+                    if (app !in appsState.value) return@find null
+                    val topLeft = when (val place = now.items.firstOrNull { it.app == app }?.place) {
+                        is Place.Dock -> geometry.dockIcon(place.slot, now.dock.size)
+                        is Place.Cell -> if (place.page == pager.currentPage && pager.currentPageOffsetFraction == 0f) geometry.cellIcon(place.x, place.y) else null
+                        null -> null
+                    } ?: return@find null
+                    geometry.iconRect(topLeft).let { RectF(it.left, it.top, it.right, it.bottom) }
+                }
+                onDispose { icons.find = { null } }
+            }
+        }
+
         fun drop() {
             val d = drag ?: return
             val target = d.target
             val before = layoutState.value
             val accepted = target != null && actionsState.value.move(d.app.key, target)
             val after = if (accepted) LayoutPlanner.move(before, d.app.key, target!!) ?: before else before
-            Log.d(TAG, "drop ${d.app.label} at ${d.finger} → $target, accepted=$accepted (dock top ${geometry.dockTop})")
             drag = null
             extraPage = false
             if (!accepted && target is Place.Dock) haptics.performHapticFeedback(HapticFeedbackType.Reject)
@@ -496,7 +515,6 @@ private fun ReportWallpaperOffsets(pager: PagerState, pageCount: Int) {
     }
 }
 
-private const val TAG = "Orchard.Edit"
 private const val DOTS_LINGER_MS = 900L
 private const val EDGE_HOLD_MS = 600L
 /** One wobble every half second or so, a little over a degree each way. */
