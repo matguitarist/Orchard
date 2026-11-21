@@ -23,11 +23,15 @@ fun CategoryMenuOverlay(c: HomeController, menu: CategoryMenu, look: GlassLook, 
     BackHandler(onBack = close)
     Scrim(close)
     val current = c.apps[menu.app.key]?.category ?: menu.app.category
+    val hidden = menu.app.key in c.layout.hidden
     val rows = Category.entries.map { category ->
         MenuRow(categoryName(category, context), checked = category == current) {
             close()
             if (category != current) c.actions.chooseCategory(menu.app, category)
         }
+    } + MenuRow(stringResource(if (hidden) R.string.library_show_app else R.string.library_hide_app)) {
+        close()
+        c.actions.setHidden(menu.app.key, !hidden)
     }
     val margin = with(density) { 16.dp.toPx() }
     AnchoredMenu(menu.anchor, top = with(density) { safeTop.toPx() } + margin, bottom = c.geometry.height - margin) {

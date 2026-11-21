@@ -80,6 +80,8 @@
         <item quantity="other">Afficher les %1$d apps de %2$s</item>
     </plurals>
     <string name="library_no_results">Aucun résultat</string>
+    <string name="library_hide_app">Masquer l’app</string>
+    <string name="library_show_app">Ne plus masquer</string>
     <string name="library_work">Travail</string>
     <string name="library_private">Espace privé</string>
     <string name="app_private_description">%1$s, espace privé</string>

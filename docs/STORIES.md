@@ -439,7 +439,8 @@ Screens: app-library
 Depends: S-015
 Acceptance:
 - [unit] Hidden apps are left out of tiles and pages.
-Status: todo
+Checked 2026-11-21: unit tests (HideAppTest) show a hidden app leaves its page or folder, stays out of every tile and Suggestions, isn't put back on reload, and is forgotten when uninstalled. On the Pixel 7, Hide App at the end of Drive's App Library menu took it off the page and out of its tiles; the A to Z list leaves it out, typing "dri" finds it, and Show App there put it back in Productivity & Finance. The keyboard now closes when that menu opens from search, because it covered the last rows. layout.db upgraded from 8 to 9 with the layout kept.
+Status: done
 
 ### S-044 Back up and restore my layout
 As the user, I export my layout to a file and import it on a reset phone.

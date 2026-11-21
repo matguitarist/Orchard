@@ -46,6 +46,8 @@ data class HomeLayout(
     val hiddenPages: Int = 0,
     /** What each widget item is (S-021). A widget covers its size's cells from its place, its top-left. */
     val widgets: Map<WidgetKey, Widget> = emptyMap(),
+    /** Apps the owner hid (S-043): off the pages and the App Library's tiles, found only by search. Part of [offHome]. */
+    val hidden: Set<AppKey> = emptySet(),
 ) {
     /** Shown and hidden pages, as Edit Pages lists them. */
     val allPages: Int get() = pageCount + hiddenPages
@@ -113,7 +115,9 @@ object LayoutPlanner {
             }
         }.distinctBy { it.key }
         val tidied = dissolveSmallFolders(layout.copy(items = kept, folders = folders))
-        val compacted = compact(tidied.copy(offHome = tidied.offHome.filterTo(HashSet()) { stays(it) }))
+        val offHome = tidied.offHome.filterTo(HashSet()) { stays(it) }
+        // An app put back on a page isn't hidden any more.
+        val compacted = compact(tidied.copy(offHome = offHome, hidden = tidied.hidden.filterTo(HashSet()) { it in offHome }))
         val placed = compacted.homeApps + compacted.offHome
         if (newApps == NewApps.AppLibraryOnly) {
             return compacted.copy(offHome = compacted.offHome + installed.filter { it !in placed })
@@ -154,6 +158,15 @@ object LayoutPlanner {
         val out = if (layout.folderOf(app) != null) takeFromFolder(layout, app) else remove(layout, app)
         return out.copy(offHome = out.offHome + app)
     }
+
+    /** Hide App (S-043): off the pages, out of the tiles; App Library search still finds it. */
+    fun hide(layout: HomeLayout, app: AppKey): HomeLayout {
+        val off = if (app in layout.homeApps) removeFromHome(layout, app) else layout.copy(offHome = layout.offHome + app)
+        return off.copy(hidden = off.hidden + app)
+    }
+
+    /** Show App: back in its App Library tile. It stays off the pages, where the owner can drag it from there. */
+    fun unhide(layout: HomeLayout, app: AppKey): HomeLayout = layout.copy(hidden = layout.hidden - app)
 
     /** Takes [app] out of its folder. A folder left with one app turns back into that app (S-012). */
     fun takeFromFolder(layout: HomeLayout, app: AppKey): HomeLayout {

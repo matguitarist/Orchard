@@ -98,6 +98,8 @@
         <item quantity="other">Show all %1$d apps in %2$s</item>
     </plurals>
     <string name="library_no_results">No Results</string>
+    <string name="library_hide_app">Hide App</string>
+    <string name="library_show_app">Show App</string>
     <string name="library_work">Work</string>
     <string name="library_private">Private Space</string>
     <string name="app_private_description">%1$s, private space</string>

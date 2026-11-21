@@ -78,6 +78,7 @@ fun OrchardRoot(
                     uninstall = model::uninstall,
                     openSettings = model::openSettings,
                     setProfileLocked = model::setProfileLocked,
+                    setHidden = model::setHidden,
                     chooseCategory = model::chooseCategory,
                     shortcutsOf = model::shortcutsOf,
                     openShortcut = model::openShortcut,

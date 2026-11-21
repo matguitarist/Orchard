@@ -99,7 +99,9 @@ fun LibrarySearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
         val close = { c.librarySearch = false }
         BackHandler(onBack = close)
         val all = c.apps.values.toList()
-        val found = remember(all, query) { all.filter { AppSearch.matches(it.label, query) } }
+        // Hidden apps (S-043) come up only for a typed search, not in the A to Z list.
+        val hidden = c.layout.hidden
+        val found = remember(all, query, hidden) { all.filter { AppSearch.matches(it.label, query) && (query.isNotBlank() || it.key !in hidden) } }
         val rows = remember(found, query) {
             if (query.isNotBlank()) found.map<AppEntry, SearchRow> { SearchRow.App(it) } else buildList<SearchRow> {
                 found.groupBy { AppSearch.sectionOf(it.label) }
@@ -110,6 +112,8 @@ fun LibrarySearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
         val list = rememberLazyListState()
         val scope = rememberCoroutineScope()
         val focus = remember { FocusRequester() }
+        // The app menu opens over the list: the keyboard would hide its last rows (Hide App, S-043).
+        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) { focus.requestFocus() }
 
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (look.dark) 0.45f else 0.22f))) {
@@ -144,7 +148,7 @@ fun LibrarySearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
                                     modifier = Modifier.padding(start = (29 * s).dp, top = (12 * s).dp, bottom = (2 * s).dp).semantics { heading() },
                                     style = TextStyle(color = SearchInk.copy(alpha = 0.7f), fontSize = (13 * s / fontScale).sp, fontWeight = FontWeight.SemiBold),
                                 )
-                                is SearchRow.App -> AppRow(row.app, metrics, onLongPress = { r -> c.categoryMenu = CategoryMenu(row.app, r) }) { bounds -> open(c, row.app, bounds) }
+                                is SearchRow.App -> AppRow(row.app, metrics, onLongPress = { r -> keyboard?.hide(); c.categoryMenu = CategoryMenu(row.app, r) }) { bounds -> open(c, row.app, bounds) }
                             }
                         }
                     }

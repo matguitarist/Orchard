@@ -392,6 +392,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Hide App and Show App (S-043). */
+    fun setHidden(app: AppKey, hidden: Boolean) {
+        val before = _state.value.layout
+        commit(before, if (hidden) LayoutPlanner.hide(before, app) else LayoutPlanner.unhide(before, app))
+    }
+
     /** Pauses or turns on the work profile, locks or unlocks the private space (S-042). */
     fun setProfileLocked(kind: Profile, locked: Boolean) {
         val serial = _state.value.profiles.firstOrNull { it.kind == kind }?.serial ?: return

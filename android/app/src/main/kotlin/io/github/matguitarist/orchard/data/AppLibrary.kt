@@ -36,7 +36,15 @@ object AppLibrary {
     const val RECENT_DAYS = 30L
     private const val DAY_MS = 86_400_000L
 
-    fun tiles(apps: List<LibraryApp>, launches: Map<AppKey, LaunchStats>, now: Long, profiles: List<ProfileState> = emptyList()): List<LibraryTile> {
+    fun tiles(
+        all: List<LibraryApp>,
+        launches: Map<AppKey, LaunchStats>,
+        now: Long,
+        profiles: List<ProfileState> = emptyList(),
+        /** Hidden apps (S-043) are in no tile. */
+        hidden: Set<AppKey> = emptySet(),
+    ): List<LibraryTile> {
+        val apps = if (hidden.isEmpty()) all else all.filter { it.key !in hidden }
         val shared = apps.filter { it.profile != Profile.Private }
         val installed = shared.mapTo(HashSet()) { it.key }
         val count = { key: AppKey -> launches[key]?.count ?: 0 }

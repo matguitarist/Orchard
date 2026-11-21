@@ -145,8 +145,8 @@ fun HomeScreen(
     val libraryShare = remember(pager) { { (pager.currentPage + pager.currentPageOffsetFraction - (c.pageCount - 1)).coerceIn(0f, 1f) } }
     c.libraryShare = libraryShare
     val onLibrary by remember { derivedStateOf { !c.editing && libraryShare() > 0.98f } }
-    val tiles = remember(apps, launches, profiles) {
-        AppLibrary.tiles(apps.values.map { LibraryApp(it.key, it.category, it.installedAt, it.profile) }, launches, System.currentTimeMillis(), profiles)
+    val tiles = remember(apps, launches, profiles, layout.hidden) {
+        AppLibrary.tiles(apps.values.map { LibraryApp(it.key, it.category, it.installedAt, it.profile) }, launches, System.currentTimeMillis(), profiles, layout.hidden)
     }
 
     // iOS keeps the wallpaper still while the pages slide. (Panning it is a later choice in Settings.)

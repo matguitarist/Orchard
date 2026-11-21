@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 8) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 9) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0)")
         // page is -1 for the dock; x is then the dock slot.
@@ -16,6 +16,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 "PRIMARY KEY (component, user_serial))",
         )
         createOffHome(db)
+        addHidden(db)
         createFolders(db)
         createShortcuts(db)
         createWidgets(db)
@@ -39,6 +40,12 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             db.execSQL("ALTER TABLE widgets ADD COLUMN shown INTEGER NOT NULL DEFAULT 0")
             createStacks(db)
         }
+        if (oldVersion < 9) addHidden(db)
+    }
+
+    /** Hidden apps (S-043), version 9: an app off the Home Screen that the tiles leave out too. */
+    private fun addHidden(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE off_home ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
     }
 
     /** The widgets stacked under a widget (S-027), in order: [host] is the widget's id. */
@@ -94,8 +101,15 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 }
             }
         }
-        val offHome = rawQuery("SELECT component, user_serial FROM off_home", null).use { c ->
-            buildSet { while (c.moveToNext()) add(AppKey(c.getString(0), c.getLong(1))) }
+        val hidden = HashSet<AppKey>()
+        val offHome = rawQuery("SELECT component, user_serial, hidden FROM off_home", null).use { c ->
+            buildSet {
+                while (c.moveToNext()) {
+                    val app = AppKey(c.getString(0), c.getLong(1))
+                    add(app)
+                    if (c.getInt(2) != 0) hidden += app
+                }
+            }
         }
         val folderApps = rawQuery("SELECT folder_id, component, user_serial FROM folder_apps ORDER BY folder_id, position", null).use { c ->
             buildList { while (c.moveToNext()) add(c.getLong(0) to AppKey(c.getString(1), c.getLong(2))) }
@@ -138,7 +152,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 widgets[key] = host.copy(stack = host.stack + member)
             }
         }
-        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets)
+        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -214,6 +228,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 insertOrThrow("off_home", null, ContentValues().apply {
                     put("component", app.component)
                     put("user_serial", app.userSerial)
+                    put("hidden", if (app in layout.hidden) 1 else 0)
                 })
             }
             setTransactionSuccessful()
