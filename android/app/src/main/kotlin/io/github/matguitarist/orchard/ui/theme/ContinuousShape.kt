@@ -14,7 +14,14 @@ import kotlin.math.min
  * eases in, so there is no visible joint where the straight edge meets the arc. The control points are
  * those of UIBezierPath's continuous rounded rect.
  */
-class ContinuousRoundedShape(private val radiusFraction: Float) : Shape {
+/** A shape that can say its corner radius, so the glass lens (S-036) bends along the same curve. */
+interface HasCornerRadius {
+    fun cornerPx(size: Size, density: Density): Float
+}
+
+class ContinuousRoundedShape(private val radiusFraction: Float) : Shape, HasCornerRadius {
+    override fun cornerPx(size: Size, density: Density): Float = min(size.width, size.height) * radiusFraction
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Generic(continuousPath(size.width, size.height, min(size.width, size.height) * radiusFraction))
 
@@ -27,7 +34,9 @@ class ContinuousRoundedShape(private val radiusFraction: Float) : Shape {
 }
 
 /** Continuous corners of one radius at any size: widgets (S-024), whose corners stay the same as they grow. */
-class ContinuousCornerShape(private val radius: Dp) : Shape {
+class ContinuousCornerShape(private val radius: Dp) : Shape, HasCornerRadius {
+    override fun cornerPx(size: Size, density: Density): Float = with(density) { radius.toPx() }
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Generic(continuousPath(size.width, size.height, with(density) { radius.toPx() }))
 }

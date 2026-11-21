@@ -81,7 +81,7 @@ fun PagePill(
             Box(contentAlignment = Alignment.Center) {
                 val width = if (dots) metrics.dotsWidth(pageCount) else metrics.pillWidth
                 val height = if (dots) metrics.dotsHeight else metrics.pillHeight
-                GlassPlatter(wallpaper, wallpaperX, frosted, dark, shape, metrics.glassBlur, Modifier.width(width).height(height))
+                GlassPlatter(wallpaper, wallpaperX, frosted, dark, shape, metrics.clearGlass, Modifier.width(width).height(height))
                 if (dots) Dots(pageCount, position, onPage, metrics) else SearchLabel(search, metrics)
             }
         }

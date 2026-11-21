@@ -372,7 +372,8 @@ Depends: S-005
 Acceptance:
 - [snap] An AGSL shader (or Kyant Backdrop) gives edge refraction and a specular rim, compared with the reference dock.
 - [live] The highlight follows the phone's tilt. Frame time stays under 8.3 ms.
-Status: todo
+Checked 2026-11-21 on the Pixel 7: an AGSL shader paints each platter from a frosted wallpaper copy blurred once (GlassBlur), bends it in a band along the rim, and lights the rim from the gravity sensor. Dock, pill and Clear icons use a clearer glass (4 pt) so the bend shows, as in 01-home; menus and panels stay frosted. GPU frame time 6 ms median, 8 ms at p95, the same as before.
+Status: done
 
 ### S-037 Set the glass strength
 As the user, I slide from Clear to Tinted in Settings, like iOS 27.

@@ -50,6 +50,7 @@ fun OrchardRoot(
         LocalIconShape provides iconShape,
         LocalIconClip provides if (state.iconStyle.pack != null) RectangleShape else iconShape,
         LocalTintPreview provides tintPreview,
+        LocalTiltLight provides rememberTiltLight(),
     ) {
     Box(Modifier.fillMaxSize()) {
         HomeScreen(

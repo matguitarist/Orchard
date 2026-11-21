@@ -322,7 +322,7 @@ fun HomeScreen(
                     frosted = frostedGlass,
                     dark = dark,
                     shape = ContinuousRoundedShape.Dock,
-                    blur = metrics.glassBlur,
+                    blur = metrics.clearGlass,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(start = metrics.dockSideInset, end = metrics.dockSideInset, bottom = metrics.dockBottomInset)

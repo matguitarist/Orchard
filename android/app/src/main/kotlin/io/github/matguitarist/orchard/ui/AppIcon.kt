@@ -153,7 +153,7 @@ fun HomeIcon(
                 }
                 val tintPreview = LocalTintPreview.current
                 LocalIconGlass.current?.let { g ->
-                    GlassPlatter(g.wallpaper, g.wallpaperX, g.frosted, g.dark, LocalIconShape.current, metrics.glassBlur, Modifier.size(metrics.iconSize))
+                    GlassPlatter(g.wallpaper, g.wallpaperX, g.frosted, g.dark, LocalIconShape.current, metrics.clearGlass, Modifier.size(metrics.iconSize))
                 }
                 image(
                     Modifier

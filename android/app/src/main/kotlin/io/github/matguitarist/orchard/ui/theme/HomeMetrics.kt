@@ -46,6 +46,8 @@ class HomeMetrics(screenWidthDp: Float) {
     val dockBottomInset: Dp = pt(17f)
     /** Blur of the glass, by eye against the reference. */
     val glassBlur: Dp = pt(14f)
+    /** The clearer glass of the dock, the pill and Clear icons, which shows the lensing (S-036), by eye against 01-home. */
+    val clearGlass: Dp = pt(4f)
     val deleteBadge: Dp = pt(26f)
     /** The badge's center sits this far inside the icon image's top-left corner. */
     val badgeInset: Dp = pt(3.3f)
