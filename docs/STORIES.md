@@ -558,6 +558,17 @@ Acceptance:
 Checked 2026-11-21 on the Pixel 7: the switch turned on through Android's own pages; a double tap on the wallpaper put the phone to sleep, a single tap and double taps on the pill and the dock didn't; the row read On after. Settings in dark English and light French. Android's details page for one service needs a system permission (it crashed Orchard), so the row opens the Accessibility list.
 Status: done
 
+### S-055 Sharper Search: answers, shortcuts, the web
+As the user, Search answers sums, finds what apps can do, and hands anything else to the web.
+Screens: home
+Depends: S-049, S-018
+Acceptance:
+- [unit] Arithmetic gets an answer first: + − × ÷ ^, parentheses, "15% of 80" (« de » too), "80 + 15%", a comma as the decimal point in French. A plain number or a word gets none. Written as the language writes numbers (2 469 in French). A tap copies it.
+- [live] Apps' own shortcuts (manifest and dynamic, every profile but the private space) match like apps, up to four, as "New alarm · Clock"; a tap opens one. Icons are read only for the ones shown.
+- [live] Last, "Search the web for “…”" hands the query to the phone's search app (ACTION_WEB_SEARCH); Orchard itself never goes online. The search key opens the top app, else the top shortcut, else searches the web.
+Checked 2026-11-21 on the Pixel 7: "15% of 80" = 12; "new" listed New alarm, New contact, New conversation and New event, and New alarm opened Clock; "zzq" showed No Results and the web row; the web row opened Android's chooser (Google or Chrome); in French "1234,5 x 2" = 2 469 and the tap put it on the clipboard. Dark English, light French. CalcTest covers the sums.
+Status: done
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.

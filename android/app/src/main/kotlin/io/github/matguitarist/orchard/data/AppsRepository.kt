@@ -183,6 +183,11 @@ class AppsRepository(private val context: Context) {
         .take(MENU_SHORTCUTS)
         .map { entry(it, app.key.userSerial) }
 
+    /** Every app's own shortcuts, in every profile Android lets Orchard read, for Search; no icons yet. */
+    fun allShortcuts(): List<ShortcutInfo> = launcherApps.profiles.flatMap { user ->
+        query(user) { setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC) }
+    }.filter { it.isEnabled }
+
     /** The pinned shortcuts behind [keys], as they are now. One the app has removed or disabled is left out. */
     fun pinned(keys: Collection<ShortcutKey>): Map<ShortcutKey, ShortcutEntry> {
         val byUser = launcherApps.profiles.associateBy { users.getSerialNumberForUser(it) }

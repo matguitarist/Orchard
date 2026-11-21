@@ -52,6 +52,9 @@ class HomeActions(
     val chooseCategory: (AppEntry, Category) -> Unit = { _, _ -> },
     /** An app's shortcuts for its long-press menu (S-018); reads LauncherApps, so off the main thread. */
     val shortcutsOf: (AppEntry) -> List<ShortcutEntry> = { emptyList() },
+    /** Search: every app's shortcuts, read off the main thread, and one with its icon. */
+    val allShortcuts: () -> List<android.content.pm.ShortcutInfo> = { emptyList() },
+    val shortcutEntry: (android.content.pm.ShortcutInfo) -> ShortcutEntry? = { null },
     val openShortcut: (ShortcutEntry, Rect?, Bundle?) -> Unit = { _, _, _ -> },
     val removeShortcut: (ShortcutKey) -> Unit = {},
     /** Edit Pages (S-020): every page in its new order, and the ones to show. */

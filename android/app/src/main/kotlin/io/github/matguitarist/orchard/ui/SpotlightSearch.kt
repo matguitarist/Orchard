@@ -60,6 +60,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppEntry
+import io.github.matguitarist.orchard.data.Calc
+import io.github.matguitarist.orchard.data.Profile
+import io.github.matguitarist.orchard.data.ShortcutEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.ContactHit
 import io.github.matguitarist.orchard.data.LaunchStats
@@ -100,6 +103,19 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
         val apps = c.apps.values.toList()
         val results = remember(query, apps, contacts, settings) { Spotlight.search(query, apps, AppEntry::label, contacts, settings) }
         val suggestions = remember(apps, launches) { Spotlight.suggestions(apps, AppEntry::key, launches) }
+        // Arithmetic gets its answer first, as on the Pixel and iOS.
+        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+        val answer = remember(query) { Calc.evaluate(query) }
+        // Every app's shortcuts, read once as Search opens; icons only for the ones a query finds.
+        val allShortcuts by produceState(emptyList<android.content.pm.ShortcutInfo>()) { value = withContext(Dispatchers.IO) { c.actions.allShortcuts() } }
+        val privateUsers = remember(apps) { apps.filter { it.profile == Profile.Private }.mapTo(HashSet()) { it.user } }
+        val shortcutHits = remember(query, allShortcuts, privateUsers) {
+            Spotlight.matching(query, allShortcuts.filter { it.userHandle !in privateUsers }, { (it.shortLabel ?: it.longLabel ?: "").toString() }, Spotlight.MAX_SHORTCUTS)
+        }
+        val shortcuts by produceState(emptyList<ShortcutEntry>(), shortcutHits) { value = withContext(Dispatchers.IO) { shortcutHits.mapNotNull { c.actions.shortcutEntry(it) } } }
+        fun appName(s: ShortcutEntry) = apps.firstOrNull { it.component.packageName == s.info.`package` && it.user == s.info.userHandle }?.label
+        // The query handed to the phone's search app or browser; Orchard itself never goes online.
+        val webSearch = remember { Intent(Intent.ACTION_WEB_SEARCH).takeIf { it.resolveActivity(context.packageManager) != null } }
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { focus.requestFocus() }
 
@@ -111,6 +127,17 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
             close()
             c.open(app, bounds ?: Rect(), ActivityOptions.makeBasic().toBundle())
         }
+        fun openShortcut(s: ShortcutEntry) {
+            close()
+            c.actions.openShortcut(s, null, null)
+        }
+        fun searchWeb() {
+            webSearch?.let { start(Intent(it).putExtra(android.app.SearchManager.QUERY, query.trim())) }
+        }
+        fun copy(text: String) {
+            context.getSystemService(android.content.ClipboardManager::class.java)
+                ?.setPrimaryClip(android.content.ClipData.newPlainText(text, text))
+        }
 
         // A tap anywhere but a result or the field closes Search; nothing under it gets the touch.
         Box(Modifier.fillMaxSize().searchScrim(close).background(Color.Black.copy(alpha = if (look.dark) 0.45f else 0.22f))) {
@@ -120,10 +147,17 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
                     Modifier.padding(horizontal = (31 * s).dp).fillMaxWidth().height((48 * s).dp),
                     placeholder = stringResource(R.string.pill_search),
                 ) {
-                    results.apps.firstOrNull()?.let { openApp(it, null) }
+                    // The search key opens the top hit: an app, then a shortcut, else it searches the web.
+                    val app = results.apps.firstOrNull()
+                    val shortcut = shortcuts.firstOrNull()
+                    when {
+                        app != null -> openApp(app, null)
+                        shortcut != null -> openShortcut(shortcut)
+                        answer == null && query.isNotBlank() -> searchWeb()
+                    }
                 }
                 Spacer(Modifier.height((12 * s).dp))
-                if (query.isNotBlank() && results.isEmpty) {
+                if (query.isNotBlank() && results.isEmpty && answer == null && shortcuts.isEmpty()) {
                     Text(
                         stringResource(R.string.library_no_results),
                         modifier = Modifier.fillMaxWidth().padding(top = (48 * s).dp),
@@ -137,9 +171,18 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
                             item("suggestions") { Suggestions(suggestions, metrics) { app, bounds -> openApp(app, bounds) } }
                         }
                     } else {
+                        answer?.let { value ->
+                            val shown = Calc.format(value, locale)
+                            item("hm") { Heading(stringResource(R.string.search_calculator), metrics) }
+                            item("m") { AnswerRow(shown, metrics) { copy(shown) } }
+                        }
                         if (results.apps.isNotEmpty()) item("ha") { Heading(stringResource(R.string.search_apps), metrics) }
                         results.apps.forEach { app ->
                             item("a" + app.key) { AppRow(app, metrics, onLongPress = {}) { bounds -> openApp(app, bounds) } }
+                        }
+                        if (shortcuts.isNotEmpty()) item("hs") { Heading(stringResource(R.string.search_shortcuts), metrics) }
+                        shortcuts.forEach { s ->
+                            item("s" + s.key) { ShortcutRow(s, appName(s), metrics) { openShortcut(s) } }
                         }
                         if (results.contacts.isNotEmpty()) item("hc") { Heading(stringResource(R.string.search_contacts), metrics) }
                         results.contacts.forEach { contact ->
@@ -149,6 +192,7 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
                         results.settings.forEach { page ->
                             item("p" + page.action) { SettingRow(page, settingsIcon, metrics) { start(Intent(page.action)) } }
                         }
+                        if (webSearch != null) item("w") { WebRow(query.trim(), metrics) { searchWeb() } }
                     }
                 }
             }
@@ -196,6 +240,42 @@ private fun ContactRow(contact: ContactHit, metrics: HomeMetrics, onOpen: () -> 
     ResultRow(contact.name, metrics, onOpen) {
         Box(Modifier.size((52 * s).dp).clip(CircleShape).background(Color(0xFF8E8E93)), contentAlignment = Alignment.Center) {
             Text(initials, maxLines = 1, style = TextStyle(color = Color.White, fontSize = (20 * s / fontScale).sp, fontWeight = FontWeight.SemiBold))
+        }
+    }
+}
+
+/** The calculator's answer, large; a tap copies it. */
+@Composable
+private fun AnswerRow(answer: String, metrics: HomeMetrics, onCopy: () -> Unit) {
+    val s = metrics.scale
+    val fontScale = LocalDensity.current.fontScale
+    val hint = stringResource(R.string.search_copy_hint)
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = hint, onClick = onCopy).padding(start = (29 * s).dp, top = (6 * s).dp, bottom = (10 * s).dp),
+    ) {
+        Text("= $answer", maxLines = 2, style = TextStyle(color = SearchInk, fontSize = (30 * s / fontScale).sp, fontWeight = FontWeight.SemiBold))
+        Text(hint, style = TextStyle(color = SearchInk.copy(alpha = 0.6f), fontSize = (13 * s / fontScale).sp))
+    }
+}
+
+/** An app's shortcut: its icon, its name, then the app's. */
+@Composable
+private fun ShortcutRow(shortcut: ShortcutEntry, app: String?, metrics: HomeMetrics, onOpen: () -> Unit) {
+    val s = metrics.scale
+    ResultRow(if (app != null) "${shortcut.label} · $app" else shortcut.label, metrics, onOpen) {
+        val icon = shortcut.icon
+        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size((52 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current))
+        else Box(Modifier.size((52 * s).dp).clip(CircleShape).background(Color(0xFF8E8E93)))
+    }
+}
+
+/** Last, the query handed to the phone's search app. */
+@Composable
+private fun WebRow(query: String, metrics: HomeMetrics, onSearch: () -> Unit) {
+    val s = metrics.scale
+    ResultRow(stringResource(R.string.search_web, query), metrics, onSearch) {
+        Box(Modifier.size((52 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+            MagnifierGlyph(SearchInk, Modifier.size((24 * s).dp))
         }
     }
 }

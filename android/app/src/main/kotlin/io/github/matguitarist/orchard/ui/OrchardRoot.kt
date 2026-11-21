@@ -87,6 +87,8 @@ fun OrchardRoot(
                     setHidden = model::setHidden,
                     chooseCategory = model::chooseCategory,
                     shortcutsOf = model::shortcutsOf,
+                    allShortcuts = model::allShortcuts,
+                    shortcutEntry = model::shortcutEntry,
                     openShortcut = model::openShortcut,
                     removeShortcut = model::removeShortcut,
                     arrangePages = model::arrangePages,

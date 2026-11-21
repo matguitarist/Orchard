@@ -505,6 +505,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** [app]'s shortcuts for its long-press menu. Reads LauncherApps: call it off the main thread. */
     fun shortcutsOf(app: AppEntry): List<ShortcutEntry> = apps.shortcutsOf(app)
+    fun allShortcuts(): List<android.content.pm.ShortcutInfo> = apps.allShortcuts()
+    fun shortcutEntry(info: android.content.pm.ShortcutInfo): ShortcutEntry = apps.entry(info)
 
     fun openShortcut(shortcut: ShortcutEntry, bounds: Rect?, options: Bundle?) {
         try {

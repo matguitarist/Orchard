@@ -31,6 +31,17 @@ object Spotlight {
         return Results(find(apps, label, MAX_APPS), find(contacts, ContactHit::name, MAX_CONTACTS), find(settings, SettingsPage::label, MAX_SETTINGS))
     }
 
+    const val MAX_SHORTCUTS = 4
+
+    /** What of [items] [query] finds by [name], those whose name starts with it first; nothing for a blank query. */
+    fun <T> matching(query: String, items: List<T>, name: (T) -> String, max: Int): List<T> {
+        if (query.isBlank()) return emptyList()
+        val q = AppSearch.normalize(query)
+        return items.filter { AppSearch.matches(name(it), query) }
+            .sortedWith(compareBy({ !AppSearch.normalize(name(it)).startsWith(q) }, { AppSearch.normalize(name(it)) }))
+            .take(max)
+    }
+
     /** Before a query: the apps opened last, most recent first. */
     fun <A> suggestions(apps: List<A>, key: (A) -> AppKey, launches: Map<AppKey, LaunchStats>): List<A> =
         apps.filter { launches[key(it)] != null }.sortedByDescending { launches.getValue(key(it)).last }.take(SUGGESTIONS)}

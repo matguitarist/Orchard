@@ -134,6 +134,10 @@
     <string name="search_apps">Apps</string>
     <string name="search_contacts">Contacts</string>
     <string name="search_settings">Phone Settings</string>
+    <string name="search_calculator">Calculator</string>
+    <string name="search_copy_hint">Tap to copy</string>
+    <string name="search_shortcuts">Shortcuts</string>
+    <string name="search_web">Search the web for “%1$s”</string>
     <string name="phone_setting_wifi">Wi‑Fi</string>
     <string name="phone_setting_bluetooth">Bluetooth</string>
     <string name="phone_setting_network">Network &amp; Internet</string>
