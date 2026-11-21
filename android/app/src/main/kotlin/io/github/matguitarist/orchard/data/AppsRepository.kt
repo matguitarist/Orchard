@@ -1,7 +1,6 @@
 package io.github.matguitarist.orchard.data
 
-import io.github.matguitarist.orchard.system.IconRenderer
-import io.github.matguitarist.orchard.system.IconPacks
+import io.github.matguitarist.orchard.system.IconRepository
 
 import android.content.ComponentName
 import android.content.Context
@@ -14,8 +13,6 @@ import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import java.text.Collator
 
 /** The app's activity as icon packs and per-app choices name it: "pkg/fully.qualified.Cls". */
@@ -57,11 +54,13 @@ class AppsRepository(private val context: Context) {
     }
 
     private val callback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(packageName: String, user: UserHandle) { onChange?.invoke() }
-        override fun onPackageAdded(packageName: String, user: UserHandle) { onChange?.invoke() }
-        override fun onPackageChanged(packageName: String, user: UserHandle) { onChange?.invoke() }
-        override fun onPackagesAvailable(names: Array<out String>, user: UserHandle, replacing: Boolean) { onChange?.invoke() }
-        override fun onPackagesUnavailable(names: Array<out String>, user: UserHandle, replacing: Boolean) { onChange?.invoke() }
+        // A changed package's icons are drawn again (S-035).
+        private fun changed(vararg names: String) { names.forEach(icons::invalidate); onChange?.invoke() }
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = changed(packageName)
+        override fun onPackageAdded(packageName: String, user: UserHandle) = changed(packageName)
+        override fun onPackageChanged(packageName: String, user: UserHandle) = changed(packageName)
+        override fun onPackagesAvailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = changed(*names)
+        override fun onPackagesUnavailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = changed(*names)
         override fun onShortcutsChanged(packageName: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) { onShortcutsChange?.invoke() }
     }
 
@@ -69,29 +68,28 @@ class AppsRepository(private val context: Context) {
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
     }
 
-    private val renderer = IconRenderer(context)
-    /** The installed icon packs (S-030). */
-    val packs = IconPacks(context)
+    /** Every icon, drawn and cached the one way (S-035). */
+    val icons = IconRepository(context)
+    val packs get() = icons.packs
+
+    /** The style and theme the last load drew in: shortcuts read later are drawn the same. */
+    @Volatile private var drawing = IconStyle() to false
 
     fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle(), icons: Map<String, IconChoice> = emptyMap(), systemDark: Boolean = false): InstalledApps {
         val me = android.os.Process.myUserHandle()
-        val density = context.resources.displayMetrics.densityDpi
-        val iconPx = (context.resources.displayMetrics.density * style.renderDp).toInt()
+        drawing = style to systemDark
         val collator = Collator.getInstance()
-        val pack = style.pack?.let(packs::load)
         val profiles = launcherApps.profiles.filter { users.isUserRunning(it) && !users.isQuietModeEnabled(it) }
         val apps = profiles
             .flatMap { user ->
                 val serial = users.getSerialNumberForUser(user)
                 launcherApps.getActivityList(null, user).map { info ->
-                    val component = info.componentName.let { "${it.packageName}/${it.className}" }
-                    val own = (IconSource.of(component, style, icons) as? IconSource.Chosen)?.choice?.let { packs.load(it.pack)?.drawable(it.drawable) }
                     AppEntry(
                         key = AppKey(info.componentName.flattenToString(), serial),
                         component = info.componentName,
                         user = user,
                         label = info.label.toString(),
-                        icon = renderer.render(info.getIcon(density), user, style, iconPx, component, pack, own, systemDark).asImageBitmap(),
+                        icon = this.icons.app(info, serial, style, systemDark, icons),
                         isWork = user != me,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
                         category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),
@@ -107,8 +105,7 @@ class AppsRepository(private val context: Context) {
     /** [app]'s own icon in [style]'s shape, without the pack or its choice: Edit Icon's first row (S-031). */
     fun ownIcon(app: AppEntry, style: IconStyle, systemDark: Boolean): ImageBitmap? {
         val info = launcherApps.getActivityList(app.component.packageName, app.user).firstOrNull { it.componentName == app.component } ?: return null
-        val px = (context.resources.displayMetrics.density * style.renderDp).toInt()
-        return renderer.render(info.getIcon(context.resources.displayMetrics.densityDpi), app.user, style.copy(pack = null), px, systemDark = systemDark).asImageBitmap()
+        return icons.own(info, app.key.userSerial, style, systemDark)
     }
 
     fun launch(app: AppEntry, bounds: Rect?, options: Bundle?) {
@@ -145,9 +142,8 @@ class AppsRepository(private val context: Context) {
     fun keyOf(info: ShortcutInfo) = ShortcutKey(info.`package`, info.id, users.getSerialNumberForUser(info.userHandle))
 
     fun entry(info: ShortcutInfo, serial: Long = users.getSerialNumberForUser(info.userHandle)): ShortcutEntry {
-        val density = context.resources.displayMetrics.densityDpi
-        val iconPx = (context.resources.displayMetrics.density * 64).toInt()
-        val icon = runCatching { launcherApps.getShortcutIconDrawable(info, density)?.toBitmap(iconPx, iconPx)?.asImageBitmap() }.getOrNull()
+        val (style, dark) = drawing
+        val icon = icons.shortcut(info, serial, style, dark)
         val label = (info.shortLabel ?: info.longLabel ?: "").toString()
         return ShortcutEntry(ShortcutKey(info.`package`, info.id, serial), info, label, icon)
     }

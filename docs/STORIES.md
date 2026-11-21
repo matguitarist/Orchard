@@ -360,7 +360,7 @@ Screens: home, folder, app-library
 Depends: S-030, S-032
 Acceptance:
 - [unit] One IconRepository renders source → shape → look → cache. Changing a setting refreshes every surface without a restart.
-Status: todo
+Status: done
 
 ## M5 Glass and motion (0.5)
 The parts that make it feel like iOS.

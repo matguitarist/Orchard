@@ -78,6 +78,9 @@ class IconPacks(private val context: Context) {
     fun preview(packageName: String, name: String, px: Int): ImageBitmap? =
         load(packageName)?.drawable(name)?.let { runCatching { it.toBitmap(px, px).asImageBitmap() }.getOrNull() }
 
+    @Synchronized
+    fun isLoaded(packageName: String) = packageName in loaded
+
     /** Forget what was read: a pack was updated, or another one chosen. */
     @Synchronized
     fun clear() = loaded.clear()
