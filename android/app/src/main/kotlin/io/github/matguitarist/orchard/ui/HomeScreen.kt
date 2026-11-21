@@ -130,6 +130,7 @@ fun HomeScreen(
         when {
             c.openFolder != null -> c.closeFolder()
             c.libraryGroup != null -> c.libraryGroup = null
+            c.librarySearch -> c.librarySearch = false
             else -> pager.animateScrollToPage(0)
         }
     }
@@ -228,7 +229,7 @@ fun HomeScreen(
           // Everything behind an open folder blurs and dims as it zooms open (S-013).
           val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
           // An App Library tile opened blurs it the same way.
-          val groupOpen by animateFloatAsState(if (c.libraryGroup != null) 1f else 0f, tween(220), label = "group")
+          val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch) 1f else 0f, tween(220), label = "group")
           Box(
               Modifier
                   .fillMaxSize()
@@ -257,7 +258,7 @@ fun HomeScreen(
                 overscrollEffect = remember { RubberBandOverscroll() },
             ) { index ->
                 if (index >= c.pageCount) {
-                    AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = {})
+                    AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true })
                     return@HorizontalPager
                 }
                 // Each page draws into its own layer, so sliding it only moves the layer.
@@ -351,6 +352,7 @@ fun HomeScreen(
           }
             FolderPanel(c, look, metrics, safeTop)
             LibraryGroupPanel(c, look, metrics, safeTop)
+            LibrarySearch(c, look, metrics, safeTop)
             HomeOverlays(c, look, metrics, safeTop)
         }
     }

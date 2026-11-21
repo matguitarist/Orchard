@@ -196,7 +196,7 @@ Depends: S-015
 Acceptance:
 - [unit] Matching ignores accents and case, and also matches the start of each word.
 - [snap] The list has letter sections and a side index in English and French.
-Status: todo
+Status: done 2026-11-21. Tapping the field opens every app A–Z under letter headings, with an A–Z and # index on the right; typing matches the start of the name, of any word, or the initials, without case or accents (« ecou » finds Écouteurs). The search key opens the first result; Cancel, Back and Home close the list. Checked on the Pixel in light and dark, English and French.
 
 ### S-017 Change an app's category
 As the user, I long-press an app in the App Library and choose another category.

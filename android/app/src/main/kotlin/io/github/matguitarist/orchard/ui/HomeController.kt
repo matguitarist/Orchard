@@ -93,6 +93,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         private set
     /** An App Library tile opened to show all its apps (S-015). */
     var libraryGroup by mutableStateOf<LibraryTile?>(null)
+    /** The App Library's search list is open (S-016). */
+    var librarySearch by mutableStateOf(false)
     /** How far the App Library has slid in: 0 on the Home pages, 1 on it. Set by the screen. */
     var libraryShare: () -> Float = { 0f }
     /** The open folder's zoom, 0 (its icon) to 1 (the panel): the panel and the blur behind it follow it (S-013). */
@@ -275,7 +277,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
         override val enabled get() = iconMenu == null && !editMenu && removing == null && openFolder == null &&
-            libraryGroup == null && libraryShare() < 0.02f
+            libraryGroup == null && !librarySearch && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout

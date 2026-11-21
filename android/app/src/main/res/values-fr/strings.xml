@@ -64,4 +64,5 @@
         <item quantity="one">Afficher l’app de %2$s</item>
         <item quantity="other">Afficher les %1$d apps de %2$s</item>
     </plurals>
+    <string name="library_no_results">Aucun résultat</string>
 </resources>

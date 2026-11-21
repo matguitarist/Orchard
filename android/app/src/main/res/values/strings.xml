@@ -81,4 +81,5 @@
         <item quantity="one">Show the %1$d app in %2$s</item>
         <item quantity="other">Show all %1$d apps in %2$s</item>
     </plurals>
+    <string name="library_no_results">No Results</string>
 </resources>
