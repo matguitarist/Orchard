@@ -103,4 +103,11 @@
     <string name="shape_circle">Cercle</string>
     <string name="shape_rounded">Carré arrondi</string>
     <string name="shape_teardrop">Goutte</string>
+    <string name="icon_pack">Pack d’icônes</string>
+    <string name="icon_packs">Packs d’icônes</string>
+    <string name="icon_pack_none">Aucun</string>
+    <string name="icon_pack_empty">Aucun pack d’icônes installé. Orchard lit les packs faits pour d’autres lanceurs.</string>
+    <string name="icon_pack_fallback">Apps que le pack ne couvre pas</string>
+    <string name="icon_pack_frame">Cadre du pack</string>
+    <string name="icon_pack_own">Leur propre icône</string>
 </resources>

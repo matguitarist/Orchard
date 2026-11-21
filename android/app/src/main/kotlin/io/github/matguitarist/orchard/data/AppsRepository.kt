@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.data
 
 import io.github.matguitarist.orchard.system.IconRenderer
+import io.github.matguitarist.orchard.system.IconPacks
 
 import android.content.ComponentName
 import android.content.Context
@@ -66,12 +67,15 @@ class AppsRepository(private val context: Context) {
     }
 
     private val renderer = IconRenderer(context)
+    /** The installed icon packs (S-030). */
+    val packs = IconPacks(context)
 
     fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle()): InstalledApps {
         val me = android.os.Process.myUserHandle()
         val density = context.resources.displayMetrics.densityDpi
         val iconPx = (context.resources.displayMetrics.density * 64).toInt()
         val collator = Collator.getInstance()
+        val pack = style.pack?.let(packs::load)
         val profiles = launcherApps.profiles.filter { users.isUserRunning(it) && !users.isQuietModeEnabled(it) }
         val apps = profiles
             .flatMap { user ->
@@ -82,7 +86,7 @@ class AppsRepository(private val context: Context) {
                         component = info.componentName,
                         user = user,
                         label = info.label.toString(),
-                        icon = renderer.render(info.getIcon(density), user, style, iconPx).asImageBitmap(),
+                        icon = renderer.render(info.getIcon(density), user, style, iconPx, info.componentName.let { "${it.packageName}/${it.className}" }, pack).asImageBitmap(),
                         isWork = user != me,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
                         category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),

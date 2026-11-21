@@ -14,6 +14,13 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <queries>
+        <!-- Icon packs (S-030) announce themselves with ADW's and Nova's actions. -->
+        <intent>
+            <action android:name="org.adw.launcher.THEMES" />
+        </intent>
+        <intent>
+            <action android:name="com.novalauncher.THEME" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

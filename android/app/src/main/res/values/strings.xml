@@ -136,4 +136,13 @@
     <string name="shape_circle">Circle</string>
     <string name="shape_rounded">Rounded Square</string>
     <string name="shape_teardrop">Teardrop</string>
+    <!-- Icon packs (S-030). -->
+    <string name="icon_pack">Icon Pack</string>
+    <string name="icon_packs">Icon Packs</string>
+    <string name="icon_pack_none">None</string>
+    <string name="icon_pack_empty">No icon packs installed. Orchard reads packs made for other launchers.</string>
+    <!-- What the pack does to the apps it has no icon for. -->
+    <string name="icon_pack_fallback">Apps the Pack Doesn’t Cover</string>
+    <string name="icon_pack_frame">Pack’s Frame</string>
+    <string name="icon_pack_own">Their Own Icon</string>
 </resources>

@@ -52,6 +52,7 @@ import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.WidgetCleanup
 import io.github.matguitarist.orchard.data.IconStyle
+import io.github.matguitarist.orchard.system.IconPack
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.system.WidgetChoice
 import io.github.matguitarist.orchard.system.CalendarSource
@@ -370,9 +371,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun closeCustomize() = _state.update { it.copy(customizing = false) }
 
+    fun iconPacks(): List<IconPack> = apps.packs.installed()
+
     /** A new icon style: saved, and every icon drawn again (S-035 keeps them in step everywhere). */
     fun setIconStyle(style: IconStyle) {
         if (style == _state.value.iconStyle) return
+        if (style.pack != _state.value.iconStyle.pack) apps.packs.clear()
         prefs.iconStyle = style
         _state.update { it.copy(iconStyle = style) }
         loadApps()

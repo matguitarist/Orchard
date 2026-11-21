@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
+import io.github.matguitarist.orchard.ui.theme.LocalIconClip
+import androidx.compose.ui.graphics.RectangleShape
 import io.github.matguitarist.orchard.ui.theme.composeShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,7 +37,11 @@ fun OrchardRoot(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     // Everything shaped like an icon takes the shape Customize chose (S-028).
-    CompositionLocalProvider(LocalIconShape provides state.iconStyle.shape.composeShape()) {
+    val iconShape = state.iconStyle.shape.composeShape()
+    CompositionLocalProvider(
+        LocalIconShape provides iconShape,
+        LocalIconClip provides if (state.iconStyle.pack != null) RectangleShape else iconShape,
+    ) {
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
             layout = state.layout,
@@ -77,6 +83,7 @@ fun OrchardRoot(
                     openCustomize = model::openCustomize,
                     closeCustomize = model::closeCustomize,
                     setIconStyle = model::setIconStyle,
+                    iconPacks = model::iconPacks,
                 )
             },
             modifier = Modifier.fillMaxSize(),

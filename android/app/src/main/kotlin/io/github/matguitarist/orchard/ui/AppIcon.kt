@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
+import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.app.ActivityOptions
 import android.graphics.Rect
 import android.os.Bundle
@@ -154,7 +155,7 @@ fun HomeIcon(
                             contentDescription = description
                             if (actions.isNotEmpty()) customActions = actions
                         }
-                        .clip(LocalIconShape.current)
+                        .clip(LocalIconClip.current)
                         // Darken only the icon's own pixels, not the clear corners around a round icon.
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {

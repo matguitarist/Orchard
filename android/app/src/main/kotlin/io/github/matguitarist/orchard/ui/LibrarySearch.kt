@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
+import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.app.ActivityOptions
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
@@ -236,7 +237,7 @@ private fun AppRow(app: AppEntry, metrics: HomeMetrics, onLongPress: (androidx.c
                 .offset(x = (29 * s).dp)
                 .size((52 * s).dp)
                 .onGloballyPositioned { placed[0] = it }
-                .clip(LocalIconShape.current),
+                .clip(LocalIconClip.current),
         )
         Text(
             app.label,

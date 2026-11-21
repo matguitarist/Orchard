@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetHostView
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.CalendarToday
 import io.github.matguitarist.orchard.data.IconStyle
+import io.github.matguitarist.orchard.system.IconPack
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import android.appwidget.AppWidgetProviderInfo
@@ -98,6 +99,8 @@ class HomeActions(
     val openCustomize: () -> Unit = {},
     val closeCustomize: () -> Unit = {},
     val setIconStyle: (IconStyle) -> Unit = {},
+    /** The installed icon packs (S-030); reads the package manager, so off the main thread. */
+    val iconPacks: () -> List<IconPack> = { emptyList() },
 )
 
 /** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */

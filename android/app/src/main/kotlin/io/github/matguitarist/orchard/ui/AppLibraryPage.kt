@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
+import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.app.ActivityOptions
 import android.graphics.Rect
 import android.os.Bundle
@@ -195,7 +196,7 @@ fun LibraryIcon(
         modifier = modifier
             .onGloballyPositioned { placed[0] = it }
             .graphicsLayer { alpha = if (pressed) 0.6f else 1f }
-            .clip(LocalIconShape.current)
+            .clip(LocalIconClip.current)
             .combinedClickable(
                 interaction,
                 indication = null,
@@ -233,7 +234,7 @@ private fun MiniCluster(apps: List<AppEntry>, metrics: HomeMetrics, description:
                 modifier = Modifier
                     .offset(((i % 2) * (MINI + MINI_GAP) * s).dp, ((i / 2) * (MINI + MINI_GAP) * s).dp)
                     .size((MINI * s).dp)
-                    .clip(LocalIconShape.current),
+                    .clip(LocalIconClip.current),
             )
         }
     }

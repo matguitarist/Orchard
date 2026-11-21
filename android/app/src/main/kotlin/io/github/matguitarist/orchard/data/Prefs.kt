@@ -16,8 +16,16 @@ class Prefs(context: Context) {
 
     /** How icons are drawn (M4). */
     var iconStyle: IconStyle
-        get() = IconStyle(shape = IconShape.fromId(prefs.getString("iconShape", null)))
-        set(value) = prefs.edit().putString("iconShape", value.shape.id).apply()
+        get() = IconStyle(
+            shape = IconShape.fromId(prefs.getString("iconShape", null)),
+            pack = prefs.getString("iconPack", null),
+            packFallback = PackFallback.fromId(prefs.getString("packFallback", null)),
+        )
+        set(value) = prefs.edit()
+            .putString("iconShape", value.shape.id)
+            .putString("iconPack", value.pack)
+            .putString("packFallback", value.packFallback.id)
+            .apply()
 
     /** Where a newly installed app goes (S-019). */
     var newApps: NewApps

@@ -43,6 +43,18 @@ import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.IconShape
 import io.github.matguitarist.orchard.data.IconStyle
+import io.github.matguitarist.orchard.data.PackFallback
+import io.github.matguitarist.orchard.system.IconPack
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import io.github.matguitarist.orchard.ui.theme.composeShape
 
@@ -74,12 +86,19 @@ fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics
                     .clickable(remember { MutableInteractionSource() }, indication = null) {},
             ) {
                 GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, true, shape, metrics.glassBlur, Modifier.matchParentSize())
-                Column(
+                var packsOpen by remember { mutableStateOf(false) }
+                if (packsOpen) {
+                    BackHandler { packsOpen = false }
+                    IconPacksPage(c, style, ink, s, onBack = { packsOpen = false })
+                } else Column(
                     Modifier.fillMaxWidth().padding(vertical = (22 * s).dp, horizontal = (16 * s).dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy((18 * s).dp),
                 ) {
                     Text(stringResource(R.string.customize), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
+                    val packs by produceState<List<IconPack>>(emptyList()) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
+                    val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
+                    SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { packsOpen = true })
                     Section(stringResource(R.string.customize_shape), ink, s) {
                         Row(Modifier.fillMaxWidth()) {
                             IconShape.entries.forEach { shape ->
@@ -94,6 +113,91 @@ fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics
         }
     }
 }
+
+/** A row that opens a page of the sheet: its name, its value, a chevron. */
+@Composable
+private fun SheetRow(title: String, value: String, ink: Color, s: Float, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape((14 * s).dp))
+            .background(ink.copy(alpha = 0.08f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = (16 * s).dp, vertical = (12 * s).dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, modifier = Modifier.weight(1f), style = TextStyle(color = ink, fontSize = sheetSp(15f, s)))
+        Text(value, maxLines = 1, style = TextStyle(color = ink.copy(alpha = 0.6f), fontSize = sheetSp(15f, s)))
+        Text(" ›", style = TextStyle(color = ink.copy(alpha = 0.45f), fontSize = sheetSp(17f, s)))
+    }
+}
+
+/**
+ * The icon packs (S-030): None and each installed pack, the chosen one checked; then what happens to the apps
+ * the pack doesn't cover.
+ */
+@Composable
+private fun IconPacksPage(c: HomeController, style: IconStyle, ink: Color, s: Float, onBack: () -> Unit) {
+    val packs by produceState<List<IconPack>?>(null) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
+    Column(
+        Modifier.fillMaxWidth().heightIn(max = (520 * s).dp).padding(vertical = (16 * s).dp, horizontal = (16 * s).dp),
+        verticalArrangement = Arrangement.spacedBy((6 * s).dp),
+    ) {
+        Box(Modifier.fillMaxWidth().padding(bottom = (8 * s).dp)) {
+            Text(
+                "‹",
+                modifier = Modifier.align(Alignment.CenterStart).clip(CircleShape).clickable(role = Role.Button, onClick = onBack)
+                    .semantics { contentDescription = "" }.padding(horizontal = (12 * s).dp),
+                style = TextStyle(color = ink, fontSize = sheetSp(28f, s)),
+            )
+            Text(stringResource(R.string.icon_packs), modifier = Modifier.align(Alignment.Center), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
+        }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            PackRow(stringResource(R.string.icon_pack_none), null, style.pack == null, ink, s) { c.actions.setIconStyle(style.copy(pack = null)) }
+            packs.orEmpty().forEach { pack ->
+                PackRow(pack.label, pack.icon, style.pack == pack.packageName, ink, s) { c.actions.setIconStyle(style.copy(pack = pack.packageName)) }
+            }
+            if (packs?.isEmpty() == true) {
+                Text(stringResource(R.string.icon_pack_empty), modifier = Modifier.padding((12 * s).dp), style = TextStyle(color = ink.copy(alpha = 0.6f), fontSize = sheetSp(13f, s)))
+            }
+        }
+        if (style.pack != null) {
+            Section(stringResource(R.string.icon_pack_fallback), ink, s) {
+                Row(Modifier.fillMaxWidth()) {
+                    PackFallback.entries.forEach { f ->
+                        Choice(fallbackName(f), selected = style.packFallback == f, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(packFallback = f)) }) {}
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PackRow(label: String, icon: androidx.compose.ui.graphics.ImageBitmap?, selected: Boolean, ink: Color, s: Float, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape((12 * s).dp))
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = (12 * s).dp, vertical = (10 * s).dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
+    ) {
+        Box(Modifier.size((32 * s).dp)) { icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) } }
+        Text(label, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = ink, fontSize = sheetSp(15f, s)))
+        if (selected) Text("✓", style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
+    }
+}
+
+@Composable
+private fun fallbackName(f: PackFallback) = stringResource(
+    when (f) {
+        PackFallback.PackFrame -> R.string.icon_pack_frame
+        PackFallback.OwnIcon -> R.string.icon_pack_own
+    },
+)
 
 /** A labeled group of choices in the sheet. */
 @Composable

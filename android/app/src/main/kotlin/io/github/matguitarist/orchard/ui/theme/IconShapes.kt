@@ -12,3 +12,9 @@ fun IconShape.composeShape(): Shape =
 
 /** The icon shape Customize chose; everything shaped like an icon reads it. */
 val LocalIconShape = staticCompositionLocalOf<Shape> { ContinuousRoundedShape.Icon }
+
+/**
+ * What app icon images are clipped to: the shape, or nothing while an icon pack is on, whose icons keep the
+ * shapes their designer drew (S-030). Orchard's own icons already come out in the shape.
+ */
+val LocalIconClip = staticCompositionLocalOf<Shape> { ContinuousRoundedShape.Icon }

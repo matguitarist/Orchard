@@ -319,7 +319,7 @@ Depends: S-028
 Acceptance:
 - [unit] Reads appfilter.xml from res/xml, res/raw or assets. Finds packs through org.adw.launcher.THEMES and com.novalauncher.THEME.
 - [unit] Apps the pack doesn't cover get iconback, iconmask, iconupon and scale, or keep their own icon on the shape (a setting).
-Status: todo
+Status: done
 
 ### S-031 Change one app's icon
 As the user, I long-press an app, choose Edit Icon, and pick an icon from any pack.

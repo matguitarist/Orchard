@@ -19,4 +19,9 @@ enum class IconShape(val id: String, val corners: List<Float>, val continuous: B
 }
 
 /** How every icon is drawn: the settings Customize sets (M4). */
-data class IconStyle(val shape: IconShape = IconShape.Squircle)
+data class IconStyle(
+    val shape: IconShape = IconShape.Squircle,
+    /** The icon pack's package (S-030), or null for the apps' own icons. */
+    val pack: String? = null,
+    val packFallback: PackFallback = PackFallback.PackFrame,
+)
