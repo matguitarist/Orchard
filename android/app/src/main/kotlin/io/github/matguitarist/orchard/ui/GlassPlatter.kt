@@ -66,7 +66,7 @@ fun GlassPlatter(
         if (glass && rootSize != IntSize.Zero) {
             // Compose's blur radius as a Gaussian sigma, as BlurEffect converts it.
             val sigma = with(density) { blur.toPx() } * GlassStrength.blurScale(strength) * 0.57735f + 0.5f
-            val frostedCopy = remember(wallpaper, sigma) { GlassBlur.of(wallpaper!!, sigma) }
+            val frostedCopy = remember(wallpaper, sigma) { GlassBlur.of(wallpaper, sigma) }
             val lens = remember(frostedCopy) {
                 lensShader().apply {
                     setInputShader("wallpaper", BitmapShader(frostedCopy, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
@@ -79,7 +79,7 @@ fun GlassPlatter(
                 val corner = lensCorner(shape, size, this)
                 val band = minOf(short * 0.32f, maxOf(corner, short * 0.18f) * 1.2f)
                 // The same crop as the full-screen wallpaper behind the pages.
-                val crop = wallpaperCrop(IntSize(wallpaper!!.width, wallpaper.height), rootSize, wallpaperX())
+                val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), rootSize, wallpaperX())
                 lens.setFloatUniform("origin", origin.x, origin.y)
                 lens.setFloatUniform("size", size.width, size.height)
                 lens.setFloatUniform("cropOrigin", crop.offset.x.toFloat(), crop.offset.y.toFloat())

@@ -274,7 +274,7 @@ fun HomeScreen(
                     pager,
                     Modifier.fillMaxSize(),
                     userScrollEnabled = c.drag == null && c.categoryMenu == null && c.pagesDraft == null && !c.widgetGallery,
-                    flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 350f)),
+                    flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.pageSettle),
                     overscrollEffect = remember { RubberBandOverscroll() },
                 ) { index ->
                     if (index >= c.pageCount) {

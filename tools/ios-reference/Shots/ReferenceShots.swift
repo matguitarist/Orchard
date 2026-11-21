@@ -105,6 +105,23 @@ final class ReferenceShots: XCTestCase {
         home()
     }
 
+    /// S-038: the moves to time, two seconds apart, while tools/ios-motion.sh records the screen.
+    func test20Motion() {
+        sleep(2)
+        sb.swipeLeft(); sleep(2)
+        sb.swipeRight(); sleep(2)
+        let isFolder = NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", "Utilitaires", "Utilities")
+        let folder = sb.icons.matching(isFolder).firstMatch
+        for _ in 0..<3 where !(folder.exists && folder.isHittable) { sb.swipeLeft(); sleep(2) }
+        if folder.exists {
+            folder.tap(); sleep(2)
+            XCUIDevice.shared.press(.home); sleep(2)
+        }
+        XCUIDevice.shared.press(.home); sleep(2)
+        icon(0).tap(); sleep(3)
+        XCUIDevice.shared.press(.home); sleep(3)
+    }
+
     func test13WallpaperMenu() {
         // Long-press an empty spot of the wallpaper, low on the first page.
         let w = sb.windows.firstMatch

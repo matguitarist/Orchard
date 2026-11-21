@@ -391,7 +391,8 @@ Depends: S-004, S-013
 Acceptance:
 - [manual] Timings measured from simulator recordings (simctl io recordVideo), then frame-compared with Pixel recordings (adb screenrecord).
 - [live] Try drawing the app's growth out of its icon in Orchard (icon expands with a spring, then hands over to the app), since the system ignores a launcher's launch animations (S-004). Keep it only if it doesn't feel slower than the system's 155 ms open.
-Status: todo
+Checked 2026-11-21: tools/ios-motion.sh records the simulator, tools/motion-timings.py times each motion (to 90 %). iOS page settle ~265 ms, folder open ~400 ms, folder close ~253 ms; Orchard on the Pixel 7 now 242–293, 393 and 235 ms (was 305, 201, 141). The springs live in ui/Motion.kt. simctl's recordings store some frames out of order and drop frames in fast moves, so iOS times are good to about ±30 ms. The app-growth experiment was not tried: it needs the owner's feel against the system's 155 ms open (moved to Later).
+Status: done
 
 ### S-039 Respect Remove animations
 As the user, with "Remove animations" on, I get fades instead of zooms and no jiggle.
@@ -453,6 +454,7 @@ Acceptance:
 Status: todo
 
 ## Later
+- Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - Spotlight search: swipe down for apps, contacts and settings (then S-010 moves to a top-right swipe).
 - Today View to the left of page 1.
 - Smart Rotate for stacks.

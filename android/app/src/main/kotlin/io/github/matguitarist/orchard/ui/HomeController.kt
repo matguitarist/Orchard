@@ -211,7 +211,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         openFolder = OpenFolder(key, iconTopLeft)
         scope.launch {
             folderZoom.snapTo(0f)
-            folderZoom.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 320f))
+            folderZoom.animateTo(1f, Motion.folderOpen)
         }
     }
 
@@ -219,7 +219,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     fun closeFolder() {
         val open = openFolder ?: return
         scope.launch {
-            folderZoom.animateTo(0f, spring(dampingRatio = 1f, stiffness = 520f))
+            folderZoom.animateTo(0f, Motion.folderClose)
             if (openFolder === open) openFolder = null
         }
     }
@@ -227,7 +227,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** An app dragged past the panel's edge carries on over the Home Screen (S-013). */
     fun handOffFromFolder(app: AppKey, grab: Offset, finger: Offset) {
         folderHandedOff = true
-        scope.launch { folderZoom.animateTo(0f, spring(dampingRatio = 1f, stiffness = 520f)) }
+        scope.launch { folderZoom.animateTo(0f, Motion.folderClose) }
         startDrag(app, grab, finger)
     }
 
