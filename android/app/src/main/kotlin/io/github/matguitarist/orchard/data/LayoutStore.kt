@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 9) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 10) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0)")
         // page is -1 for the dock; x is then the dock slot.
@@ -41,6 +41,8 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             createStacks(db)
         }
         if (oldVersion < 9) addHidden(db)
+        // Smart Rotate (S-048), version 10.
+        if (oldVersion in 6 until 10) db.execSQL("ALTER TABLE widgets ADD COLUMN smart_rotate INTEGER NOT NULL DEFAULT 0")
     }
 
     /** Hidden apps (S-043), version 9: an app off the Home Screen that the tiles leave out too. */
@@ -61,7 +63,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         db.execSQL(
             "CREATE TABLE widgets (id INTEGER PRIMARY KEY, app_widget_id INTEGER NOT NULL, provider TEXT NOT NULL, " +
                 "user_serial INTEGER NOT NULL, size TEXT NOT NULL, page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, " +
-                "built_in TEXT, shown INTEGER NOT NULL DEFAULT 0)",
+                "built_in TEXT, shown INTEGER NOT NULL DEFAULT 0, smart_rotate INTEGER NOT NULL DEFAULT 0)",
         )
     }
 
@@ -134,12 +136,12 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             }
         }
         val widgets = HashMap<WidgetKey, Widget>()
-        val widgetItems = rawQuery("SELECT id, app_widget_id, provider, user_serial, size, page, x, y, built_in, shown FROM widgets", null).use { c ->
+        val widgetItems = rawQuery("SELECT id, app_widget_id, provider, user_serial, size, page, x, y, built_in, shown, smart_rotate FROM widgets", null).use { c ->
             buildList {
                 while (c.moveToNext()) {
                     val size = WidgetSize.fromId(c.getString(4)) ?: continue
                     val key = WidgetKey(c.getLong(0))
-                    widgets[key] = Widget(c.getInt(1), c.getString(2), c.getLong(3), size, BuiltInWidget.fromId(c.getString(8)), shown = c.getInt(9))
+                    widgets[key] = Widget(c.getInt(1), c.getString(2), c.getLong(3), size, BuiltInWidget.fromId(c.getString(8)), shown = c.getInt(9), smartRotate = c.getInt(10) != 0)
                     add(HomeItem(key, Place.Cell(c.getInt(5), c.getInt(6), c.getInt(7))))
                 }
             }
@@ -194,6 +196,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                             put("size", widget.size.id)
                             put("built_in", widget.builtIn?.id)
                             put("shown", widget.shown)
+                            put("smart_rotate", if (widget.smartRotate) 1 else 0)
                             put("page", page); put("x", x); put("y", y)
                         })
                         widget.stack.forEachIndexed { i, member ->

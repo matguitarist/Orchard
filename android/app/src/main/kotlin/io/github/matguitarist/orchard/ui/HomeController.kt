@@ -87,6 +87,7 @@ class HomeActions(
     val resizeWidget: (AppWidgetHostView, Float, Float) -> Unit = { _, _, _ -> },
     /** The sizes a widget can take (S-022), by its appWidgetId, for a cell pitch in pixels. */
     val widgetSizes: (Int, Float, Float) -> List<WidgetSize> = { _, _, _ -> emptyList() },
+    val setSmartRotate: (WidgetKey, Boolean) -> Unit = { _, _ -> },
     /** Resizes a widget on its page; false when it would cover another widget. */
     val setWidgetSize: (WidgetKey, WidgetSize) -> Boolean = { _, _ -> false },
     /** The remove alert's Remove, for a widget (S-023). */

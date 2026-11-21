@@ -489,7 +489,8 @@ Depends: S-027
 Acceptance:
 - [unit] With Smart Rotate on, a stack shows the Calendar when an event starts within the hour, otherwise the widget of the app opened most recently in the last two hours, otherwise it stays. Off, it never turns. Saved with the stack.
 - [live] The stack's menu has a Smart Rotate switch; the stack turns when Orchard shows again.
-Status: todo
+Checked 2026-11-21 on the Pixel 7: a stack of the Medium Clock and Chrome's bookmarks widget, with the Clock in front. Its long-press menu gained "Smart Rotate" (FR "Rotation intelligente", light and dark). Turning it on put a check beside it and the stack turned at once to Chrome's widget, since Chrome had been opened from Orchard minutes before. The calendar-within-the-hour rule, the two-hour limit, "off never turns", and the switch surviving the database (v10) and a backup are unit-tested; the calendar case wasn't tried live (no event within the hour). Note: a widget that scrolls by itself, like Chrome's bookmarks, takes vertical swipes, so its stack can't be turned by hand while it's in front; that's how Android widgets work.
+Status: done
 
 ### S-049 Search from any page (Spotlight)
 As the user, I swipe down on a page and search my apps, contacts and the phone's settings.

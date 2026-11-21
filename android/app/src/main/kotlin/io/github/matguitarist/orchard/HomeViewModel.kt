@@ -171,6 +171,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() {
         calendar.refresh()
+        smartRotate()
         val ctx = getApplication<Application>()
         val access = WallpaperSource.hasAccess()
         val accessChanged = access != _state.value.wallpaperAccess
@@ -616,6 +617,23 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun showInStack(key: WidgetKey, index: Int) {
         val current = _state.value.layout
         commit(current, LayoutPlanner.showInStack(current, key, index))
+    }
+
+    /** Smart Rotate on or off for a stack (S-048), from its long-press menu. */
+    fun setSmartRotate(key: WidgetKey, on: Boolean) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.setSmartRotate(current, key, on))
+        if (on) smartRotate()
+    }
+
+    /** Turns the stacks with Smart Rotate on (S-048), each time Orchard shows. */
+    private fun smartRotate() {
+        val s = _state.value
+        if (s.layout.widgets.values.none { it.smartRotate }) return
+        val now = System.currentTimeMillis()
+        val nextEvent = calendar.today.value.events.filter { !it.allDay && it.begin > now }.minOfOrNull { it.begin }
+        val turned = io.github.matguitarist.orchard.data.SmartRotate.apply(s.layout, nextEvent, io.github.matguitarist.orchard.data.SmartRotate.lastOpened(s.launches), now)
+        if (turned != s.layout) commit(s.layout, turned)
     }
 
     fun unstack(key: WidgetKey) {

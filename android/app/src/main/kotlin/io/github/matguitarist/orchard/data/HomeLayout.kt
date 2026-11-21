@@ -375,8 +375,14 @@ object LayoutPlanner {
         val members = widget.members
         val out = members[widget.shown.coerceIn(members.indices)]
         val rest = members.filterIndexed { i, _ -> i != widget.shown.coerceIn(members.indices) }
-        val left = rest.first().copy(size = widget.size, stack = rest.drop(1), shown = widget.shown.coerceAtMost(rest.size - 1))
+        val left = rest.first().copy(size = widget.size, stack = rest.drop(1), shown = widget.shown.coerceAtMost(rest.size - 1), smartRotate = widget.smartRotate && rest.size > 1)
         return addWidget(layout.copy(widgets = layout.widgets + (key to left)), out.copy(size = widget.size), page)
+    }
+
+    /** Turns Smart Rotate (S-048) on or off for stack [key]. */
+    fun setSmartRotate(layout: HomeLayout, key: WidgetKey, on: Boolean): HomeLayout {
+        val widget = layout.widgets[key] ?: return layout
+        return layout.copy(widgets = layout.widgets + (key to widget.copy(smartRotate = on)))
     }
 
     /** Takes a widget off its page and forgets it (S-023). */

@@ -99,6 +99,7 @@ fun OrchardRoot(
                     stackWidget = model::stackWidget,
                     showInStack = model::showInStack,
                     unstack = model::unstack,
+                    setSmartRotate = model::setSmartRotate,
                     openCustomize = model::openCustomize,
                     closeCustomize = model::closeCustomize,
                     setIconStyle = model::setIconStyle,

@@ -53,6 +53,13 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
             (hit.key as? WidgetKey)?.takeIf { c.layout.widgets[it]?.stack?.isNotEmpty() == true }?.let { key ->
                 MenuRow(stringResource(R.string.widget_unstack)) { c.iconMenu = null; c.actions.unstack(key) }
             },
+            (hit.key as? WidgetKey)?.let { c.layout.widgets[it] }?.takeIf { it.stack.isNotEmpty() }?.let { stack ->
+                val key = hit.key as WidgetKey
+                MenuRow(stringResource(R.string.widget_smart_rotate), checked = stack.smartRotate) {
+                    c.iconMenu = null
+                    c.actions.setSmartRotate(key, !stack.smartRotate)
+                }
+            },
             (hit.key as? WidgetKey)?.let { key -> MenuRow(stringResource(R.string.widget_remove)) { c.iconMenu = null; c.removingWidget = key } },
             app?.let { MenuRow(stringResource(R.string.edit_icon)) { c.iconMenu = null; c.editingIcon = it } },
             MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() },

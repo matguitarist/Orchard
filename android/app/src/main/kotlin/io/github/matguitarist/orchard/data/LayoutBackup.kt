@@ -55,7 +55,7 @@ object LayoutBackup {
                 is ShortcutKey -> o.put("shortcut", JSONObject().put("package", key.packageName).put("id", key.id).put("profile", profileOf(key.userSerial).name))
                 is WidgetKey -> {
                     val w = layout.widgets[key] ?: continue
-                    o.put("widget", widget(w).put("shown", w.shown).put("stack", JSONArray(w.stack.map(::widget))))
+                    o.put("widget", widget(w).put("shown", w.shown).put("smartRotate", w.smartRotate).put("stack", JSONArray(w.stack.map(::widget))))
                 }
             }
             items.put(o)
@@ -123,7 +123,7 @@ object LayoutBackup {
                     val front = widget(w) ?: continue
                     val stack = w.optJSONArray("stack")?.let { a -> (0 until a.length()).mapNotNull { widget(a.getJSONObject(it), front.size) } }.orEmpty()
                     val key = WidgetKey(i + 1L)
-                    widgets[key] = front.copy(stack = stack, shown = w.optInt("shown", 0).coerceIn(0, stack.size))
+                    widgets[key] = front.copy(stack = stack, shown = w.optInt("shown", 0).coerceIn(0, stack.size), smartRotate = w.optBoolean("smartRotate", false))
                     items += HomeItem(key, at)
                 }
             }

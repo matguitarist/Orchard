@@ -69,9 +69,14 @@ data class Widget(
     val stack: List<Widget> = emptyList(),
     /** Which of [members] shows. */
     val shown: Int = 0,
+    /** A stack turns by itself to the widget most likely wanted (S-048). */
+    val smartRotate: Boolean = false,
 ) {
     /** Every widget in the stack, this one first; just this one when it isn't a stack. */
-    val members: List<Widget> get() = listOf(copy(stack = emptyList(), shown = 0)) + stack
+    val members: List<Widget> get() = listOf(copy(stack = emptyList(), shown = 0, smartRotate = false)) + stack
+
+    /** The package of the app that gives this widget; Orchard's own have none. */
+    val packageName: String? get() = if (builtIn != null) null else provider.substringBefore('/')
 
     /** The widget showing on top of the stack. */
     val front: Widget get() = members[shown.coerceIn(0, stack.size)]
