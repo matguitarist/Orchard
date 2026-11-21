@@ -460,14 +460,59 @@ Acceptance:
 Checked 2026-11-21: every string in values/ has its French, except the app name and the two language names, which stay as they are on purpose; the Kotlin code holds no on-screen literals. With Orchard set to Français on the Pixel 7: Home, an icon's menu, edit mode and its menu, the remove alert, Edit Pages, the widget gallery and Orchard's own widgets, Customize, Edit Icon, a folder, the App Library with its French category names, the Private Space tile and its Verrouiller panel, an app's menu with Masquer l'app, search with Aucun résultat, and every Settings group. No text is cut off. App names stay in the phone's language. The welcome cards weren't shot: they show only on a first launch. Settings no longer keeps the last import's report once it has been closed.
 Status: done
 
+## M7 Search and Today (0.7)
+What iOS has past version one: search from any page, the Today View, and stacks that turn on their own.
+
+### S-046 Pan the wallpaper with the pages
+As the user, I choose in Settings whether the wallpaper slides a little as I change pages.
+Screens: settings, home
+Depends: S-011
+Acceptance:
+- [unit] Off keeps the wallpaper still (iOS); on moves it by WallpaperScroll's offset per page, App Library included.
+- [live] The glass moves with the wallpaper, so it never shows a seam. Light, dark and French.
+Status: todo
+
+### S-047 Use Large Clock and Calendar widgets
+As the user, I add Orchard's Clock and Calendar at the Large size.
+Screens: home, widget-gallery
+Depends: S-025, S-026
+Acceptance:
+- [unit] Clock and Calendar offer Small, Medium and Large; a Large one covers 4 × 4 cells.
+- [live] Large Clock: an analog face with the day's date under it. Large Calendar: the month with today marked, and the events left today. Light, dark and French.
+Status: todo
+
+### S-048 Let a stack turn on its own (Smart Rotate)
+As the user, I turn on Smart Rotate for a stack and it shows the widget I most likely want.
+Screens: home
+Depends: S-027
+Acceptance:
+- [unit] With Smart Rotate on, a stack shows the Calendar when an event starts within the hour, otherwise the widget of the app opened most recently in the last two hours, otherwise it stays. Off, it never turns. Saved with the stack.
+- [live] The stack's menu has a Smart Rotate switch; the stack turns when Orchard shows again.
+Status: todo
+
+### S-049 Search from any page (Spotlight)
+As the user, I swipe down on a page and search my apps, contacts and the phone's settings.
+Screens: home, search
+Depends: S-016, S-010
+Acceptance:
+- [unit] Results: apps first (App Library search rules, hidden apps included), then contacts, then settings pages, matched on any word's start, accents ignored.
+- [live] A swipe down in the middle of a page opens Search with the keyboard; a swipe down from the top-right quarter still opens the notification shade (S-010 moves there). Before a query, Suggestions shows the four apps opened last. Contacts are asked for only on the first search that would show them; refused, they're left out.
+- [live] Tapping a contact opens it in Contacts; a setting opens that Android Settings page. Light, dark and French.
+Status: todo
+
+### S-050 See the Today View
+As the user, I swipe right from the first page and see a column of widgets.
+Screens: today
+Depends: S-021, S-047
+Acceptance:
+- [unit] The Today View's widgets are saved apart from the pages, in order; the first time it holds Clock (Medium) and Calendar (Medium).
+- [live] Swiping right on page 1 slides the Today View in over the blurred wallpaper; Edit there adds a widget from the gallery, removes one with its "–", and moves them by dragging. Light, dark and French.
+Status: todo
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
-- Spotlight search: swipe down for apps, contacts and settings (then S-010 moves to a top-right swipe).
-- Today View to the left of page 1.
-- Smart Rotate for stacks.
-- XL widgets for Orchard's own widgets (weather, photos).
+- XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.
 - Swipe home into the icon, again: a control test with Lawnchair on Android 17, and the icon surface and finish callback in the reply (S-009 finding).
-- A Settings choice to pan the wallpaper with the pages (WallpaperScroll does the math; iOS keeps it still, and so does Orchard by default).
 
 ## Dropped
 - Fake lock screen: reviewers say it fights the real one.
