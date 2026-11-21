@@ -61,6 +61,12 @@ import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.LibraryGroup
+import io.github.matguitarist.orchard.data.Profile
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import io.github.matguitarist.orchard.data.LibraryTile
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
@@ -83,6 +89,8 @@ fun AppLibraryPage(
     modifier: Modifier = Modifier,
     /** A long press on an app: its category menu (S-017), with the icon's bounds in window pixels. */
     onLongPress: (AppEntry, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
+    /** A tap on the paused work tile or the locked private tile (S-042). */
+    onUnlock: (Profile) -> Unit = {},
 ) {
     val s = metrics.scale
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -99,7 +107,7 @@ fun AppLibraryPage(
                 Modifier.fillMaxWidth().padding(horizontal = (SIDE * s).dp).height((ROW_PITCH * s).dp),
                 horizontalArrangement = Arrangement.spacedBy((TILE_GAP * s).dp),
             ) {
-                row.forEach { tile -> LibraryTileView(tile, apps, look, metrics, onOpen, onExpand, onLongPress) }
+                row.forEach { tile -> LibraryTileView(tile, apps, look, metrics, onOpen, onExpand, onLongPress, onUnlock) }
             }
         }
     }
@@ -139,18 +147,30 @@ private fun LibraryTileView(
     onOpen: (AppEntry, Rect, Bundle) -> Unit,
     onExpand: (LibraryTile) -> Unit,
     onLongPress: (AppEntry, androidx.compose.ui.geometry.Rect) -> Unit,
+    onUnlock: (Profile) -> Unit,
 ) {
     val s = metrics.scale
     val fontScale = LocalDensity.current.fontScale
     val shown = tile.apps.mapNotNull { apps[it] }
     val name = libraryGroupName(tile.group)
+    // The work and private tiles (S-042) open as a whole, to their panel with its Pause or Lock button;
+    // paused or locked, a tap turns them on, with Android's screen lock first when it asks.
+    val profile = (tile.group as? LibraryGroup.OfProfile)?.profile
+    val unlockLabel = stringResource(if (profile == Profile.Work) R.string.profile_work_resume else R.string.profile_private_unlock)
+    val lockedDescription = stringResource(if (profile == Profile.Work) R.string.profile_work_paused else R.string.profile_private_locked, name)
+    val whole = if (profile == null) Modifier else Modifier
+        .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = if (tile.locked) unlockLabel else null) {
+            if (tile.locked) onUnlock(profile) else onExpand(tile)
+        }
+        .semantics { contentDescription = if (tile.locked) lockedDescription else name }
     // Four apps or fewer fill the slots; more leave the fourth slot to a 2 × 2 of the rest.
     val large = if (shown.size <= SLOTS) shown else shown.take(SLOTS - 1)
     val rest = shown.drop(large.size)
     Column(Modifier.width((TILE * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size((TILE * s).dp)) {
+        Box(Modifier.size((TILE * s).dp).then(whole)) {
             GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
-            repeat(SLOTS) { slot ->
+            if (tile.locked && profile != null) ProfileGlyph(profile, LibraryInk, Modifier.align(Alignment.Center).size((GLYPH * s).dp))
+            else repeat(SLOTS) { slot ->
                 val x = ((TILE_PADDING + (slot % 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp
                 val y = ((TILE_PADDING + (slot / 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp
                 val at = Modifier.offset(x, y).size((IMAGE * s).dp)
@@ -189,7 +209,7 @@ fun LibraryIcon(
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val label = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
+    val label = appDescription(app)
     Image(
         app.icon,
         contentDescription = label,
@@ -246,6 +266,34 @@ fun libraryGroupName(group: LibraryGroup): String = when (group) {
     LibraryGroup.Suggestions -> stringResource(R.string.library_suggestions)
     LibraryGroup.RecentlyAdded -> stringResource(R.string.library_recent)
     is LibraryGroup.Of -> categoryName(group.category, LocalContext.current)
+    is LibraryGroup.OfProfile -> stringResource(if (group.profile == Profile.Private) R.string.library_private else R.string.library_work)
+}
+
+/** A locked private space's padlock, or a paused work profile's pause bars (S-042). */
+@Composable
+fun ProfileGlyph(profile: Profile, ink: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        if (profile == Profile.Work) {
+            val bar = w * 0.16f
+            val h = w * 0.62f
+            val top = (size.height - h) / 2
+            listOf(w * 0.28f, w * 0.56f).forEach { left ->
+                drawRoundRect(ink, Offset(left, top), Size(bar, h), CornerRadius(bar / 2))
+            }
+        } else {
+            val bodyTop = w * 0.44f
+            val shackle = w * 0.44f
+            drawArc(
+                ink, 180f, 180f, useCenter = false,
+                topLeft = Offset((w - shackle) / 2, w * 0.14f), size = Size(shackle, shackle),
+                style = Stroke(width = w * 0.09f),
+            )
+            drawLine(ink, Offset((w - shackle) / 2, w * 0.36f), Offset((w - shackle) / 2, bodyTop), w * 0.09f)
+            drawLine(ink, Offset((w + shackle) / 2, w * 0.36f), Offset((w + shackle) / 2, bodyTop), w * 0.09f)
+            drawRoundRect(ink, Offset(w * 0.18f, bodyTop), Size(w * 0.64f, w * 0.46f), CornerRadius(w * 0.1f))
+        }
+    }
 }
 
 private val LibraryInk = Color.White.copy(alpha = 0.92f)
@@ -256,6 +304,7 @@ private const val FIELD_TOP = 32f
 private const val FIELD_HEIGHT = 48f
 private const val FIELD_FONT = 20f
 private const val TILE = 176.7f
+private const val GLYPH = 56f
 private const val TILE_GAP = 24.6f
 private const val ROW_PITCH = 220f
 private const val TILE_PADDING = 12f

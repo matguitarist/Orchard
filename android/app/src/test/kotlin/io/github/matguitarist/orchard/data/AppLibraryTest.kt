@@ -44,6 +44,37 @@ class AppLibraryTest {
         assertEquals(listOf(Category.Utilities, Category.Social, Category.Travel).map { LibraryGroup.Of(it) }, groups)
     }
 
+    private fun inProfile(name: String, profile: Profile, serial: Long, installedDaysAgo: Long = 400) =
+        LibraryApp(AppKey("com.example.$name/.Main", serial), Category.Social, now - installedDaysAgo * day, profile)
+
+    @Test fun workAndPrivateAppsGetTheirOwnTilesAtTheEnd() {
+        val apps = listOf(app("a", Category.Social), inProfile("w", Profile.Work, 10), inProfile("p", Profile.Private, 11))
+        val profiles = listOf(ProfileState(Profile.Work, 10, false), ProfileState(Profile.Private, 11, false))
+        val tiles = AppLibrary.tiles(apps, emptyMap(), now, profiles)
+        assertEquals(
+            listOf(
+                LibraryTile(LibraryGroup.Of(Category.Social), listOf(key("a"))),
+                LibraryTile(LibraryGroup.OfProfile(Profile.Work), listOf(AppKey("com.example.w/.Main", 10))),
+                LibraryTile(LibraryGroup.OfProfile(Profile.Private), listOf(AppKey("com.example.p/.Main", 11))),
+            ),
+            tiles,
+        )
+    }
+
+    @Test fun aLockedPrivateSpaceShowsALockedTileWithNoApps() {
+        val tiles = AppLibrary.tiles(listOf(app("a", Category.Social)), emptyMap(), now, listOf(ProfileState(Profile.Private, 11, true)))
+        assertEquals(LibraryTile(LibraryGroup.OfProfile(Profile.Private), emptyList(), locked = true), tiles.last())
+    }
+
+    @Test fun privateAppsAreNeverSuggestedOrRecentlyAdded() {
+        val p = inProfile("p", Profile.Private, 11, installedDaysAgo = 1)
+        val w = inProfile("w", Profile.Work, 10, installedDaysAgo = 1)
+        val launches = mapOf(p.key to LaunchStats(5, now), w.key to LaunchStats(1, now - 5))
+        val tiles = AppLibrary.tiles(listOf(p, w), launches, now)
+        assertEquals(listOf(w.key), tiles.first { it.group == LibraryGroup.Suggestions }.apps)
+        assertEquals(listOf(w.key), tiles.first { it.group == LibraryGroup.RecentlyAdded }.apps)
+    }
+
     @Test fun uninstalledAppsAreNotSuggested() {
         val tiles = AppLibrary.tiles(listOf(app("a", Category.Other)), mapOf(key("gone") to LaunchStats(3, now)), now)
         assertEquals(listOf(LibraryGroup.Of(Category.Other)), tiles.map { it.group })

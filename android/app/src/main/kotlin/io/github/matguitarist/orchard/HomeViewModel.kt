@@ -62,6 +62,8 @@ import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.system.WidgetChoice
 import io.github.matguitarist.orchard.system.CalendarSource
 import io.github.matguitarist.orchard.system.BadgeListener
+import io.github.matguitarist.orchard.data.Profile
+import io.github.matguitarist.orchard.data.ProfileState
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import android.appwidget.AppWidgetProviderInfo
@@ -82,6 +84,8 @@ data class HomeState(
     val step: WelcomeStep = WelcomeStep.Done,
     val homeRefused: Boolean = false,
     val wallpaperAccess: Boolean = false,
+    /** The work profile and private space (S-042). */
+    val profiles: List<ProfileState> = emptyList(),
     /** Notification access for the badges (S-041). */
     val badgeAccess: Boolean = false,
     /** Orchard's own copy of the wallpaper, or null when access is off: the glass is tinted then. */
@@ -363,7 +367,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val style = _state.value.iconStyle
                 val installed = withContext(disk) { apps.load(categoryChoices.read(), style, iconChoices.read(), systemDark) }
                 val launches = withContext(disk) { launchLog.read() }
-                val keys = installed.apps.map { it.key }
+                // The private space's apps never go on the pages (S-042).
+                val keys = installed.apps.filter { it.profile != Profile.Private }.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.
                 val firstLoad = !layoutLoaded
                 val saved = if (layoutLoaded) _state.value.layout else withContext(disk) { store.load() }
@@ -377,7 +382,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 // Apps gone from a profile that was read stop counting; a paused profile's apps keep theirs.
                 val gone = launches.keys.filter { it.userSerial in installed.readSerials } - keys.toSet()
                 if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
-                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, launches = launches - gone.toSet(), renderedTint = style.tint) }
+                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, profiles = installed.profiles, launches = launches - gone.toSet(), renderedTint = style.tint) }
                 if (layout != saved) save(layout)
                 // Widget ids no page uses (a crash mid-add, a restored layout) go back to the host once per start.
                 if (firstLoad) withContext(disk) { WidgetCleanup.stale(widgets.boundIds(), layout).forEach(widgets::delete) }
@@ -385,6 +390,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             }
             takePins()
         }
+    }
+
+    /** Pauses or turns on the work profile, locks or unlocks the private space (S-042). */
+    fun setProfileLocked(kind: Profile, locked: Boolean) {
+        val serial = _state.value.profiles.firstOrNull { it.kind == kind }?.serial ?: return
+        viewModelScope.launch(Dispatchers.IO) { apps.setLocked(serial, locked) }
     }
 
     /** Customize (S-028): opens on the Home Screen, out of edit mode. */

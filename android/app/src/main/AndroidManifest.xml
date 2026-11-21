@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <!-- Uninstall in the remove alert opens Android's uninstall dialog (S-008). -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- The private space's apps and its lock (S-042): Android gives them to the Home app only. -->
+    <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- The Calendar widget lists today's events (S-026); asked for on the widget's first tap. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 

@@ -64,6 +64,7 @@ import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.AppLibrary
 import io.github.matguitarist.orchard.data.LaunchStats
 import io.github.matguitarist.orchard.data.LibraryApp
+import io.github.matguitarist.orchard.data.ProfileState
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.ItemKey
@@ -101,6 +102,8 @@ fun HomeScreen(
     /** How icons are drawn, and whether Customize is open (M4). */
     iconStyle: IconStyle = IconStyle(),
     customizing: Boolean = false,
+    /** The work profile and private space, for their App Library tiles (S-042). */
+    profiles: List<ProfileState> = emptyList(),
 ) {
     val dark = isSystemInDarkTheme()
     val density = LocalDensity.current
@@ -142,8 +145,8 @@ fun HomeScreen(
     val libraryShare = remember(pager) { { (pager.currentPage + pager.currentPageOffsetFraction - (c.pageCount - 1)).coerceIn(0f, 1f) } }
     c.libraryShare = libraryShare
     val onLibrary by remember { derivedStateOf { !c.editing && libraryShare() > 0.98f } }
-    val tiles = remember(apps, launches) {
-        AppLibrary.tiles(apps.values.map { LibraryApp(it.key, it.category, it.installedAt) }, launches, System.currentTimeMillis())
+    val tiles = remember(apps, launches, profiles) {
+        AppLibrary.tiles(apps.values.map { LibraryApp(it.key, it.category, it.installedAt, it.profile) }, launches, System.currentTimeMillis(), profiles)
     }
 
     // iOS keeps the wallpaper still while the pages slide. (Panning it is a later choice in Settings.)
@@ -297,7 +300,7 @@ fun HomeScreen(
                     overscrollEffect = remember { RubberBandOverscroll() },
                 ) { index ->
                     if (index >= c.pageCount) {
-                        AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = c::open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) })
+                        AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = c::open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) }, onUnlock = { actions.setProfileLocked(it, false) })
                         return@HorizontalPager
                     }
                     // Each page draws into its own layer, so sliding it only moves the layer.

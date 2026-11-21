@@ -65,6 +65,8 @@ class HomeActions(
     val uninstall: (AppEntry) -> Unit,
     /** The edit menu's Settings row (S-011); null greys it. */
     val openSettings: (() -> Unit)?,
+    /** Pauses or turns on the work profile, locks or unlocks the private space (S-042). */
+    val setProfileLocked: (io.github.matguitarist.orchard.data.Profile, Boolean) -> Unit = { _, _ -> },
     /** Files an app under another App Library category (S-017). */
     val chooseCategory: (AppEntry, Category) -> Unit = { _, _ -> },
     /** An app's shortcuts for its long-press menu (S-018); reads LauncherApps, so off the main thread. */

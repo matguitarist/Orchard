@@ -40,6 +40,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
+import androidx.compose.ui.res.stringResource
+import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.LibraryGroup
+import io.github.matguitarist.orchard.data.Profile
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
 /**
@@ -99,6 +103,15 @@ fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, 
                         }
                     }
                 }
+            }
+            // The work profile's Pause and the private space's Lock (S-042), under the panel.
+            (tile.group as? LibraryGroup.OfProfile)?.profile?.let { profile ->
+                GlassCapsuleButton(
+                    stringResource(if (profile == Profile.Work) R.string.profile_work_pause else R.string.profile_private_lock),
+                    look, metrics,
+                    onClick = { c.libraryGroup = null; c.actions.setProfileLocked(profile, true) },
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = safeTop + ((PANEL_TOP + PANEL_HEIGHT + 24) * s).dp),
+                )
             }
         }
     }

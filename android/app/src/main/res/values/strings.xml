@@ -98,6 +98,15 @@
         <item quantity="other">Show all %1$d apps in %2$s</item>
     </plurals>
     <string name="library_no_results">No Results</string>
+    <string name="library_work">Work</string>
+    <string name="library_private">Private Space</string>
+    <string name="app_private_description">%1$s, private space</string>
+    <string name="profile_work_pause">Pause Work Apps</string>
+    <string name="profile_work_resume">Turn on work apps</string>
+    <string name="profile_work_paused">%1$s, paused</string>
+    <string name="profile_private_lock">Lock</string>
+    <string name="profile_private_unlock">Unlock</string>
+    <string name="profile_private_locked">%1$s, locked</string>
     <!-- The menu a long press on an app opens in the App Library (S-017): "Show Maps in", then the categories. -->
     <string name="category_menu_title">Show %1$s in</string>
     <!-- TalkBack, the long-press action on an app in the App Library. -->

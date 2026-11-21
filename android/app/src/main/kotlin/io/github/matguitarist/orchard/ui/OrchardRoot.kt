@@ -77,6 +77,7 @@ fun OrchardRoot(
                     removeFromHome = model::removeFromHome,
                     uninstall = model::uninstall,
                     openSettings = model::openSettings,
+                    setProfileLocked = model::setProfileLocked,
                     chooseCategory = model::chooseCategory,
                     shortcutsOf = model::shortcutsOf,
                     openShortcut = model::openShortcut,
@@ -113,6 +114,7 @@ fun OrchardRoot(
             icons = model.icons,
             iconStyle = state.iconStyle,
             customizing = state.customizing,
+            profiles = state.profiles,
         )
         AnimatedVisibility(
             state.settings,

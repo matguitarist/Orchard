@@ -2,8 +2,12 @@ package io.github.matguitarist.orchard.data
 
 import io.github.matguitarist.orchard.system.IconRepository
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.graphics.Rect
@@ -26,6 +30,8 @@ data class AppEntry(
     /** Badged by Android: an app from the work profile carries the briefcase. */
     val icon: ImageBitmap,
     val isWork: Boolean,
+    /** Personal, work profile or private space (S-042). */
+    val profile: Profile = if (isWork) Profile.Work else Profile.Personal,
     /** False for apps built into the phone: they can't be uninstalled, so the alert offers only Remove. */
     val canUninstall: Boolean = true,
     /** Where the App Library files it (S-015): the owner's choice (S-017), or else Orchard's guess. */
@@ -38,7 +44,13 @@ data class AppEntry(
 class ShortcutEntry(val key: ShortcutKey, val info: ShortcutInfo, val label: String, val icon: ImageBitmap?)
 
 /** What one read of LauncherApps found, and which profiles it covered. */
-class InstalledApps(val apps: List<AppEntry>, val readSerials: Set<Long>, val personalSerial: Long)
+class InstalledApps(
+    val apps: List<AppEntry>,
+    val readSerials: Set<Long>,
+    val personalSerial: Long,
+    /** The work profile and private space, paused or locked or not (S-042). */
+    val profiles: List<ProfileState> = emptyList(),
+)
 
 /** Every app that can be opened, in every profile, from LauncherApps. */
 class AppsRepository(private val context: Context) {
@@ -64,8 +76,46 @@ class AppsRepository(private val context: Context) {
         override fun onShortcutsChanged(packageName: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) { onShortcutsChange?.invoke() }
     }
 
+    /** A work profile paused or turned on, a private space locked or unlocked, one added or removed (S-042). */
+    private val profileReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) { onChange?.invoke() }
+    }
+
     init {
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
+            addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                addAction(Intent.ACTION_PROFILE_AVAILABLE)
+                addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
+                addAction(Intent.ACTION_PROFILE_ADDED)
+                addAction(Intent.ACTION_PROFILE_REMOVED)
+            }
+        }
+        context.registerReceiver(profileReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    }
+
+    /** Personal, work profile, or (Android 15 and later) private space. */
+    private fun kindOf(user: UserHandle, me: UserHandle): Profile {
+        if (user == me) return Profile.Personal
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val type = runCatching { launcherApps.getLauncherUserInfo(user)?.userType }.getOrNull()
+            if (type == UserManager.USER_TYPE_PROFILE_PRIVATE) return Profile.Private
+        }
+        return Profile.Work
+    }
+
+    /**
+     * Pauses or turns on the work profile, locks or unlocks the private space (S-042). Android asks for the
+     * screen lock first when it needs to; the profile broadcast then reloads the apps.
+     */
+    fun setLocked(serial: Long, locked: Boolean) {
+        val user = users.getUserForSerialNumber(serial) ?: return
+        runCatching { users.requestQuietModeEnabled(locked, user) }
+            .onFailure { android.util.Log.w("Orchard.Profiles", "quiet mode refused", it) }
     }
 
     /** Every icon, drawn and cached the one way (S-035). */
@@ -79,10 +129,16 @@ class AppsRepository(private val context: Context) {
         val me = android.os.Process.myUserHandle()
         drawing = style to systemDark
         val collator = Collator.getInstance()
-        val profiles = launcherApps.profiles.filter { users.isUserRunning(it) && !users.isQuietModeEnabled(it) }
+        val all = launcherApps.profiles
+        val kinds = all.associateWith { kindOf(it, me) }
+        val profiles = all.filter { users.isUserRunning(it) && !users.isQuietModeEnabled(it) }
+        val states = all.filter { it != me }.map { user ->
+            ProfileState(kinds.getValue(user), users.getSerialNumberForUser(user), locked = user !in profiles)
+        }
         val apps = profiles
             .flatMap { user ->
                 val serial = users.getSerialNumberForUser(user)
+                val kind = kinds.getValue(user)
                 launcherApps.getActivityList(null, user).map { info ->
                     AppEntry(
                         key = AppKey(info.componentName.flattenToString(), serial),
@@ -90,7 +146,8 @@ class AppsRepository(private val context: Context) {
                         user = user,
                         label = info.label.toString(),
                         icon = this.icons.app(info, serial, style, systemDark, icons),
-                        isWork = user != me,
+                        isWork = kind == Profile.Work,
+                        profile = kind,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
                         category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),
                         installedAt = info.firstInstallTime,
@@ -99,7 +156,7 @@ class AppsRepository(private val context: Context) {
             }
             .filter { it.component.packageName != context.packageName }
             .sortedWith(compareBy(collator) { it.label })
-        return InstalledApps(apps, profiles.mapTo(HashSet()) { users.getSerialNumberForUser(it) }, users.getSerialNumberForUser(me))
+        return InstalledApps(apps, profiles.mapTo(HashSet()) { users.getSerialNumberForUser(it) }, users.getSerialNumberForUser(me), states)
     }
 
     /** [app]'s own icon in [style]'s shape, without the pack or its choice: Edit Icon's first row (S-031). */
@@ -170,7 +227,10 @@ class AppsRepository(private val context: Context) {
         return runCatching { launcherApps.getShortcuts(LauncherApps.ShortcutQuery().apply(build), user) }.getOrNull().orEmpty()
     }
 
-    fun close() = launcherApps.unregisterCallback(callback)
+    fun close() {
+        launcherApps.unregisterCallback(callback)
+        runCatching { context.unregisterReceiver(profileReceiver) }
+    }
 
     private companion object {
         const val MENU_SHORTCUTS = 4

@@ -89,7 +89,7 @@ fun AppIcon(
 ) {
     val view = LocalView.current
     // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
-    val name = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
+    val name = appDescription(app)
     val badge = LocalBadges.current[app.key.badgeKey] ?: 0
     val description = if (badge > 0) pluralStringResource(R.plurals.app_badge_description, badge, name, badge) else name
     HomeIcon(
@@ -217,6 +217,14 @@ fun HomeIcon(
             }
         }
     }
+}
+
+/** What TalkBack reads for an app: its name, with "work" or "private space" for those profiles' apps. */
+@Composable
+fun appDescription(app: AppEntry): String = when (app.profile) {
+    io.github.matguitarist.orchard.data.Profile.Work -> stringResource(R.string.app_work_description, app.label)
+    io.github.matguitarist.orchard.data.Profile.Private -> stringResource(R.string.app_private_description, app.label)
+    io.github.matguitarist.orchard.data.Profile.Personal -> app.label
 }
 
 /** An icon's label: one line, white with a soft shadow, 12 pt whatever the text size setting, as on iOS. */

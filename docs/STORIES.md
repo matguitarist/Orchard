@@ -430,7 +430,8 @@ Screens: app-library
 Depends: S-015
 Acceptance:
 - [live] Private space locks and unlocks from its tile. Its apps hide when it's locked.
-Status: todo
+Checked 2026-11-21: the App Library ends with a Work tile (the Pixel 10 Pro XL's work profile) and a Private Space tile (made on the Pixel 7 with pm create-user). The private tile opens a panel whose Lock button puts the space in quiet mode: the tile becomes a padlock and its apps leave the library and search. A tap on the padlock unlocks it, through Android's screen lock when the phone has one (the Pixel 7 has none, so it opened at once). Private apps never go on the pages or in Suggestions and Recently Added. The work tile's Pause and its paused state use the same path but weren't tried, to leave the owner's work apps running.
+Status: done
 
 ### S-043 Hide an app
 As the user, I hide an app so it shows only in App Library search.

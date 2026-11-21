@@ -80,6 +80,15 @@
         <item quantity="other">Afficher les %1$d apps de %2$s</item>
     </plurals>
     <string name="library_no_results">Aucun résultat</string>
+    <string name="library_work">Travail</string>
+    <string name="library_private">Espace privé</string>
+    <string name="app_private_description">%1$s, espace privé</string>
+    <string name="profile_work_pause">Suspendre les apps de travail</string>
+    <string name="profile_work_resume">Activer les apps de travail</string>
+    <string name="profile_work_paused">%1$s, en pause</string>
+    <string name="profile_private_lock">Verrouiller</string>
+    <string name="profile_private_unlock">Déverrouiller</string>
+    <string name="profile_private_locked">%1$s, verrouillé</string>
     <string name="category_menu_title">Afficher %1$s dans</string>
     <string name="category_change">Changer de catégorie</string>
     <string name="pin_add">Ajouter à l’écran d’accueil</string>
