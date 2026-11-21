@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
@@ -203,7 +204,8 @@ fun HomeScreen(
     } else null
     CompositionLocalProvider(LocalIconGlass provides iconGlass) {
         BoxWithConstraints(modifier) {
-            val metrics = remember(maxWidth) { HomeMetrics(maxWidth.value) }
+            val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val metrics = remember(maxWidth, navBar) { HomeMetrics(maxWidth.value, HomeMetrics.liftFor(maxWidth.value, navBar.value)) }
             val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val geometry = remember(metrics, safeTop, constraints) {
                 HomeGeometry(metrics, density, safeTop, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())

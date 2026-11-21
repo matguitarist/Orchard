@@ -8,8 +8,10 @@ import androidx.compose.ui.unit.sp
 /**
  * The iOS 27 Home Screen measurements (docs/METRICS.md), in iOS points, scaled to this screen:
  * every length is points × (screen width in dp ÷ 440).
+ * [bottomLift] (dp) raises the dock and the pill off Android's navigation bar, which is taller than
+ * iOS's home indicator: on a Pixel the gesture handle sat on the dock's lower rim.
  */
-class HomeMetrics(screenWidthDp: Float) {
+class HomeMetrics(screenWidthDp: Float, val bottomLift: Float = 0f) {
     val scale: Float = screenWidthDp / IOS_WIDTH
 
     private fun pt(points: Float): Dp = (points * scale).dp
@@ -31,7 +33,7 @@ class HomeMetrics(screenWidthDp: Float) {
     val pillHeight: Dp = pt(30f)
     val pillAboveDock: Dp = pt(28f)
     /** From the pill's bottom to the screen's bottom edge: dock 17 + 117.3, then the 28 pt gap. */
-    val pillBottom: Dp = pt(17f + DOCK_HEIGHT + 28f)
+    val pillBottom: Dp = pt(17f + DOCK_HEIGHT + 28f) + bottomLift.dp
     val pillGlyph: Dp = pt(11.3f)
     val pillGap: Dp = pt(4f)
     /** Page dots: 35 pt high, measured; dot size and spacing by eye, check in S-007's edit-mode shots. */
@@ -43,7 +45,7 @@ class HomeMetrics(screenWidthDp: Float) {
     /** The dock platter, measured from its rim in 01-home.png: 406 × 117.3 pt, 17 pt from the sides and the bottom. */
     val dockHeight: Dp = pt(DOCK_HEIGHT)
     val dockSideInset: Dp = pt(17f)
-    val dockBottomInset: Dp = pt(17f)
+    val dockBottomInset: Dp = pt(17f) + bottomLift.dp
     /** Blur of the glass, by eye against the reference. */
     val glassBlur: Dp = pt(14f)
     /** The clearer glass of the dock, the pill and Clear icons, which shows the lensing (S-036), by eye against 01-home. */
@@ -66,7 +68,7 @@ class HomeMetrics(screenWidthDp: Float) {
     /** Dock icons: 68 pt images 96 pt apart, centered, vertically centered in the 117.3 pt dock frame. */
     val dockIconPitch: Dp = pt(96f)
     /** From the dock icon's bottom to the screen's bottom edge: 956 − (821.7 + (117.3 + 68) ÷ 2). */
-    val dockIconBottom: Dp = pt(41.65f)
+    val dockIconBottom: Dp = pt(41.65f) + bottomLift.dp
 
     /** Left edge of the dock icon in [slot] when the dock holds [count] apps. */
     fun dockIconLeft(slot: Int, count: Int): Dp =
@@ -95,5 +97,10 @@ class HomeMetrics(screenWidthDp: Float) {
         const val ICON = 68f
         /** From the first image's left edge (34.7) to the fourth's (337.0), over 3. */
         const val COLUMN_PITCH = 100.77f
+
+        /** How far to raise the dock so its bottom clears the navigation bar by [NAV_GAP] dp. */
+        fun liftFor(screenWidthDp: Float, navBarDp: Float): Float =
+            (navBarDp + NAV_GAP - 17f * screenWidthDp / IOS_WIDTH).coerceAtLeast(0f)
+        const val NAV_GAP = 4f
     }
 }

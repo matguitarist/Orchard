@@ -42,4 +42,17 @@ class HomeMetricsTest {
         assertEquals(87.1f, pixel.rowPitch.value, 0.1f)
         assertEquals(9.6f, pixel.labelFont.value, 0.05f)
     }
+
+    @Test fun theDockRisesOffATallNavigationBar() {
+        // A 24 dp gesture bar plus the 4 dp gap, less the 13.6 dp the dock already sits up.
+        val lift = HomeMetrics.liftFor(352.65f, 24f)
+        assertEquals(28f - 17f * 0.8015f, lift, 0.05f)
+        val lifted = HomeMetrics(352.65f, lift)
+        assertEquals(28f, lifted.dockBottomInset.value, 0.05f)
+        assertEquals(pixel.pillBottom.value + lift, lifted.pillBottom.value, 0.05f)
+        // The icons stay centered in the raised platter.
+        assertEquals(lifted.dockIconBottom.value - lifted.dockBottomInset.value, pixel.dockIconBottom.value - pixel.dockBottomInset.value, 0.01f)
+        // No bar, or a short one: iOS's 17 pt stays.
+        assertEquals(0f, HomeMetrics.liftFor(352.65f, 0f), 0f)
+    }
 }
