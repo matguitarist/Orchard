@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalView
 import io.github.matguitarist.orchard.data.AppKey
+import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.ShortcutEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +30,11 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
     val geometry = c.geometry
     c.iconMenu?.let { hit ->
         Scrim { c.iconMenu = null }
-        val rect = geometry.iconRect(hit.topLeft)
+        val rect = c.layout.spanOf(hit.key).let { (columns, rows) ->
+            val r = geometry.itemRect(hit.topLeft, columns, rows)
+            // A widget's menu clears its name under it.
+            if (hit.key is WidgetKey) r.copy(bottom = r.bottom + with(density) { (metrics.labelGap + metrics.labelHeight).toPx() }) else r
+        }
         val margin = with(density) { 16.dp.toPx() }
         // An app's shortcuts come first, above what Orchard itself offers (S-018).
         val app = (hit.key as? AppKey)?.let { c.apps[it] }
@@ -65,7 +70,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
         Scrim { c.editMenu = false }
         GlassMenu(
             listOf(
-                MenuRow(stringResource(R.string.add_widget), onClick = null),
+                MenuRow(stringResource(R.string.add_widget), onClick = { c.editMenu = false; c.widgetGallery = true }),
                 MenuRow(stringResource(R.string.customize), onClick = null),
                 MenuRow(stringResource(R.string.edit_pages), onClick = { c.openEditPages() }),
                 MenuRow(stringResource(R.string.settings), onClick = c.actions.openSettings?.let { open -> { c.editMenu = false; open() } }),

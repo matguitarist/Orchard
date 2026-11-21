@@ -17,9 +17,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.orchard.HomeViewModel
 import io.github.matguitarist.orchard.WelcomeStep
+import io.github.matguitarist.orchard.data.WidgetSize
+import io.github.matguitarist.orchard.system.WidgetChoice
 
 @Composable
-fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: () -> Unit, onHomeSettings: () -> Unit) {
+fun OrchardRoot(
+    model: HomeViewModel,
+    onSetHome: () -> Unit,
+    onAllowWallpaper: () -> Unit,
+    onHomeSettings: () -> Unit,
+    onAddWidget: (WidgetChoice, WidgetSize, Int) -> Unit,
+) {
     val state by model.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
@@ -46,6 +54,11 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                     openShortcut = model::openShortcut,
                     removeShortcut = model::removeShortcut,
                     arrangePages = model::arrangePages,
+                    widgetGallery = model::widgetGallery,
+                    widgetPreview = model.widgets::preview,
+                    addWidget = onAddWidget,
+                    widgetView = model.widgets::view,
+                    resizeWidget = model.widgets::resize,
                 )
             },
             modifier = Modifier.fillMaxSize(),

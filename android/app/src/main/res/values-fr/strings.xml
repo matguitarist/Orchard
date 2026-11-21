@@ -75,4 +75,10 @@
     <string name="edit_pages_show">Afficher la page %1$d</string>
     <string name="move_earlier">Déplacer avant</string>
     <string name="move_later">Déplacer après</string>
+    <string name="widget_search">Rechercher des widgets</string>
+    <string name="widget_back">Retour</string>
+    <string name="widget_size_small">Petit</string>
+    <string name="widget_size_medium">Moyen</string>
+    <string name="widget_size_large">Grand</string>
+    <string name="widget_size_xl">Très grand</string>
 </resources>

@@ -78,6 +78,9 @@ class HomeMetrics(screenWidthDp: Float) {
 
     /** A widget covering [columns] × [rows] cells, iOS's rule: pitch × (n − 1) + icon + 2 × 3.97 pt. */
     fun widgetWidth(columns: Int): Dp = columnPitch * (columns - 1) + iconSize + pt(2 * WIDGET_OUTSET)
+    /** How far a widget reaches past its first icon's edges, and its corner radius (by eye from 01-home). */
+    val widgetOutset: Dp = pt(WIDGET_OUTSET)
+    val widgetCorner: Dp = pt(22f)
     fun widgetHeight(rows: Int): Dp = if (rows == 2) widgetWidth(2) else rowPitch * (rows - 1) + iconSize + pt(2 * WIDGET_OUTSET)
 
     companion object {

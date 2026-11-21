@@ -1,6 +1,14 @@
 package io.github.matguitarist.orchard.ui
 
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Context
 import android.graphics.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import io.github.matguitarist.orchard.data.WidgetKey
+import io.github.matguitarist.orchard.data.WidgetSize
+import io.github.matguitarist.orchard.system.WidgetApp
+import io.github.matguitarist.orchard.system.WidgetChoice
 import android.os.Bundle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector2D
@@ -56,6 +64,14 @@ class HomeActions(
     val removeShortcut: (ShortcutKey) -> Unit = {},
     /** Edit Pages (S-020): every page in its new order, and the ones to show. */
     val arrangePages: (List<Int>, Set<Int>) -> Unit = { _, _ -> },
+    /** The widget gallery's apps for a cell pitch in pixels (S-021); slow, so off the main thread. */
+    val widgetGallery: (Float, Float) -> List<WidgetApp> = { _, _ -> emptyList() },
+    val widgetPreview: (AppWidgetProviderInfo) -> ImageBitmap? = { null },
+    /** Binds a widget, runs its configure screen, then puts it on a page. */
+    val addWidget: (WidgetChoice, WidgetSize, Int) -> Unit = { _, _, _ -> },
+    val widgetView: (Context, Int) -> AppWidgetHostView? = { _, _ -> null },
+    /** Tells a widget's view its size in dp. */
+    val resizeWidget: (AppWidgetHostView, Float, Float) -> Unit = { _, _, _ -> },
 )
 
 /** The App Library's category menu (S-017): the app long-pressed, and its icon's bounds in window pixels. */
@@ -112,6 +128,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var librarySearch by mutableStateOf(false)
     /** The category menu of an app long-pressed in the App Library (S-017). */
     var categoryMenu by mutableStateOf<CategoryMenu?>(null)
+    /** The widget gallery, open (S-021). */
+    var widgetGallery by mutableStateOf(false)
     /** Edit Pages, open (S-020). */
     var pagesDraft by mutableStateOf<PagesDraft?>(null)
     /** How far the App Library has slid in: 0 on the Home pages, 1 on it. Set by the screen. */
@@ -186,6 +204,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         is AppKey -> key in apps
         is FolderKey -> key in l.folders
         is ShortcutKey -> key in shortcuts
+        is WidgetKey -> key in l.widgets
     }
 
     fun jiggleOf(key: ItemKey): (() -> Float)? = wobble?.let { w ->
@@ -221,12 +240,12 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         }
         d.hover = null
         // Near an item but not on its middle: maybe on the way there, so nothing moves yet.
-        if (itemUnder(center, shown, exclude = d.key, NEUTRAL_REACH) != null) {
+        if (d.key !is WidgetKey && itemUnder(center, shown, exclude = d.key, NEUTRAL_REACH) != null) {
             d.pending = null
             return
         }
         val dock = layout.dock
-        val next = if (g.overDock(center)) {
+        val next = if (g.overDock(center) && d.key !is WidgetKey) {
             val fromDock = dock.any { it.key == d.key }
             Place.Dock(g.dockSlotNear(center.x, if (fromDock) dock.size else dock.size + 1))
         } else {
@@ -253,7 +272,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         }
         return l.page(pager.currentPage).firstOrNull {
             val cell = it.place as Place.Cell
-            it.key != exclude && drawable(it.key, l) && near(g.cellIcon(cell.x, cell.y))
+            it.key !is WidgetKey && it.key != exclude && drawable(it.key, l) && near(g.cellIcon(cell.x, cell.y))
         }?.key
     }
 
@@ -310,7 +329,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
         override val enabled get() = iconMenu == null && !editMenu && removing == null && openFolder == null &&
-            libraryGroup == null && !librarySearch && categoryMenu == null && pagesDraft == null && libraryShare() < 0.02f
+            libraryGroup == null && !librarySearch && categoryMenu == null && pagesDraft == null && !widgetGallery && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout
@@ -322,7 +341,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
             l.page(pager.currentPage).forEach { item ->
                 val cell = item.place as Place.Cell
                 val topLeft = geometry.cellIcon(cell.x, cell.y)
-                if (drawable(item.key) && geometry.iconRect(topLeft).contains(point)) return IconHit(item.key, topLeft)
+                val (columns, rows) = l.spanOf(item.key)
+                if (drawable(item.key) && geometry.itemRect(topLeft, columns, rows).contains(point)) return IconHit(item.key, topLeft)
             }
             return null
         }
@@ -331,7 +351,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
             if (geometry.inChrome(point)) return true
             val l = layout
             return l.dock.any { it.key !is FolderKey && geometry.nearBadge(point, geometry.dockIcon((it.place as Place.Dock).slot, l.dock.size)) } ||
-                l.page(pager.currentPage).any { it.key !is FolderKey && (it.place as Place.Cell).let { c -> geometry.nearBadge(point, geometry.cellIcon(c.x, c.y)) } }
+                l.page(pager.currentPage).any { it.key !is FolderKey && it.key !is WidgetKey && (it.place as Place.Cell).let { c -> geometry.nearBadge(point, geometry.cellIcon(c.x, c.y)) } }
         }
         override fun onLongPress(hit: IconHit) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)

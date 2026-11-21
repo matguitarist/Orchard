@@ -127,6 +127,7 @@ fun HomeScreen(
         if (homePresses == 0) return@LaunchedEffect
         // Home closes an open folder first, as on iOS.
         when {
+            c.widgetGallery -> c.widgetGallery = false
             c.pagesDraft != null -> c.closeEditPages()
             c.categoryMenu != null -> c.categoryMenu = null
             c.openFolder != null -> c.closeFolder()
@@ -230,7 +231,7 @@ fun HomeScreen(
           // Everything behind an open folder blurs and dims as it zooms open (S-013).
           val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
           // An App Library tile opened blurs it the same way.
-          val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch || c.pagesDraft != null) 1f else 0f, tween(220), label = "group")
+          val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch || c.pagesDraft != null || c.widgetGallery) 1f else 0f, tween(220), label = "group")
           Box(
               Modifier
                   .fillMaxSize()
@@ -254,7 +255,7 @@ fun HomeScreen(
             HorizontalPager(
                 pager,
                 Modifier.fillMaxSize(),
-                userScrollEnabled = c.drag == null && c.categoryMenu == null && c.pagesDraft == null,
+                userScrollEnabled = c.drag == null && c.categoryMenu == null && c.pagesDraft == null && !c.widgetGallery,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 350f)),
                 overscrollEffect = remember { RubberBandOverscroll() },
             ) { index ->
@@ -355,6 +356,7 @@ fun HomeScreen(
             LibraryGroupPanel(c, look, metrics, safeTop)
             LibrarySearch(c, look, metrics, safeTop)
             EditPages(c, look, metrics, safeTop)
+            WidgetGallery(c, look, metrics, safeTop)
             HomeOverlays(c, look, metrics, safeTop)
         }
     }

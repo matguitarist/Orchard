@@ -64,6 +64,7 @@ import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.ShortcutKey
+import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlin.math.ceil
@@ -225,6 +226,16 @@ private fun PageThumbnail(
             when (val k = item.key) {
                 is AppKey -> c.apps[k]?.let { Image(it.icon, contentDescription = null, modifier = at) }
                 is ShortcutKey -> c.shortcuts[k]?.icon?.let { Image(it, contentDescription = null, modifier = at) }
+                // A widget, as a plain tile of its size.
+                is WidgetKey -> c.layout.widgets[k]?.let { w ->
+                    Box(
+                        Modifier
+                            .offset((metrics.iconLeft(cell.x) - metrics.widgetOutset) * f, (safeTop + metrics.gridTopBelowSafeArea + metrics.iconTop(cell.y) - metrics.widgetOutset) * f)
+                            .size(metrics.widgetWidth(w.size.columns) * f, metrics.widgetHeight(w.size.rows) * f)
+                            .clip(RoundedCornerShape(metrics.widgetCorner * f))
+                            .background(Color.White.copy(alpha = 0.35f)),
+                    )
+                }
                 is FolderKey -> Box(at.background(Color.White.copy(alpha = 0.35f))) {
                     // A folder shows its first four apps, small.
                     c.layout.folders[k]?.apps.orEmpty().take(4).forEachIndexed { i, a ->

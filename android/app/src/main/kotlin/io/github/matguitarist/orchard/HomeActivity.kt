@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard
 
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -13,6 +15,8 @@ import androidx.activity.OnBackPressedCallback
 import io.github.matguitarist.orchard.system.GestureNavContract
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.WallpaperSource
+import io.github.matguitarist.orchard.system.WidgetChoice
+import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.ui.OrchardRoot
 
 /** The Home Screen. Android brings it back with the Home button, so it never finishes itself. */
@@ -24,6 +28,50 @@ class HomeActivity : ComponentActivity() {
     }
     private val wallpaperAccessRequest = registerForActivityResult(StartActivityForResult()) {
         model.wallpaperAccessAnswered()
+    }
+
+    /** A widget on its way from the gallery to a page (S-021): bound, then configured, then placed. */
+    private class PendingWidget(val id: Int, val info: AppWidgetProviderInfo, val size: WidgetSize, val page: Int)
+    private var pendingWidget: PendingWidget? = null
+    private val bindWidget = registerForActivityResult(StartActivityForResult()) { result ->
+        val p = pendingWidget ?: return@registerForActivityResult
+        if (result.resultCode == RESULT_OK) configureWidget(p) else cancelWidget(p)
+    }
+
+    private fun addWidget(choice: WidgetChoice, size: WidgetSize, page: Int) {
+        val p = PendingWidget(model.widgets.allocate(), choice.info, size, page)
+        pendingWidget = p
+        if (model.widgets.bind(p.id, p.info)) configureWidget(p) else bindWidget.launch(model.widgets.bindIntent(p.id, p.info))
+    }
+
+    private fun configureWidget(p: PendingWidget) {
+        if (!model.widgets.needsConfigure(p.info)) return placeWidget(p)
+        try {
+            model.widgets.configure(this, p.id, CONFIGURE_WIDGET)
+        } catch (e: ActivityNotFoundException) {
+            cancelWidget(p)
+        } catch (e: SecurityException) {
+            cancelWidget(p)
+        }
+    }
+
+    @Deprecated("AppWidgetHost's configure screen answers here only")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != CONFIGURE_WIDGET) return super.onActivityResult(requestCode, resultCode, data)
+        val p = pendingWidget ?: return
+        if (resultCode == RESULT_OK) placeWidget(p) else cancelWidget(p)
+    }
+
+    private fun placeWidget(p: PendingWidget) {
+        pendingWidget = null
+        model.placeWidget(p.id, p.info, p.size, p.page)
+    }
+
+    /** Refused or cancelled: the id goes back, and nothing is placed. */
+    private fun cancelWidget(p: PendingWidget) {
+        pendingWidget = null
+        model.widgets.delete(p.id)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +90,7 @@ class HomeActivity : ComponentActivity() {
                 onSetHome = { HomeRole.requestIntent(this)?.let(roleRequest::launch) ?: model.homeRoleAnswered() },
                 onAllowWallpaper = { wallpaperAccessRequest.launch(WallpaperSource.accessIntent(this)) },
                 onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
+                onAddWidget = ::addWidget,
             )
         }
     }
@@ -55,8 +104,14 @@ class HomeActivity : ComponentActivity() {
         model.refresh()
     }
 
+    override fun onStart() {
+        super.onStart()
+        model.widgets.startListening()
+    }
+
     override fun onStop() {
         super.onStop()
+        model.widgets.stopListening()
         away = true
     }
 
@@ -67,5 +122,9 @@ class HomeActivity : ComponentActivity() {
         // From an app, Home comes back to the page you left; on the Home Screen, it goes to the first page.
         // Android pauses Orchard before delivering the intent even when it's in front, so "away" means stopped.
         if (away) model.cameHome() else model.homePressed()
+    }
+
+    private companion object {
+        const val CONFIGURE_WIDGET = 41
     }
 }

@@ -45,6 +45,11 @@ import io.github.matguitarist.orchard.data.ShortcutKey
 import io.github.matguitarist.orchard.system.DockDefaults
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.WallpaperSource
+import io.github.matguitarist.orchard.system.WidgetApp
+import io.github.matguitarist.orchard.system.WidgetHost
+import io.github.matguitarist.orchard.data.Widget
+import io.github.matguitarist.orchard.data.WidgetSize
+import android.appwidget.AppWidgetProviderInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,6 +97,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val store = LayoutStore(app)
     private val launchLog = LaunchLog(app)
     private val categoryChoices = CategoryChoices(app)
+    /** The Android widgets on the pages (S-021). */
+    val widgets = WidgetHost(app)
     private val loading = Mutex()
     /** Every read and write of layout.db, one at a time and in order. */
     private val disk = Dispatchers.IO.limitedParallelism(1)
@@ -384,6 +391,21 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             Log.w("Orchard.Launch", "can't open shortcut ${shortcut.key}", e)
             Toast.makeText(ctx, ctx.getString(R.string.app_cant_open, shortcut.label), Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /** The widget gallery's apps (S-021), with the Home Screen's labels and icons. Off the main thread. */
+    fun widgetGallery(cellWidth: Float, cellHeight: Float): List<WidgetApp> {
+        val apps = _state.value.apps.values
+        return widgets.gallery(cellWidth, cellHeight) { pkg, user ->
+            apps.firstOrNull { it.component.packageName == pkg && it.user == user }?.let { it.label to it.icon }
+        }
+    }
+
+    /** A widget bound (and configured) from the gallery goes on [page], top-left first; edit mode goes on. */
+    fun placeWidget(id: Int, info: AppWidgetProviderInfo, size: WidgetSize, page: Int) {
+        val current = _state.value.layout
+        val widget = Widget(id, info.provider.flattenToString(), widgets.serialOf(info.profile), size)
+        commit(current, LayoutPlanner.addWidget(current, widget, page))
     }
 
     /** The "–" on a pinned shortcut (S-018): off the page, and Orchard stops pinning it. */

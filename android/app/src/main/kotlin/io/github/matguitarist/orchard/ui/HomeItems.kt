@@ -23,6 +23,7 @@ import io.github.matguitarist.orchard.data.LayoutPlanner
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.ShortcutKey
 import io.github.matguitarist.orchard.data.WallpaperScroll
+import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
 /**
@@ -79,6 +80,7 @@ internal fun ItemIcon(
                 else Box(imageModifier.background(Color.White))
             }
         }
+        is WidgetKey -> WidgetItem(c, key, metrics, live, modifier)
         is FolderKey -> {
             val folder = c.shown.folders[key] ?: c.layout.folders[key] ?: return
             FolderIcon(
@@ -104,7 +106,7 @@ internal fun rememberAccessibilityMoves(c: HomeController): (ItemKey) -> List<Cu
         val layout = c.layout
         val item = layout.items.firstOrNull { it.key == key }
         if (!c.editing || item == null) emptyList() else buildList {
-            if (item.place !is Place.Dock && layout.dock.size < DOCK_SLOTS) {
+            if (item.place !is Place.Dock && key !is WidgetKey && layout.dock.size < DOCK_SLOTS) {
                 add(CustomAccessibilityAction(moveToDock) { c.actions.move(key, Place.Dock(layout.dock.size)) })
             }
             for (page in 0 until layout.pageCount) {

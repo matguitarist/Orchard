@@ -39,6 +39,13 @@ class HomeGeometry(
 
     fun iconRect(topLeft: Offset) = Rect(topLeft, Size(icon, icon))
 
+    /** What a long press or a drag can grab: an icon's image, or a widget's whole frame (S-021). */
+    fun itemRect(topLeft: Offset, columns: Int, rows: Int): Rect {
+        if (columns == 1 && rows == 1) return iconRect(topLeft)
+        val outset = metrics.widgetOutset.px()
+        return Rect(topLeft - Offset(outset, outset), Size(metrics.widgetWidth(columns).px(), metrics.widgetHeight(rows).px()))
+    }
+
     /** The "–" badge's center for an icon at [topLeft]: 3.3 pt inside its top-left corner. */
     fun badgeCenter(topLeft: Offset) = topLeft + Offset(metrics.badgeInset.px(), metrics.badgeInset.px())
 

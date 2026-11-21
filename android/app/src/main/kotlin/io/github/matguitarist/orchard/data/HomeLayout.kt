@@ -1,6 +1,6 @@
 package io.github.matguitarist.orchard.data
 
-/** What sits in a cell or a dock slot: an app, a folder, or a pinned shortcut. */
+/** What sits in a cell or a dock slot: an app, a folder, a pinned shortcut, or a widget (S-021, pages only). */
 sealed interface ItemKey
 
 /** One app in one profile. The profile is its serial number, which stays the same across reboots. */
@@ -44,6 +44,8 @@ data class HomeLayout(
      * [pageCount] + [hiddenPages] − 1. They keep their items, and the pager never reaches them.
      */
     val hiddenPages: Int = 0,
+    /** What each widget item is (S-021). A widget covers its size's cells from its place, its top-left. */
+    val widgets: Map<WidgetKey, Widget> = emptyMap(),
 ) {
     /** Shown and hidden pages, as Edit Pages lists them. */
     val allPages: Int get() = pageCount + hiddenPages
@@ -51,6 +53,9 @@ data class HomeLayout(
     val dock: List<HomeItem> get() = items.filter { it.place is Place.Dock }.sortedBy { (it.place as Place.Dock).slot }
     fun page(index: Int): List<HomeItem> = items.filter { (it.place as? Place.Cell)?.page == index }
     fun placeOf(key: ItemKey): Place? = items.firstOrNull { it.key == key }?.place
+
+    /** The cells [key] covers across and down: its widget size, or one cell. */
+    fun spanOf(key: ItemKey): Pair<Int, Int> = (key as? WidgetKey)?.let { widgets[it] }?.size?.let { it.columns to it.rows } ?: (1 to 1)
 
     /** The folder [app] is in, or null when it sits on a page or in the dock itself. */
     fun folderOf(app: AppKey): FolderKey? = folders.entries.firstOrNull { app in it.value.apps }?.key
@@ -104,6 +109,7 @@ object LayoutPlanner {
                 is FolderKey -> key in folders
                 // A shortcut goes with its app.
                 is ShortcutKey -> key.userSerial !in readSerials || (key.packageName to key.userSerial) in packages
+                is WidgetKey -> key in layout.widgets
             }
         }.distinctBy { it.key }
         val tidied = dissolveSmallFolders(layout.copy(items = kept, folders = folders))
@@ -117,7 +123,7 @@ object LayoutPlanner {
     }
 
     private fun placeNew(compacted: HomeLayout, installed: List<AppKey>, placed: Set<AppKey>): HomeLayout {
-        val occupied = compacted.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
+        val occupied = occupiedCells(compacted)
         var pageCount = compacted.pageCount
         val added = mutableListOf<HomeItem>()
         var next = 0 // cells before this index are known to be taken
@@ -171,6 +177,7 @@ object LayoutPlanner {
         val item = layout.items.firstOrNull { it.key == key }
         if (item == null && !fromFolder) return null
         if (item?.place == target) return layout
+        if (key is WidgetKey && target !is Place.Cell) return null
         val without = if (fromFolder) takeFromFolder(layout, key as AppKey) else remove(layout, key)
         return when (target) {
             is Place.Dock -> {
@@ -181,7 +188,7 @@ object LayoutPlanner {
                     items = without.items.filter { it.place !is Place.Dock } + order.mapIndexed { slot, k -> HomeItem(k, Place.Dock(slot)) },
                 )
             }
-            is Place.Cell -> insert(without, key, target)
+            is Place.Cell -> if (key is WidgetKey) placeWidget(without, key, target.page, target) else insert(without, key, target)
         }
     }
 
@@ -200,8 +207,8 @@ object LayoutPlanner {
                 val folder = without.folders.getValue(onto)
                 without.copy(folders = without.folders + (onto to folder.copy(apps = folder.apps + app)))
             }
-            // A shortcut isn't an app: nothing to merge with.
-            is ShortcutKey -> null
+            // A shortcut isn't an app, and a widget isn't one: nothing to merge with.
+            is ShortcutKey, is WidgetKey -> null
             is AppKey -> {
                 val id = FolderKey((without.folders.keys.maxOfOrNull { it.id } ?: 0) + 1)
                 val mine = categoryOf(onto)
@@ -228,7 +235,10 @@ object LayoutPlanner {
         return layout.copy(folders = layout.folders + (folder to f.copy(name = name.trim().ifEmpty { null })))
     }
 
-    /** Takes [key] out: the items after it on its page slide back to the first gap; the dock closes up. */
+    /**
+     * Takes [key] out: the items after it on its page slide back to the first gap, around widgets; the dock
+     * closes up. A widget leaves its cells empty and keeps its record, for a move.
+     */
     fun remove(layout: HomeLayout, key: ItemKey): HomeLayout {
         val item = layout.items.firstOrNull { it.key == key } ?: return layout
         val rest = layout.items - item
@@ -239,12 +249,14 @@ object LayoutPlanner {
                         .mapIndexed { slot, it -> it.copy(place = Place.Dock(slot)) },
             )
             is Place.Cell -> {
-                val byIndex = rest.filter { (it.place as? Place.Cell)?.page == place.page }.associateBy { index(it.place as Place.Cell) }
+                if (key is WidgetKey) return layout.copy(items = rest)
+                val free = freeCells(layout, place.page)
+                val byIndex = singles(rest, place.page).associateBy { index(it.place as Place.Cell) }
                 val moved = HashMap<ItemKey, Place>()
-                var k = index(place) + 1
-                while (k < CELLS_PER_PAGE) {
-                    val next = byIndex[k] ?: break
-                    moved[next.key] = cellAt(place.page, k - 1)
+                var k = free.indexOf(index(place)) + 1
+                while (k in 1 until free.size) {
+                    val next = byIndex[free[k]] ?: break
+                    moved[next.key] = cellAt(place.page, free[k - 1])
                     k++
                 }
                 layout.copy(items = rest.map { moved[it.key]?.let { p -> it.copy(place = p) } ?: it })
@@ -252,21 +264,24 @@ object LayoutPlanner {
         }
     }
 
+    /** Puts a one-cell item at [cell], or the first cell after it a widget doesn't cover, pushing the others on. */
     private fun insert(layout: HomeLayout, key: ItemKey, cell: Place.Cell): HomeLayout {
         val pageCount = maxOf(layout.pageCount, cell.page + 1)
-        val byIndex = layout.items.filter { (it.place as? Place.Cell)?.page == cell.page }.associateBy { index(it.place as Place.Cell) }
-        val start = index(cell)
+        val free = freeCells(layout, cell.page)
+        val start = free.indexOfFirst { it >= index(cell) }
+        if (start < 0) return insert(layout.copy(pageCount = pageCount), key, Place.Cell(cell.page + 1, 0, 0))
+        val byIndex = singles(layout.items, cell.page).associateBy { index(it.place as Place.Cell) }
         var end = start
-        while (end < CELLS_PER_PAGE && byIndex[end] != null) end++
-        // Items start..end−1 move forward one cell; with no gap left on the page, the last one moves on.
-        val overflow = if (end == CELLS_PER_PAGE) byIndex[CELLS_PER_PAGE - 1] else null
+        while (end < free.size && byIndex[free[end]] != null) end++
+        // Items start..end−1 move forward one free cell; with no gap left on the page, the last one moves on.
+        val overflow = if (end == free.size) byIndex[free.last()] else null
         val moved = HashMap<ItemKey, Place>()
-        val lastShifted = if (overflow == null) end else CELLS_PER_PAGE - 1
+        val lastShifted = if (overflow == null) end else free.size - 1
         for (k in start until lastShifted) {
-            moved[byIndex.getValue(k).key] = cellAt(cell.page, k + 1)
+            moved[byIndex.getValue(free[k]).key] = cellAt(cell.page, free[k + 1])
         }
         val items = layout.items.filter { it.key != overflow?.key }.map { moved[it.key]?.let { p -> it.copy(place = p) } ?: it } +
-            HomeItem(key, cellAt(cell.page, start))
+            HomeItem(key, cellAt(cell.page, free[start]))
         val placed = layout.copy(pageCount = pageCount, items = items)
         return if (overflow == null) placed else insert(placed, overflow.key, Place.Cell(cell.page + 1, 0, 0))
     }
@@ -279,7 +294,7 @@ object LayoutPlanner {
 
     private fun addShortcutShown(layout: HomeLayout, key: ShortcutKey): HomeLayout {
         if (layout.items.any { it.key == key }) return layout
-        val occupied = layout.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
+        val occupied = occupiedCells(layout)
         var next = 0
         while (cellAt(next) in occupied) next++
         val cell = cellAt(next)
@@ -288,9 +303,98 @@ object LayoutPlanner {
 
     /** Where "Move to page" puts an item: the page's first free cell, or its last cell when it's full. */
     fun firstFreeCell(layout: HomeLayout, page: Int): Place.Cell {
-        val taken = layout.page(page).mapTo(HashSet()) { index(it.place as Place.Cell) }
+        val taken = singles(layout.items, page).mapTo(HashSet()) { index(it.place as Place.Cell) } + covered(layout, page)
         val free = (0 until CELLS_PER_PAGE).firstOrNull { it !in taken } ?: (CELLS_PER_PAGE - 1)
         return cellAt(page, free)
+    }
+
+    /**
+     * Adds an Android widget (S-021) to [page]: at the first spot its size fits beside the page's other
+     * widgets, the top-left first, as on iOS. The icons there move on to the next free cells, and those
+     * past the page's end to the start of the next page. A page with no room for it passes it on.
+     */
+    fun addWidget(layout: HomeLayout, widget: Widget, page: Int): HomeLayout = onShown(layout) { shown ->
+        val key = WidgetKey((shown.widgets.keys.maxOfOrNull { it.id } ?: 0) + 1)
+        val with = shown.copy(widgets = shown.widgets + (key to widget))
+        (page.coerceIn(0, with.pageCount - 1) until with.pageCount + 1).firstNotNullOf { placeWidget(with, key, it, null) }
+    }!!
+
+    /** Takes a widget off its page and forgets it (S-023). */
+    fun removeWidget(layout: HomeLayout, key: WidgetKey): HomeLayout = remove(layout, key).copy(widgets = layout.widgets - key)
+
+    /**
+     * Puts widget [key] on [page] at [anchor] (rounded to an even column, and kept inside the page), or at
+     * the first spot it fits when [anchor] is null. Null when it would cover another widget.
+     */
+    private fun placeWidget(layout: HomeLayout, key: WidgetKey, page: Int, anchor: Place.Cell?): HomeLayout? {
+        val size = layout.widgets[key]?.size ?: return null
+        val others = covered(layout, page, except = key)
+        fun fits(x: Int, y: Int) = x in 0..COLUMNS - size.columns && y in 0..ROWS - size.rows &&
+            cellsOf(x, y, size).none { it in others }
+        val spot = if (anchor != null) {
+            val x = ((anchor.x.coerceIn(0, COLUMNS - size.columns) + 1) / 2 * 2).coerceAtMost(COLUMNS - size.columns)
+            val y = anchor.y.coerceIn(0, ROWS - size.rows)
+            (x to y).takeIf { fits(x, y) } ?: return null
+        } else {
+            (0 until CELLS_PER_PAGE).map { it % COLUMNS to it / COLUMNS }.firstOrNull { (x, y) -> fits(x, y) } ?: return null
+        }
+        val placed = layout.copy(
+            pageCount = maxOf(layout.pageCount, page + 1),
+            items = layout.items.filter { it.key != key } + HomeItem(key, Place.Cell(page, spot.first, spot.second)),
+        )
+        return reflow(placed, page)
+    }
+
+    /**
+     * Moves the icons a widget now covers on [page] to the next free cells, keeping their order and every
+     * one before them where it is; those that no longer fit start the next page.
+     */
+    private fun reflow(layout: HomeLayout, page: Int): HomeLayout {
+        val blocked = covered(layout, page)
+        val moved = HashMap<ItemKey, Place>()
+        val overflow = mutableListOf<HomeItem>()
+        var cursor = 0
+        for (item in singles(layout.items, page).sortedBy { index(it.place as Place.Cell) }) {
+            var at = maxOf(index(item.place as Place.Cell), cursor)
+            while (at < CELLS_PER_PAGE && at in blocked) at++
+            if (at >= CELLS_PER_PAGE) { overflow += item; continue }
+            moved[item.key] = cellAt(page, at)
+            cursor = at + 1
+        }
+        var out = layout.copy(items = (layout.items - overflow.toSet()).map { moved[it.key]?.let { p -> it.copy(place = p) } ?: it })
+        for (item in overflow.asReversed()) out = insert(out, item.key, Place.Cell(page + 1, 0, 0))
+        return out
+    }
+
+    /** The cells, as indexes, that [layout]'s widgets cover on [page], leaving out [except]. */
+    fun covered(layout: HomeLayout, page: Int, except: WidgetKey? = null): Set<Int> = buildSet {
+        for (item in layout.items) {
+            val key = item.key as? WidgetKey ?: continue
+            val cell = item.place as? Place.Cell ?: continue
+            if (key == except || cell.page != page) continue
+            val size = layout.widgets[key]?.size ?: continue
+            addAll(cellsOf(cell.x, cell.y, size))
+        }
+    }
+
+    private fun cellsOf(x: Int, y: Int, size: WidgetSize): List<Int> =
+        (0 until size.rows).flatMap { dy -> (0 until size.columns).map { dx -> (y + dy) * COLUMNS + x + dx } }
+
+    /** The cells of [page] an icon can take, in order. */
+    private fun freeCells(layout: HomeLayout, page: Int): List<Int> {
+        val blocked = covered(layout, page)
+        return (0 until CELLS_PER_PAGE).filter { it !in blocked }
+    }
+
+    /** The one-cell items on [page]: everything but widgets. */
+    private fun singles(items: List<HomeItem>, page: Int) = items.filter { it.key !is WidgetKey && (it.place as? Place.Cell)?.page == page }
+
+    /** Every cell taken on every page: by an icon, or under a widget. */
+    private fun occupiedCells(layout: HomeLayout): HashSet<Place.Cell> {
+        val out = layout.items.filter { it.key !is WidgetKey }.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
+        val pages = layout.items.filter { it.key is WidgetKey }.mapNotNullTo(HashSet()) { (it.place as? Place.Cell)?.page }
+        for (page in pages) covered(layout, page).mapTo(out) { cellAt(page, it) }
+        return out
     }
 
     private fun index(cell: Place.Cell) = cell.y * COLUMNS + cell.x

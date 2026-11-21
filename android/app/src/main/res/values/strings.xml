@@ -98,4 +98,13 @@
     <!-- TalkBack actions on a page in Edit Pages. -->
     <string name="move_earlier">Move Earlier</string>
     <string name="move_later">Move Later</string>
+    <!-- The widget gallery (S-021). -->
+    <string name="widget_search">Search Widgets</string>
+    <!-- TalkBack, for the chevron that goes back to the gallery's list of apps. -->
+    <string name="widget_back">Back</string>
+    <!-- Widget sizes, as iOS names them. -->
+    <string name="widget_size_small">Small</string>
+    <string name="widget_size_medium">Medium</string>
+    <string name="widget_size_large">Large</string>
+    <string name="widget_size_xl">Extra Large</string>
 </resources>

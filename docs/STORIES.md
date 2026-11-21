@@ -241,7 +241,7 @@ Depends: S-011
 Acceptance:
 - [live] The gallery lists the widget providers with previews. Adding binds the widget, opens its configure screen when it has one, then places it.
 - [unit] Spans snap to S 2×2, M 4×2, L 4×4 and XL 4×6.
-Status: todo
+Status: done
 
 ### S-022 Resize a widget
 As the user, in edit mode I drag a widget's corner and it snaps to the next iOS size.
