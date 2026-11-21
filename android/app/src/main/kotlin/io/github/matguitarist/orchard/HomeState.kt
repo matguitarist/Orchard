@@ -59,6 +59,8 @@ data class HomeState(
     val newApps: NewApps = NewApps.HomeScreen,
     /** The wallpaper slides with the pages (S-046). */
     val panWallpaper: Boolean = false,
+    /** Settings › Show App Names. */
+    val showLabels: Boolean = true,
     /** The glass strength, 0 Clear to 1 Tinted (S-037). */
     val glassStrength: Float = GlassStrength.DEFAULT,
     /** Which apps the owner opens, and when: the App Library's Suggestions (S-015). */

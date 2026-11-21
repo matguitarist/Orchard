@@ -49,6 +49,11 @@
     <string name="settings_wallpaper_footer">Orchard reads your wallpaper only to draw the glass.</string>
     <string name="settings_pan_wallpaper">Move Wallpaper with Pages</string>
     <string name="settings_pan_wallpaper_footer">The wallpaper slides a little as you change pages. Off, it stays still, as on iPhone.</string>
+    <string name="settings_grid">Home Screen Grid</string>
+    <string name="settings_grid_size">%1$d × %2$d</string>
+    <string name="settings_grid_footer">Columns by rows. 4 × 6 is the default. Apps stay where they are when their spot still exists; the others take the next free one, or the next page.</string>
+    <string name="settings_app_names">Show App Names</string>
+    <string name="settings_app_names_footer">The names under the icons on your pages. The dock never shows them.</string>
     <string name="settings_layout">Layout</string>
     <string name="settings_export_layout">Export Layout…</string>
     <string name="settings_import_layout">Import Layout…</string>

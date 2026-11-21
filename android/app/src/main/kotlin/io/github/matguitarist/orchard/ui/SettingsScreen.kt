@@ -55,6 +55,7 @@ import io.github.matguitarist.orchard.BuildConfig
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppLanguage
 import io.github.matguitarist.orchard.data.AutoBackup
+import io.github.matguitarist.orchard.data.Grid
 import io.github.matguitarist.orchard.data.NewApps
 
 /** What the Settings page shows and can do (S-011). */
@@ -77,6 +78,11 @@ class SettingsModel(
     val onGlassStrength: (Float) -> Unit = {},
     val panWallpaper: Boolean = false,
     val onPanWallpaper: (Boolean) -> Unit = {},
+    /** Settings › Home Screen Grid and Show App Names. */
+    val grid: Grid = Grid.Default,
+    val onGrid: (Grid) -> Unit = {},
+    val showLabels: Boolean = true,
+    val onShowLabels: (Boolean) -> Unit = {},
     /** Weekly Back Up (S-051): the folder's name when on. */
     val backupFolder: String? = null,
     val lastBackup: java.time.LocalDate? = null,
@@ -158,6 +164,15 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
         }
         Group(colors, footer = stringResource(R.string.settings_pan_wallpaper_footer)) {
             ToggleRow(colors, stringResource(R.string.settings_pan_wallpaper), model.panWallpaper, model.onPanWallpaper)
+        }
+        Group(colors, header = stringResource(R.string.settings_grid), footer = stringResource(R.string.settings_grid_footer)) {
+            Grid.entries.forEachIndexed { i, grid ->
+                if (i > 0) Divider(colors)
+                CheckRow(colors, stringResource(R.string.settings_grid_size, grid.columns, grid.rows), selected = grid == model.grid) { model.onGrid(grid) }
+            }
+        }
+        Group(colors, footer = stringResource(R.string.settings_app_names_footer)) {
+            ToggleRow(colors, stringResource(R.string.settings_app_names), model.showLabels, model.onShowLabels)
         }
         Group(colors, header = stringResource(R.string.settings_layout), footer = backupFooter(model.backup)) {
             Row(colors, stringResource(R.string.settings_export_layout), labelColor = colors.accent, onClick = model.onExportLayout)

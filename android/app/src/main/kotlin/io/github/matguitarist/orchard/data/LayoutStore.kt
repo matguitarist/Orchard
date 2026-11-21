@@ -6,9 +6,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 11) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 12) {
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0, today_set INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0, today_set INTEGER NOT NULL DEFAULT 0, grid TEXT)")
         createToday(db)
         // page is -1 for the dock; x is then the dock slot.
         db.execSQL(
@@ -49,6 +49,8 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             db.execSQL("ALTER TABLE meta ADD COLUMN today_set INTEGER NOT NULL DEFAULT 0")
             createToday(db)
         }
+        // Settings › Home Screen Grid, version 12; null is the default grid.
+        if (oldVersion < 12) db.execSQL("ALTER TABLE meta ADD COLUMN grid TEXT")
     }
 
     /** The Today View's widgets (S-050), top to bottom; meta.today_set says whether it was ever changed. */
@@ -107,8 +109,11 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
     }
 
     fun load(): HomeLayout? = readableDatabase.run {
-        val (pageCount, hiddenPages, todaySet) = rawQuery("SELECT page_count, hidden_pages, today_set FROM meta", null).use { c ->
-            if (c.moveToFirst()) Triple(c.getInt(0), c.getInt(1), c.getInt(2) != 0) else return null
+        var grid = Grid.Default
+        val (pageCount, hiddenPages, todaySet) = rawQuery("SELECT page_count, hidden_pages, today_set, grid FROM meta", null).use { c ->
+            if (!c.moveToFirst()) return null
+            grid = Grid.fromId(c.getString(3))
+            Triple(c.getInt(0), c.getInt(1), c.getInt(2) != 0)
         }
         val today = if (!todaySet) null else rawQuery("SELECT app_widget_id, provider, user_serial, size, built_in FROM today ORDER BY ord", null).use { c ->
             buildList<Widget> {
@@ -176,7 +181,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 widgets[key] = host.copy(stack = host.stack + member)
             }
         }
-        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden, today)
+        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden, today, grid)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -194,6 +199,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             insertOrThrow("meta", null, ContentValues().apply {
                 put("id", 0); put("page_count", layout.pageCount); put("hidden_pages", layout.hiddenPages)
                 put("today_set", if (layout.today != null) 1 else 0)
+                put("grid", layout.grid.id)
             })
             layout.today?.forEachIndexed { i, w ->
                 insertOrThrow("today", null, ContentValues().apply {

@@ -65,6 +65,7 @@ object LayoutBackup {
             put("orchard", FORMAT)
             put("pageCount", layout.pageCount)
             put("hiddenPages", layout.hiddenPages)
+            put("grid", layout.grid.id)
             put("items", items)
             put("offHome", JSONArray((layout.offHome - layout.hidden).map(::app)))
             put("hidden", JSONArray(layout.hidden.map(::app)))
@@ -140,6 +141,8 @@ object LayoutBackup {
             widgets = widgets,
             hidden = hidden,
             today = root.optJSONArray("today")?.let { a -> (0 until a.length()).mapNotNull { widget(a.getJSONObject(it)) } },
+            // Backups from before the grid setting were 4 by 6.
+            grid = Grid.fromId(root.optString("grid", Grid.Default.id)),
         )
         val a = root.optJSONObject("appearance") ?: JSONObject()
         val appearance = Appearance(
@@ -195,7 +198,7 @@ object LayoutBackup {
         val kept = items.filter { it.key !is WidgetKey || it.key in widgets }
         val offHome = l.offHome.mapNotNullTo(HashSet()) { mapped[it] }
         val hidden = l.hidden.mapNotNullTo(HashSet()) { mapped[it] }
-        val restored = HomeLayout(l.pageCount, kept, offHome, folders, l.hiddenPages, widgets, hidden, l.today?.mapNotNull(::widgetSerial))
+        val restored = HomeLayout(l.pageCount, kept, offHome, folders, l.hiddenPages, widgets, hidden, l.today?.mapNotNull(::widgetSerial), l.grid)
         val readSerials = listOfNotNull(serialOf(Profile.Personal), serialOf(Profile.Work)).toSet()
         val layout = LayoutPlanner.reconcile(restored, installed, readSerials, newApps)
         val toBind = layout.widgets.filterValues { w -> w.members.any { it.builtIn == null } }.keys.toList()

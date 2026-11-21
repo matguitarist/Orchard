@@ -38,6 +38,11 @@
     <string name="settings_wallpaper_footer">Orchard lit votre fond d’écran seulement pour dessiner le verre.</string>
     <string name="settings_pan_wallpaper">Déplacer le fond avec les pages</string>
     <string name="settings_pan_wallpaper_footer">Le fond d’écran glisse un peu quand vous changez de page. Désactivé, il reste immobile.</string>
+    <string name="settings_grid">Grille de l’écran d’accueil</string>
+    <string name="settings_grid_size">%1$d × %2$d</string>
+    <string name="settings_grid_footer">Colonnes par rangées. 4 × 6 est la grille par défaut. Les apps restent à leur place si elle existe encore ; les autres prennent la suivante qui est libre, ou la page suivante.</string>
+    <string name="settings_app_names">Afficher le nom des apps</string>
+    <string name="settings_app_names_footer">Les noms sous les icônes de vos pages. Le Dock ne les affiche jamais.</string>
     <string name="settings_layout">Disposition</string>
     <string name="settings_export_layout">Exporter la disposition…</string>
     <string name="settings_import_layout">Importer une disposition…</string>

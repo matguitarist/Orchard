@@ -50,6 +50,11 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("panWallpaper", false)
         set(value) = prefs.edit().putBoolean("panWallpaper", value).apply()
 
+    /** Settings › Show App Names: the names under the pages' icons; on by default, as on iOS. */
+    var showLabels: Boolean
+        get() = prefs.getBoolean("showLabels", true)
+        set(value) = prefs.edit().putBoolean("showLabels", value).apply()
+
     /** Weekly Back Up's folder, a document tree URI, or null when it's off (S-051). */
     var backupFolder: String?
         get() = prefs.getString("backupFolder", null)

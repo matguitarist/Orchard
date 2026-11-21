@@ -537,6 +537,17 @@ Acceptance:
 Checked 2026-11-21 on the Pixel 7: 6,582 rules, 597 of them in 112 Orchard classes; the daily APK carries baseline.prof. Cold start was the same within noise (about 190 to 240 ms either way), because a used phone already compiles from what it learned; the profile counts after an update, before that.
 Status: done
 
+### S-053 Choose the grid and hide app names
+As the user, I pick how many apps fit on a page, and whether their names show, in Settings.
+Screens: home, settings
+Depends: S-011, S-021
+Acceptance:
+- [live] Settings › Home Screen Grid offers 4 × 6 (the default, iOS's measurements unchanged), 4 × 7, 5 × 6 and 5 × 7. Five columns shrink the icons to 86 % with 26 pt sides; seven rows share the height between the grid's top and the page dots.
+- [unit] Changing the grid keeps every icon in its cell when that cell still exists, gaps included; the others take the next free cell after the icon before them, or a page of their own right after. Widgets keep their top-left when they fit. Hidden pages stay hidden. The grid is saved in layout.db (version 12) and in exported layouts.
+- [live] Settings › Show App Names, on by default, takes the names off the pages' icons.
+Checked 2026-11-21 on the Pixel 7: 5 × 7, 4 × 7 and 5 × 6 laid out the page with the Clock widget in place; 4 × 6 → 5 × 7 → 4 × 6 left every icon where it was; names off and on; Settings in dark English and light French. GridTest covers the moves.
+Status: done
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.

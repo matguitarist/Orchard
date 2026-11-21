@@ -127,7 +127,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     init {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
-        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength, panWallpaper = prefs.panWallpaper) }
+        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength, panWallpaper = prefs.panWallpaper, showLabels = prefs.showLabels) }
         loadBackupFolder()
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
@@ -237,6 +237,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun setPanWallpaper(pan: Boolean) {
         prefs.panWallpaper = pan
         _state.update { it.copy(panWallpaper = pan) }
+    }
+
+    fun setShowLabels(show: Boolean) {
+        prefs.showLabels = show
+        _state.update { it.copy(showLabels = show) }
+    }
+
+    /** Settings › Home Screen Grid: every page is laid out again on [grid], in the same order. */
+    fun setGrid(grid: io.github.matguitarist.orchard.data.Grid) {
+        change { LayoutPlanner.regrid(it, grid) }
     }
 
     /** Android recreates the activity with the new language; the open Settings page stays open. */

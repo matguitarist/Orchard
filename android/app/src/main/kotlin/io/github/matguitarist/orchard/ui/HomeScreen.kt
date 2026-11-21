@@ -106,6 +106,8 @@ fun HomeScreen(
     profiles: List<ProfileState> = emptyList(),
     /** The wallpaper slides with the pages (S-046). */
     panWallpaper: Boolean = false,
+    /** Settings › Show App Names: off, the pages' icons go without their names. */
+    showLabels: Boolean = true,
 ) {
     val dark = isSystemInDarkTheme()
     val density = LocalDensity.current
@@ -202,8 +204,11 @@ fun HomeScreen(
     CompositionLocalProvider(LocalIconGlass provides iconGlass) {
         BoxWithConstraints(modifier) {
             val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val metrics = remember(maxWidth, navBar) { HomeMetrics(maxWidth.value, HomeMetrics.liftFor(maxWidth.value, navBar.value)) }
             val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val grid = layout.grid
+            val metrics = remember(maxWidth, maxHeight, navBar, safeTop, grid) {
+                HomeMetrics(maxWidth.value, HomeMetrics.liftFor(maxWidth.value, navBar.value), grid, maxHeight.value, safeTop.value)
+            }
             val geometry = remember(metrics, safeTop, constraints) {
                 HomeGeometry(metrics, density, safeTop, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             }
@@ -315,7 +320,7 @@ fun HomeScreen(
                                 }
                                 // Other items slide aside with a spring as the dragged one moves.
                                 val position by animateIntOffsetAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "cell")
-                                Item(item.key, showLabel = true, Modifier.offset { position })
+                                Item(item.key, showLabel = showLabels, Modifier.offset { position })
                             }
                         }
                     }

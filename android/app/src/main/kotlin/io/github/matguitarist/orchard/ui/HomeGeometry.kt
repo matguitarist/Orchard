@@ -6,9 +6,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.matguitarist.orchard.data.COLUMNS
 import io.github.matguitarist.orchard.data.DOCK_SLOTS
-import io.github.matguitarist.orchard.data.ROWS
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -77,7 +75,7 @@ class HomeGeometry(
     fun cellNear(center: Offset): Pair<Int, Int> {
         val x = ((center.x - metrics.iconLeft(0).px() - icon / 2) / metrics.columnPitch.px()).roundToInt()
         val y = ((center.y - gridTop - icon / 2) / metrics.rowPitch.px()).roundToInt()
-        return x.coerceIn(0, COLUMNS - 1) to y.coerceIn(0, ROWS - 1)
+        return x.coerceIn(0, metrics.grid.columns - 1) to y.coerceIn(0, metrics.grid.rows - 1)
     }
 
     fun overDock(center: Offset) = center.y > dockTop
