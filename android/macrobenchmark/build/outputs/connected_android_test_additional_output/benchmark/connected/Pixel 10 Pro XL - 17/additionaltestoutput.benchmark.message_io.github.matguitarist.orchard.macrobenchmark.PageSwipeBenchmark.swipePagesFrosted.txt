@@ -1,5 +1,0 @@
-PageSwipeBenchmark_swipePagesFrosted
-  frameCount           [min 412.0](file://PageSwipeBenchmark_swipePagesFrosted_iter001_2026-11-21-02-08-33.perfetto-trace),   [median 416.0](file://PageSwipeBenchmark_swipePagesFrosted_iter002_2026-11-21-02-09-24.perfetto-trace),   [max 592.0](file://PageSwipeBenchmark_swipePagesFrosted_iter000_2026-11-21-02-07-42.perfetto-trace)
-  frameDurationCpuMs   P50    5.6,   P90    7.0,   P95    7.8,   P99   15.8
-  frameOverrunMs       P50   -8.3,   P90   -6.9,   P95   -5.8,   P99    2.6
-    Traces: Iteration [0](file://PageSwipeBenchmark_swipePagesFrosted_iter000_2026-11-21-02-07-42.perfetto-trace) [1](file://PageSwipeBenchmark_swipePagesFrosted_iter001_2026-11-21-02-08-33.perfetto-trace) [2](file://PageSwipeBenchmark_swipePagesFrosted_iter002_2026-11-21-02-09-24.perfetto-trace) [3](file://PageSwipeBenchmark_swipePagesFrosted_iter003_2026-11-21-02-10-14.perfetto-trace) [4](file://PageSwipeBenchmark_swipePagesFrosted_iter004_2026-11-21-02-11-04.perfetto-trace)

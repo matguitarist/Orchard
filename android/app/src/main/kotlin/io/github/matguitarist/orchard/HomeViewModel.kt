@@ -30,6 +30,7 @@ import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.AppLanguage
 import io.github.matguitarist.orchard.data.AppsRepository
+import io.github.matguitarist.orchard.data.AutoBackup
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.CategoryChoices
@@ -96,6 +97,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val categoryChoices = CategoryChoices(app)
     private val iconChoices = IconChoices(app)
     private val files = LayoutFiles(app)
+    private val backupFolder = io.github.matguitarist.orchard.system.BackupFolder(app)
     /** The Android widgets on the pages (S-021). */
     val widgets = WidgetHost(app)
     /** Today's events for the Calendar widget (S-026); reads nothing until the person allows it. */
@@ -126,6 +128,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
         _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength, panWallpaper = prefs.panWallpaper) }
+        loadBackupFolder()
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
         PinInbox.listener = { Handler(Looper.getMainLooper()).post { takePins() } }
@@ -598,15 +601,67 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Export Layout: the pages, dock, folders, widgets and look, as JSON, to the file the owner picked. */
     fun exportLayout(uri: Uri) {
         viewModelScope.launch {
-            val s = _state.value
-            val json = LayoutBackup.encode(
-                s.layout,
-                LayoutBackup.Appearance(s.iconStyle, s.glassStrength, prefs.newApps),
-                refOf = { key -> LayoutBackup.AppRef(key.component, s.profiles.kindOf(key.userSerial), s.apps[key]?.label ?: key.packageName) },
-                profileOf = s.profiles::kindOf,
-            )
-            val ok = files.write(uri, json)
+            val ok = files.write(uri, encodedLayout())
             _state.update { it.copy(backup = if (ok) BackupResult.Exported else BackupResult.Failed) }
+        }
+    }
+
+    private fun encodedLayout(): String {
+        val s = _state.value
+        return LayoutBackup.encode(
+            s.layout,
+            LayoutBackup.Appearance(s.iconStyle, s.glassStrength, prefs.newApps),
+            refOf = { key -> LayoutBackup.AppRef(key.component, s.profiles.kindOf(key.userSerial), s.apps[key]?.label ?: key.packageName) },
+            profileOf = s.profiles::kindOf,
+        )
+    }
+
+    // endregion
+    // region Weekly Back Up (S-051)
+
+    /** The owner picked a folder: keep access to it and make the first copy now. */
+    fun chooseBackupFolder(tree: Uri) {
+        prefs.backupFolder?.let { old -> if (old != tree.toString()) backupFolder.release(Uri.parse(old)) }
+        runCatching { backupFolder.keep(tree) }.onFailure {
+            _state.update { it.copy(backupFailed = true) }
+            return
+        }
+        prefs.backupFolder = tree.toString()
+        prefs.lastBackup = null
+        viewModelScope.launch {
+            _state.update { it.copy(backupFolder = backupFolder.name(tree) ?: "", lastBackup = null, backupFailed = false) }
+            backUp(force = true)
+        }
+    }
+
+    fun stopWeeklyBackup() {
+        prefs.backupFolder?.let { backupFolder.release(Uri.parse(it)) }
+        prefs.backupFolder = null
+        prefs.lastBackup = null
+        _state.update { it.copy(backupFolder = null, lastBackup = null, backupFailed = false) }
+    }
+
+    /** Orchard went to the background: a copy, if one is due. */
+    fun backUpIfDue() {
+        viewModelScope.launch { backUp(force = false) }
+    }
+
+    private suspend fun backUp(force: Boolean) {
+        val tree = prefs.backupFolder?.let(Uri::parse) ?: return
+        val today = java.time.LocalDate.now()
+        if (!force && !AutoBackup.due(prefs.lastBackup, today)) return
+        // Never a copy of a layout that hasn't loaded yet: it would push a good copy out.
+        val s = _state.value
+        if (s.apps.isEmpty() || s.layout.items.isEmpty()) return
+        val ok = backupFolder.save(tree, context.getString(R.string.backup_file_name, today.toString()), encodedLayout())
+        if (ok) prefs.lastBackup = today
+        _state.update { it.copy(lastBackup = prefs.lastBackup, backupFailed = !ok) }
+    }
+
+    private fun loadBackupFolder() {
+        val tree = prefs.backupFolder?.let(Uri::parse) ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(backupFolder = backupFolder.name(tree) ?: "", lastBackup = prefs.lastBackup) }
         }
     }
 

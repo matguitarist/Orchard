@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="${0:A:h:h}"
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH
-export ANDROID_SERIAL=$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')
+export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')}
 [[ -n "$ANDROID_SERIAL" ]] || { echo "Connect the Pixel and unlock it."; exit 1; }
 HOME_APP=$(adb shell cmd role get-role-holders --user 0 android.app.role.HOME | tr -d '\r')
 # The benchmark copy has a HOME filter too: while it's installed, Android forgets the preferred Home

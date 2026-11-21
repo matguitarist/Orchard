@@ -54,6 +54,7 @@ import androidx.core.view.WindowCompat
 import io.github.matguitarist.orchard.BuildConfig
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppLanguage
+import io.github.matguitarist.orchard.data.AutoBackup
 import io.github.matguitarist.orchard.data.NewApps
 
 /** What the Settings page shows and can do (S-011). */
@@ -76,6 +77,11 @@ class SettingsModel(
     val onGlassStrength: (Float) -> Unit = {},
     val panWallpaper: Boolean = false,
     val onPanWallpaper: (Boolean) -> Unit = {},
+    /** Weekly Back Up (S-051): the folder's name when on. */
+    val backupFolder: String? = null,
+    val lastBackup: java.time.LocalDate? = null,
+    val backupFailed: Boolean = false,
+    val onWeeklyBackup: (Boolean) -> Unit = {},
     val onClose: () -> Unit,
 )
 
@@ -158,6 +164,9 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
             Divider(colors)
             Row(colors, stringResource(R.string.settings_import_layout), labelColor = colors.accent, onClick = model.onImportLayout)
         }
+        Group(colors, footer = weeklyBackupFooter(model)) {
+            ToggleRow(colors, stringResource(R.string.settings_weekly_backup), model.backupFolder != null, model.onWeeklyBackup)
+        }
         Group(colors, header = stringResource(R.string.settings_new_apps), footer = stringResource(R.string.settings_new_apps_footer)) {
             NewApps.entries.forEachIndexed { i, choice ->
                 if (i > 0) Divider(colors)
@@ -176,6 +185,17 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/** Under Weekly Back Up (S-051): where the copies go and the last one's day, or what it would do. */
+@Composable
+private fun weeklyBackupFooter(model: SettingsModel): String {
+    val folder = model.backupFolder ?: return stringResource(R.string.settings_weekly_backup_off)
+    if (model.backupFailed) return stringResource(R.string.settings_weekly_backup_failed, folder)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val last = model.lastBackup?.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))
+        ?: stringResource(R.string.settings_weekly_backup_none)
+    return stringResource(R.string.settings_weekly_backup_on, folder, AutoBackup.KEEP, last)
 }
 
 /** Under Export and Import (S-044): what they do, or what the last one did. */

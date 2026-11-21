@@ -42,6 +42,11 @@
     <string name="settings_export_layout">Exporter la disposition…</string>
     <string name="settings_import_layout">Importer une disposition…</string>
     <string name="settings_layout_footer">Enregistre vos pages, le Dock, les dossiers, les widgets et l’apparence dans un fichier que vous pourrez importer sur un autre téléphone. L’importation remplace cet écran d’accueil.</string>
+    <string name="settings_weekly_backup">Sauvegarder chaque semaine</string>
+    <string name="settings_weekly_backup_off">Enregistre une copie de la disposition chaque semaine dans un dossier de votre choix, par exemple un dossier synchronisé avec Drive.</string>
+    <string name="settings_weekly_backup_on">Enregistre une copie chaque semaine dans « %1$s » et garde les %2$d dernières. Dernière copie : %3$s.</string>
+    <string name="settings_weekly_backup_none">pas encore</string>
+    <string name="settings_weekly_backup_failed">Orchard n’a pas pu enregistrer de copie dans « %1$s ». Désactivez cette option et choisissez de nouveau le dossier.</string>
     <string name="backup_file_name">Disposition Orchard %1$s.json</string>
     <string name="backup_exported">Disposition exportée.</string>
     <string name="backup_failed">Orchard n’a pas pu utiliser ce fichier.</string>

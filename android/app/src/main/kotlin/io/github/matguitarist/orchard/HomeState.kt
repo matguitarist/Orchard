@@ -33,6 +33,10 @@ data class HomeState(
     val profiles: Profiles = Profiles(),
     /** What the last export or import did, for Settings to say (S-044). */
     val backup: BackupResult? = null,
+    /** Weekly Back Up (S-051): the folder's name when it's on, the last copy's day, and whether the last try failed. */
+    val backupFolder: String? = null,
+    val lastBackup: java.time.LocalDate? = null,
+    val backupFailed: Boolean = false,
     /** Notification access for the badges (S-041). */
     val badgeAccess: Boolean = false,
     /** Orchard's own copy of the wallpaper, or null when access is off: the glass is tinted then. */

@@ -1,5 +1,0 @@
-PageSwipeBenchmark_swipePagesTinted
-  frameCount           [min   391.0](file://PageSwipeBenchmark_swipePagesTinted_iter003_2026-11-21-02-05-51.perfetto-trace),   [median   406.0](file://PageSwipeBenchmark_swipePagesTinted_iter002_2026-11-21-02-05-02.perfetto-trace),   [max 1,417.0](file://PageSwipeBenchmark_swipePagesTinted_iter001_2026-11-21-02-04-07.perfetto-trace)
-  frameDurationCpuMs   P50      5.5,   P90      7.1,   P95      7.9,   P99     16.6
-  frameOverrunMs       P50     -8.9,   P90     -7.1,   P95     -5.9,   P99      7.4
-    Traces: Iteration [0](file://PageSwipeBenchmark_swipePagesTinted_iter000_2026-11-21-02-03-17.perfetto-trace) [1](file://PageSwipeBenchmark_swipePagesTinted_iter001_2026-11-21-02-04-07.perfetto-trace) [2](file://PageSwipeBenchmark_swipePagesTinted_iter002_2026-11-21-02-05-02.perfetto-trace) [3](file://PageSwipeBenchmark_swipePagesTinted_iter003_2026-11-21-02-05-51.perfetto-trace) [4](file://PageSwipeBenchmark_swipePagesTinted_iter004_2026-11-21-02-06-40.perfetto-trace)

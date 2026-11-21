@@ -1,0 +1,2 @@
+
+34011FDH3004QT37À‹ßß+*	arm64-v8a2Google:34011FDH3004QTRPixel 7 Pro

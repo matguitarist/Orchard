@@ -26,6 +26,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             applicationIdSuffix = ".benchmark"
+            proguardFiles("benchmark-rules.pro")
             buildConfigField("boolean", "SKIP_WELCOME", "true")
         }
         // The copy the owner uses as Home app (.test), built like a release for speed: R8, not debuggable, and

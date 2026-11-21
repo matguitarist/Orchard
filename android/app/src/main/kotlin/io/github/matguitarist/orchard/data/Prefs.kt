@@ -50,6 +50,16 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("panWallpaper", false)
         set(value) = prefs.edit().putBoolean("panWallpaper", value).apply()
 
+    /** Weekly Back Up's folder, a document tree URI, or null when it's off (S-051). */
+    var backupFolder: String?
+        get() = prefs.getString("backupFolder", null)
+        set(value) = prefs.edit().putString("backupFolder", value).apply()
+
+    /** The day of Weekly Back Up's last copy, ISO (S-051). */
+    var lastBackup: java.time.LocalDate?
+        get() = prefs.getString("lastBackup", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        set(value) = prefs.edit().putString("lastBackup", value?.toString()).apply()
+
     /** Where a newly installed app goes (S-019). */
     var newApps: NewApps
         get() = NewApps.entries.firstOrNull { it.id == prefs.getString("newApps", null) } ?: NewApps.HomeScreen

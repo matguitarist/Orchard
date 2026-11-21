@@ -470,7 +470,7 @@ Depends: S-011
 Acceptance:
 - [unit] Off keeps the wallpaper still (iOS); on moves it by WallpaperScroll's offset per page, App Library included.
 - [live] The glass moves with the wallpaper, so it never shows a seam. Light, dark and French.
-Status: todo. Built and unit-tested 2026-11-21, not yet seen panning: the Pixel 7's wallpaper is cropped to the screen's width (crop hint 1080 × 2340), so there's nothing to slide across, and the Pixel 10 (crop 5984 × 2992) was locked. Check there with the switch on, then off again.
+Status: done. Checked 2026-11-21 on the Pixel 10 Pro XL (crop 5984 × 2992): switched on, the wallpaper moves between page 1, page 2 and the App Library, and the dock glass moves with it, with no seam; switched off, pages 1 and 2 show the same wallpaper. Left off.
 
 ### S-047 Use Large Clock and Calendar widgets
 As the user, I add Orchard's Clock and Calendar at the Large size.
@@ -511,6 +511,28 @@ Acceptance:
 - [unit] The Today View's widgets are saved apart from the pages, in order; the first time it holds Clock (Medium) and Calendar (Medium).
 - [live] Swiping right on page 1 slides the Today View in over the blurred wallpaper; Edit there adds a widget from the gallery, removes one with its "–", and moves them by dragging. Light, dark and French.
 Checked 2026-11-21 on the Pixel 7: pulling right on page 1 slides the Today View in over the blurred pages, first with Clock (Medium) and Calendar (Medium). Edit shows "+", Done and each widget's "–": "–" took the Calendar out, "+" opened the gallery and added a Small Clock at the top, a long press dragged it below the Medium one, Done ended editing. A swipe left and Home both close it. After a force-stop the column came back as left (layout.db v11). Light, dark and French ("Modifier", "OK", "Samedi 21 novembre"). Default, add, remove, move, cleanup of host ids and the backup are unit-tested. Small widgets sit one per row, centered, rather than in pairs as on iOS.
+Status: done
+
+## M8 Upkeep (1.1)
+
+### S-051 Back up the layout every week
+As the user, I turn on Back Up Every Week, choose a folder once, and Orchard keeps the last few copies of my layout there.
+Screens: settings
+Depends: S-044
+Acceptance:
+- [unit] A copy is due on the first day and then 7 days after the last; only the newest 4 copies stay, in English or French names, and other files in the folder are left alone.
+- [live] Turning it on opens Android's folder picker and saves a first copy at once; the footer names the folder and the last copy's day. Orchard going to the background saves a copy when one is due. Never a copy before the layout has loaded. Light, dark and French.
+Checked 2026-11-21 on the Pixel 7: on, it opened the picker, saved "Orchard layout 2026-11-21.json" in Documents, and said "Saves a copy every week in “Documents” and keeps the last 4. Last copy: Nov 21, 2026." With five older copies and notes.txt in the folder, the next copy left the newest four and notes.txt. Dark and French ("Sauvegarder chaque semaine", « Documents », "21 nov. 2026"). Due days and pruning are unit-tested.
+Status: done
+
+### S-052 Ship a baseline profile
+As the user, Orchard is quick from the first launch after an update, before Android learns which code to compile.
+Screens: home
+Depends: S-005
+Acceptance:
+- [build] tools/baseline-profile.sh records startup, page swipes, the Today View, the App Library and Search on a Pixel, and writes android/app/src/main/baseline-prof.txt with Orchard's real class names (the benchmark copy isn't obfuscated).
+- [live] The release and daily APKs carry assets/dexopt/baseline.prof.
+Checked 2026-11-21 on the Pixel 7: 6,582 rules, 597 of them in 112 Orchard classes; the daily APK carries baseline.prof. Cold start was the same within noise (about 190 to 240 ms either way), because a used phone already compiles from what it learned; the profile counts after an update, before that.
 Status: done
 
 ## Later

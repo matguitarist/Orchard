@@ -1,0 +1,52 @@
+package io.github.matguitarist.orchard.system
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import io.github.matguitarist.orchard.data.AutoBackup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** The folder the owner chose for Weekly Back Up (S-051), through Android's folder picker. */
+class BackupFolder(private val context: Context) {
+    private val resolver get() = context.contentResolver
+
+    /** Keeps access to [tree] across restarts and updates. */
+    fun keep(tree: Uri) = resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+
+    fun release(tree: Uri) {
+        runCatching { resolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+    }
+
+    /** The folder's name, for Settings; null when it's gone or access was lost. */
+    suspend fun name(tree: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            resolver.query(folder(tree), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
+    /** Writes [text] as [name] in [tree] (over a copy made the same day), then deletes the oldest copies. */
+    suspend fun save(tree: Uri, name: String, text: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val target = children(tree)[name] ?: DocumentsContract.createDocument(resolver, folder(tree), "application/json", name)!!
+            resolver.openOutputStream(target, "wt")!!.use { it.write(text.toByteArray()) }
+            val now = children(tree)
+            for (old in AutoBackup.toDelete(now.keys)) now[old]?.let { DocumentsContract.deleteDocument(resolver, it) }
+        }.isSuccess
+    }
+
+    private fun folder(tree: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+
+    private fun children(tree: Uri): Map<String, Uri> {
+        val list = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val cols = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        val out = HashMap<String, Uri>()
+        resolver.query(list, cols, null, null, null)?.use { c ->
+            while (c.moveToNext()) out[c.getString(1)] = DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0))
+        }
+        return out
+    }
+}

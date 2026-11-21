@@ -53,6 +53,11 @@
     <string name="settings_export_layout">Export Layout…</string>
     <string name="settings_import_layout">Import Layout…</string>
     <string name="settings_layout_footer">Saves your pages, dock, folders, widgets and look to a file you can import on another phone. Importing replaces this Home Screen.</string>
+    <string name="settings_weekly_backup">Back Up Every Week</string>
+    <string name="settings_weekly_backup_off">Saves a copy of the layout every week in a folder you choose, such as one Drive keeps in sync.</string>
+    <string name="settings_weekly_backup_on">Saves a copy every week in “%1$s” and keeps the last %2$d. Last copy: %3$s.</string>
+    <string name="settings_weekly_backup_none">not yet</string>
+    <string name="settings_weekly_backup_failed">Orchard couldn’t save a copy in “%1$s”. Turn this off and choose the folder again.</string>
     <string name="backup_file_name">Orchard layout %1$s.json</string>
     <string name="backup_exported">Layout exported.</string>
     <string name="backup_failed">Orchard couldn’t use that file.</string>
