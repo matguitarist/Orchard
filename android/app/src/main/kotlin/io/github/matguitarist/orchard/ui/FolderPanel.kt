@@ -191,8 +191,12 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    // Zooms out of the folder's icon, and back into it.
+                    // Zooms out of the folder's icon, and back into it; with Remove animations on, fades in place.
                     val p = c.folderZoom.value
+                    if (c.reduceMotion) {
+                        alpha = p
+                        return@graphicsLayer
+                    }
                     val from = g.iconRect(open.iconTopLeft)
                     val start = from.width / panel.width
                     val k = start + (1f - start) * p

@@ -6,7 +6,6 @@ import io.github.matguitarist.orchard.ui.theme.LocalLargeIcons
 import androidx.compose.runtime.CompositionLocalProvider
 import android.graphics.RectF
 import io.github.matguitarist.orchard.data.IconStyle
-import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -107,10 +106,11 @@ fun HomeScreen(
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // "Remove animations" in Android's accessibility settings stops the jiggle.
-    val reduceMotion = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    // "Remove animations" in Android's accessibility settings stops the jiggle, and folders fade instead of zooming (S-039).
+    val reduceMotion = rememberReduceMotion()
 
     val c = remember { HomeController(scope, haptics) }
+    c.reduceMotion = reduceMotion
     // Kept current on every composition, like rememberUpdatedState: the gesture handler reads them later.
     c.layout = layout
     c.apps = apps

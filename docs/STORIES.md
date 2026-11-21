@@ -400,7 +400,8 @@ Screens: home
 Depends: S-038
 Acceptance:
 - [live] The system setting is read, and the jiggle and springs turn off.
-Status: todo
+Checked 2026-11-21 on the Pixel 7 with the three animation scales at 0: edit mode stays still (two shots 170 ms apart are identical; with animations on they differ), and a folder fades in place over 200 ms instead of zooming. The setting is watched, so turning it on or off applies at once. Springs end at once, as Compose follows Android's animator scale; only the fades opt out of it (Motion.Unscaled).
+Status: done
 
 ### S-040 See the wallpaper zoom
 As the user, I see the wallpaper zoom slightly when an app opens and settle when I return.

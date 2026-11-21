@@ -44,6 +44,7 @@ import io.github.matguitarist.orchard.data.ShortcutEntry
 import io.github.matguitarist.orchard.data.ShortcutKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -154,6 +155,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     lateinit var actions: HomeActions
     lateinit var pager: PagerState
     lateinit var geometry: HomeGeometry
+    /** Remove animations is on (S-039): folders fade in place instead of zooming. */
+    var reduceMotion = false
     /** The jiggle's phase, 0 to 1, while edit mode is on and animations are allowed. */
     var wobble: State<Float>? = null
 
@@ -211,7 +214,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         openFolder = OpenFolder(key, iconTopLeft)
         scope.launch {
             folderZoom.snapTo(0f)
-            folderZoom.animateTo(1f, Motion.folderOpen)
+            if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(1f, Motion.fade) }
+            else folderZoom.animateTo(1f, Motion.folderOpen)
         }
     }
 
@@ -219,7 +223,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     fun closeFolder() {
         val open = openFolder ?: return
         scope.launch {
-            folderZoom.animateTo(0f, Motion.folderClose)
+            if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(0f, Motion.fade) }
+            else folderZoom.animateTo(0f, Motion.folderClose)
             if (openFolder === open) openFolder = null
         }
     }
