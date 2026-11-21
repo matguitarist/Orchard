@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -141,7 +142,7 @@ fun LibrarySearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
                                     modifier = Modifier.padding(start = (29 * s).dp, top = (12 * s).dp, bottom = (2 * s).dp).semantics { heading() },
                                     style = TextStyle(color = SearchInk.copy(alpha = 0.7f), fontSize = (13 * s / fontScale).sp, fontWeight = FontWeight.SemiBold),
                                 )
-                                is SearchRow.App -> AppRow(row.app, metrics) { bounds -> open(c, row.app, bounds) }
+                                is SearchRow.App -> AppRow(row.app, metrics, onLongPress = { r -> c.categoryMenu = CategoryMenu(row.app, r) }) { bounds -> open(c, row.app, bounds) }
                             }
                         }
                     }
@@ -202,7 +203,8 @@ private fun SearchField(
 
 /** One app: its icon 52 pt at x 29, its name at x 95, a hairline under the name. */
 @Composable
-private fun AppRow(app: AppEntry, metrics: HomeMetrics, onOpen: (Rect?) -> Unit) {
+private fun AppRow(app: AppEntry, metrics: HomeMetrics, onLongPress: (androidx.compose.ui.geometry.Rect) -> Unit, onOpen: (Rect?) -> Unit) {
+    val haptics = LocalHapticFeedback.current
     val s = metrics.scale
     val fontScale = LocalDensity.current.fontScale
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -211,7 +213,17 @@ private fun AppRow(app: AppEntry, metrics: HomeMetrics, onOpen: (Rect?) -> Unit)
         Modifier
             .fillMaxWidth()
             .height((72 * s).dp)
-            .clickable(remember { MutableInteractionSource() }, indication = null) {
+            .combinedClickable(
+                remember { MutableInteractionSource() },
+                indication = null,
+                onLongClickLabel = stringResource(R.string.category_change),
+                onLongClick = {
+                    placed[0]?.boundsInWindow()?.let { r ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongPress(r)
+                    }
+                },
+            ) {
                 onOpen(placed[0]?.boundsInWindow()?.let { Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) })
             }
             .semantics(mergeDescendants = true) { contentDescription = label },

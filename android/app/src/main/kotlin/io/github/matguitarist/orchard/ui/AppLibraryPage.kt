@@ -5,6 +5,9 @@ import android.graphics.Rect
 import android.os.Bundle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +79,8 @@ fun AppLibraryPage(
     onExpand: (LibraryTile) -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A long press on an app: its category menu (S-017), with the icon's bounds in window pixels. */
+    onLongPress: (AppEntry, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
 ) {
     val s = metrics.scale
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -92,7 +97,7 @@ fun AppLibraryPage(
                 Modifier.fillMaxWidth().padding(horizontal = (SIDE * s).dp).height((ROW_PITCH * s).dp),
                 horizontalArrangement = Arrangement.spacedBy((TILE_GAP * s).dp),
             ) {
-                row.forEach { tile -> LibraryTileView(tile, apps, look, metrics, onOpen, onExpand) }
+                row.forEach { tile -> LibraryTileView(tile, apps, look, metrics, onOpen, onExpand, onLongPress) }
             }
         }
     }
@@ -131,6 +136,7 @@ private fun LibraryTileView(
     metrics: HomeMetrics,
     onOpen: (AppEntry, Rect, Bundle) -> Unit,
     onExpand: (LibraryTile) -> Unit,
+    onLongPress: (AppEntry, androidx.compose.ui.geometry.Rect) -> Unit,
 ) {
     val s = metrics.scale
     val fontScale = LocalDensity.current.fontScale
@@ -147,7 +153,7 @@ private fun LibraryTileView(
                 val y = ((TILE_PADDING + (slot / 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp
                 val at = Modifier.offset(x, y).size((IMAGE * s).dp)
                 when {
-                    slot < large.size -> LibraryIcon(large[slot], onOpen, at)
+                    slot < large.size -> LibraryIcon(large[slot], onOpen, at, onLongPress)
                     slot == SLOTS - 1 && rest.isNotEmpty() -> MiniCluster(
                         rest.take(4), metrics,
                         description = pluralStringResource(R.plurals.library_show_all, shown.size, shown.size, name),
@@ -170,8 +176,14 @@ private fun LibraryTileView(
 
 /** An app's image that opens it, growing out of where it is; dimmed while pressed, like the Home Screen's. */
 @Composable
-fun LibraryIcon(app: AppEntry, onOpen: (AppEntry, Rect, Bundle) -> Unit, modifier: Modifier) {
+fun LibraryIcon(
+    app: AppEntry,
+    onOpen: (AppEntry, Rect, Bundle) -> Unit,
+    modifier: Modifier,
+    onLongPress: ((AppEntry, androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+) {
     val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -183,8 +195,20 @@ fun LibraryIcon(app: AppEntry, onOpen: (AppEntry, Rect, Bundle) -> Unit, modifie
             .onGloballyPositioned { placed[0] = it }
             .graphicsLayer { alpha = if (pressed) 0.6f else 1f }
             .clip(ContinuousRoundedShape.Icon)
-            .clickable(interaction, indication = null) {
-                val r = placed[0]?.boundsInWindow() ?: return@clickable
+            .combinedClickable(
+                interaction,
+                indication = null,
+                onLongClickLabel = if (onLongPress != null) stringResource(R.string.category_change) else null,
+                onLongClick = onLongPress?.let { press ->
+                    {
+                        placed[0]?.boundsInWindow()?.let { r ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            press(app, r)
+                        }
+                    }
+                },
+            ) {
+                val r = placed[0]?.boundsInWindow() ?: return@combinedClickable
                 val bounds = Rect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
                 val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
                 onOpen(app, bounds, options.toBundle())

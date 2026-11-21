@@ -128,6 +128,7 @@ fun HomeScreen(
         if (homePresses == 0) return@LaunchedEffect
         // Home closes an open folder first, as on iOS.
         when {
+            c.categoryMenu != null -> c.categoryMenu = null
             c.openFolder != null -> c.closeFolder()
             c.libraryGroup != null -> c.libraryGroup = null
             c.librarySearch -> c.librarySearch = false
@@ -253,12 +254,12 @@ fun HomeScreen(
             HorizontalPager(
                 pager,
                 Modifier.fillMaxSize(),
-                userScrollEnabled = c.drag == null,
+                userScrollEnabled = c.drag == null && c.categoryMenu == null,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 350f)),
                 overscrollEffect = remember { RubberBandOverscroll() },
             ) { index ->
                 if (index >= c.pageCount) {
-                    AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true })
+                    AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) })
                     return@HorizontalPager
                 }
                 // Each page draws into its own layer, so sliding it only moves the layer.

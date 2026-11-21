@@ -82,4 +82,8 @@
         <item quantity="other">Show all %1$d apps in %2$s</item>
     </plurals>
     <string name="library_no_results">No Results</string>
+    <!-- The menu a long press on an app opens in the App Library (S-017): "Show Maps in", then the categories. -->
+    <string name="category_menu_title">Show %1$s in</string>
+    <!-- TalkBack, the long-press action on an app in the App Library. -->
+    <string name="category_change">Change category</string>
 </resources>

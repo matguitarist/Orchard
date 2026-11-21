@@ -45,14 +45,15 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
             modifier = Modifier.align(Alignment.Center),
         )
     }
+    c.categoryMenu?.let { menu -> CategoryMenuOverlay(c, menu, look, metrics, safeTop) }
     if (c.editMenu) {
         Scrim { c.editMenu = false }
         GlassMenu(
             listOf(
-                MenuRow(stringResource(R.string.add_widget), null),
-                MenuRow(stringResource(R.string.customize), null),
-                MenuRow(stringResource(R.string.edit_pages), null),
-                MenuRow(stringResource(R.string.settings), c.actions.openSettings?.let { open -> { c.editMenu = false; open() } }),
+                MenuRow(stringResource(R.string.add_widget), onClick = null),
+                MenuRow(stringResource(R.string.customize), onClick = null),
+                MenuRow(stringResource(R.string.edit_pages), onClick = null),
+                MenuRow(stringResource(R.string.settings), onClick = c.actions.openSettings?.let { open -> { c.editMenu = false; open() } }),
             ),
             look, metrics,
             Modifier.align(Alignment.TopStart).padding(start = metrics.topButtonLeft, top = safeTop + 4.dp + metrics.topButtonHeight + 8.dp),

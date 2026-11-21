@@ -38,12 +38,14 @@ enum class Category(val id: String) {
 }
 
 /**
- * Picks an app's category: the package map (shared/categories.json) first, since most apps don't declare
- * one or declare a vague one, then the app's own ApplicationInfo.category, then Other.
+ * Picks an app's category: the owner's choice (S-017) first, then the package map (shared/categories.json),
+ * since most apps don't declare one or declare a vague one, then the app's own ApplicationInfo.category,
+ * then Other. Choices are kept by package, so they hold for every activity and profile of an app, and
+ * through its updates.
  */
 class CategoryMap(private val byPackage: Map<String, Category>) {
-    fun of(packageName: String, androidCategory: Int): Category =
-        byPackage[packageName] ?: Category.fromAndroid(androidCategory) ?: Category.Other
+    fun of(packageName: String, androidCategory: Int, chosen: Map<String, Category> = emptyMap()): Category =
+        chosen[packageName] ?: byPackage[packageName] ?: Category.fromAndroid(androidCategory) ?: Category.Other
 
     companion object {
         val Empty = CategoryMap(emptyMap())

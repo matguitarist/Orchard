@@ -41,6 +41,7 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                     removeFromHome = model::removeFromHome,
                     uninstall = model::uninstall,
                     openSettings = model::openSettings,
+                    chooseCategory = model::chooseCategory,
                 )
             },
             modifier = Modifier.fillMaxSize(),

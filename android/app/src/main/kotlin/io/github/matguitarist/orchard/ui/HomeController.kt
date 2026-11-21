@@ -18,6 +18,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
+import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.ItemKey
@@ -45,7 +46,12 @@ class HomeActions(
     val uninstall: (AppEntry) -> Unit,
     /** The edit menu's Settings row (S-011); null greys it. */
     val openSettings: (() -> Unit)?,
+    /** Files an app under another App Library category (S-017). */
+    val chooseCategory: (AppEntry, Category) -> Unit = { _, _ -> },
 )
+
+/** The App Library's category menu (S-017): the app long-pressed, and its icon's bounds in window pixels. */
+class CategoryMenu(val app: AppEntry, val anchor: androidx.compose.ui.geometry.Rect)
 
 /** An item under a finger, with its icon's top-left in window pixels. */
 class IconHit(val key: ItemKey, val topLeft: Offset)
@@ -95,6 +101,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var libraryGroup by mutableStateOf<LibraryTile?>(null)
     /** The App Library's search list is open (S-016). */
     var librarySearch by mutableStateOf(false)
+    /** The category menu of an app long-pressed in the App Library (S-017). */
+    var categoryMenu by mutableStateOf<CategoryMenu?>(null)
     /** How far the App Library has slid in: 0 on the Home pages, 1 on it. Set by the screen. */
     var libraryShare: () -> Float = { 0f }
     /** The open folder's zoom, 0 (its icon) to 1 (the panel): the panel and the blur behind it follow it (S-013). */
@@ -277,7 +285,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
         override val enabled get() = iconMenu == null && !editMenu && removing == null && openFolder == null &&
-            libraryGroup == null && !librarySearch && libraryShare() < 0.02f
+            libraryGroup == null && !librarySearch && categoryMenu == null && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout

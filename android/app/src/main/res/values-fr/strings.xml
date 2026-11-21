@@ -65,4 +65,6 @@
         <item quantity="other">Afficher les %1$d apps de %2$s</item>
     </plurals>
     <string name="library_no_results">Aucun résultat</string>
+    <string name="category_menu_title">Afficher %1$s dans</string>
+    <string name="category_change">Changer de catégorie</string>
 </resources>

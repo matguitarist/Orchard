@@ -28,6 +28,7 @@ import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.AppsRepository
 import io.github.matguitarist.orchard.data.Category
+import io.github.matguitarist.orchard.data.CategoryChoices
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.HomeLayout
@@ -82,6 +83,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val apps = AppsRepository(app)
     private val store = LayoutStore(app)
     private val launchLog = LaunchLog(app)
+    private val categoryChoices = CategoryChoices(app)
     private val loading = Mutex()
     /** Every read and write of layout.db, one at a time and in order. */
     private val disk = Dispatchers.IO.limitedParallelism(1)
@@ -215,6 +217,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         commit(current, LayoutPlanner.renameFolder(current, folder, name))
     }
 
+    /** Files every activity of [app]'s package, in every profile, under [category] (S-017). Kept at once. */
+    fun chooseCategory(app: AppEntry, category: Category) {
+        val pkg = app.component.packageName
+        viewModelScope.launch(disk) { categoryChoices.choose(pkg, category) }
+        _state.update { s ->
+            s.copy(apps = s.apps.mapValues { (_, a) -> if (a.component.packageName == pkg) a.copy(category = category) else a })
+        }
+    }
+
     private fun categoryOf(app: AppKey): Category = _state.value.apps[app]?.category ?: Category.Other
 
     private fun commit(before: HomeLayout, after: HomeLayout) {
@@ -286,7 +297,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadApps() {
         viewModelScope.launch {
             loading.withLock {
-                val installed = withContext(disk) { apps.load() }
+                val installed = withContext(disk) { apps.load(categoryChoices.read()) }
                 val launches = withContext(disk) { launchLog.read() }
                 val keys = installed.apps.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.

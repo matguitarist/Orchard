@@ -204,7 +204,7 @@ Screens: app-library
 Depends: S-015
 Acceptance:
 - [unit] The choice survives an app update and a reboot.
-Status: todo
+Status: done 2026-11-21. A long press on an app in the App Library or its search list opens a glass menu of the categories, the current one checked; picking one moves the app at once. The choice is kept by package, so it covers both profiles and every update, and is saved on the phone. Checked on the Pixel: Calculatrice moved to Jeux and stayed there after a force-stop; light and dark, English and French.
 
 ### S-018 Use app shortcuts from the long-press menu
 As the user, I long-press an app and pick one of its shortcuts.

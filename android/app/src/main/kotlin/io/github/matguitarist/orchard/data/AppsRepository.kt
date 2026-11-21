@@ -24,7 +24,7 @@ data class AppEntry(
     val isWork: Boolean,
     /** False for apps built into the phone: they can't be uninstalled, so the alert offers only Remove. */
     val canUninstall: Boolean = true,
-    /** Where the App Library files it (S-015), before any choice of the owner's (S-017). */
+    /** Where the App Library files it (S-015): the owner's choice (S-017), or else Orchard's guess. */
     val category: Category = Category.Other,
     /** When the app was first installed, for Recently Added (S-015). */
     val installedAt: Long = 0,
@@ -56,7 +56,7 @@ class AppsRepository(private val context: Context) {
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
     }
 
-    fun load(): InstalledApps {
+    fun load(chosen: Map<String, Category> = emptyMap()): InstalledApps {
         val me = android.os.Process.myUserHandle()
         val density = context.resources.displayMetrics.densityDpi
         val iconPx = (context.resources.displayMetrics.density * 64).toInt()
@@ -74,7 +74,7 @@ class AppsRepository(private val context: Context) {
                         icon = info.getBadgedIcon(density).toBitmap(iconPx, iconPx).asImageBitmap(),
                         isWork = user != me,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
-                        category = categories.of(info.componentName.packageName, info.applicationInfo.category),
+                        category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),
                         installedAt = info.firstInstallTime,
                     )
                 }
