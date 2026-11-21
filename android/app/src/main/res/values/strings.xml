@@ -230,7 +230,4 @@
     <string name="customize_size">Icon Size</string>
     <string name="size_small">Small</string>
     <string name="size_large">Large</string>
-    <!-- Desktop mode on an external display. -->
-    <string name="desktop_title">Desktop</string>
-    <string name="desktop_all_apps">All Apps</string>
 </resources>

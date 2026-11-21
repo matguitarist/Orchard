@@ -115,3 +115,11 @@ Tested on the Pixel 10 Pro XL, Android 17, gesture navigation, with the Pixel La
 - The window still shrinks toward the centre and fades, QuickStep's default. It seems to fix its target rectangle in the same frame it starts the Home intent, so a reply from another process can't arrive in time. Recorded frame by frame with `screenrecord` (fast flings; a slow hold opens Recents and sends no contract).
 - Orchard keeps answering: it costs nothing, and it works if a future QuickStep waits for the reply. A control test with another launcher that implements the contract (Lawnchair) would show whether any third-party launcher gets the icon animation on Android 17.
 - Related: from an app, Home now comes back to the page that was showing, as on iOS. Only a Home press while Orchard is already in front goes to the first page. Android pauses the activity before `onNewIntent` even then, so "in front" means "not stopped since the last resume".
+
+## Desktop mode on an external display: dropped, 2026-11-21
+
+Tried in 284fe3f (reverted): a `DesktopActivity` with the `SECONDARY_HOME` category, a dock of the phone's dock apps and an All Apps grid, opening apps on that display with `ActivityOptions.setLaunchDisplayId`.
+
+- It works as far as Android lets it: because Orchard holds the Home role, Android 17 starts Orchard's secondary home on a monitor instead of the Pixel Launcher's (simulated display on the Pixel 7, a real dock on the Pixel 10 Pro XL).
+- But Android draws its own taskbar on the monitor (the Pixel Launcher's: app drawer, pinned apps, Back/Home/Recents), and the window frames, window switching and running apps belong to SystemUI and the recents provider. A third-party Home app can't replace or read them, so Orchard could only add a second dock above Android's taskbar.
+- Decision: no desktop mode. Owning the monitor needs the system's recents provider, so a custom ROM, not a Home app.
