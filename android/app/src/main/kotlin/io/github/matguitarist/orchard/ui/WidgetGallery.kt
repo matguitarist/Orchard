@@ -89,7 +89,7 @@ fun WidgetGallery(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
         val ink = if (look.dark) Color.White else Color.Black
         val sheet = if (look.dark) Color(0xFF1C1C1E) else Color(0xFFF4F4F4)
         var open by remember { mutableStateOf<WidgetApp?>(null) }
-        val close = { c.widgetGallery = false; c.galleryForToday = false }
+        val close = c::closeWidgetGallery
         BackHandler { if (open != null) open = null else close() }
         val pitch = with(density) { metrics.columnPitch.toPx() to metrics.rowPitch.toPx() }
         val apps by produceState<List<WidgetApp>?>(null) {

@@ -1,24 +1,10 @@
 package io.github.matguitarist.orchard.ui
 
-import android.appwidget.AppWidgetHostView
-import io.github.matguitarist.orchard.data.BuiltInWidget
-import io.github.matguitarist.orchard.data.CalendarToday
-import io.github.matguitarist.orchard.data.IconStyle
-import io.github.matguitarist.orchard.system.IconPack
-import io.github.matguitarist.orchard.data.IconChoice
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import android.appwidget.AppWidgetProviderInfo
-import android.content.Context
 import android.graphics.Rect
-import androidx.compose.ui.graphics.ImageBitmap
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.WidgetSize
-import io.github.matguitarist.orchard.system.WidgetApp
-import io.github.matguitarist.orchard.system.WidgetChoice
 import android.os.Bundle
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.pager.PagerState
@@ -33,7 +19,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
-import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.ItemKey
@@ -48,109 +33,6 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
-
-/** What the Home Screen can ask of the rest of the app. */
-class HomeActions(
-    val open: (AppEntry, Rect, Bundle) -> Unit,
-    /** False when the drop is refused (a full dock). */
-    val move: (ItemKey, Place) -> Boolean,
-    /** Drops an app on an app or a folder (S-012). False when it can't. */
-    val merge: (AppKey, ItemKey) -> Boolean,
-    val reorderInFolder: (FolderKey, AppKey, Int) -> Unit,
-    val renameFolder: (FolderKey, String) -> Unit,
-    val startEditing: () -> Unit,
-    val finishEditing: () -> Unit,
-    /** The remove alert (S-008). */
-    val removeFromHome: (AppKey) -> Unit,
-    val uninstall: (AppEntry) -> Unit,
-    /** The edit menu's Settings row (S-011); null greys it. */
-    val openSettings: (() -> Unit)?,
-    /** Hides an app (true) or shows it again (S-043). */
-    val setHidden: (AppKey, Boolean) -> Unit = { _, _ -> },
-    /** Pauses or turns on the work profile, locks or unlocks the private space (S-042). */
-    val setProfileLocked: (io.github.matguitarist.orchard.data.Profile, Boolean) -> Unit = { _, _ -> },
-    /** Files an app under another App Library category (S-017). */
-    val chooseCategory: (AppEntry, Category) -> Unit = { _, _ -> },
-    /** An app's shortcuts for its long-press menu (S-018); reads LauncherApps, so off the main thread. */
-    val shortcutsOf: (AppEntry) -> List<ShortcutEntry> = { emptyList() },
-    val openShortcut: (ShortcutEntry, Rect?, Bundle?) -> Unit = { _, _, _ -> },
-    val removeShortcut: (ShortcutKey) -> Unit = {},
-    /** Edit Pages (S-020): every page in its new order, and the ones to show. */
-    val arrangePages: (List<Int>, Set<Int>) -> Unit = { _, _ -> },
-    /** The widget gallery's apps for a cell pitch in pixels (S-021); slow, so off the main thread. */
-    val widgetGallery: (Float, Float) -> List<WidgetApp> = { _, _ -> emptyList() },
-    val widgetPreview: (AppWidgetProviderInfo) -> ImageBitmap? = { null },
-    /** Binds a widget, runs its configure screen, then puts it on a page. */
-    val addWidget: (WidgetChoice, WidgetSize, Int) -> Unit = { _, _, _ -> },
-    val widgetView: (Context, Int) -> AppWidgetHostView? = { _, _ -> null },
-    /** Tells a widget's view its size in dp. */
-    val resizeWidget: (AppWidgetHostView, Float, Float) -> Unit = { _, _, _ -> },
-    /** The sizes a widget can take (S-022), by its appWidgetId, for a cell pitch in pixels. */
-    val widgetSizes: (Int, Float, Float) -> List<WidgetSize> = { _, _, _ -> emptyList() },
-    val setSmartRotate: (WidgetKey, Boolean) -> Unit = { _, _ -> },
-    /** The Today View's "–" and its reordering (S-050). */
-    val removeFromToday: (Int) -> Unit = {},
-    val moveInToday: (Int, Int) -> Unit = { _, _ -> },
-    /** Asks for the contacts once, the first time a search could show them (S-049). */
-    val askContacts: () -> Unit = {},
-    /** Resizes a widget on its page; false when it would cover another widget. */
-    val setWidgetSize: (WidgetKey, WidgetSize) -> Boolean = { _, _ -> false },
-    /** The remove alert's Remove, for a widget (S-023). */
-    val removeWidget: (WidgetKey) -> Unit = {},
-    /** Today's events for the Calendar widget (S-026). */
-    val calendar: StateFlow<CalendarToday> = MutableStateFlow(CalendarToday.NoAccess),
-    /** A tap on one of Orchard's widgets: opens its app, or asks for calendar access. */
-    val openBuiltIn: (BuiltInWidget) -> Unit = {},
-    /** Drops a widget on one of its size (S-027); false when they can't stack. */
-    val stackWidget: (WidgetKey, WidgetKey) -> Boolean = { _, _ -> false },
-    /** A stack settled on another of its widgets. */
-    val showInStack: (WidgetKey, Int) -> Unit = { _, _ -> },
-    /** The menu's "Remove from Stack". */
-    val unstack: (WidgetKey) -> Unit = {},
-    /** Customize (M4). */
-    val openCustomize: () -> Unit = {},
-    val closeCustomize: () -> Unit = {},
-    val setIconStyle: (IconStyle) -> Unit = {},
-    /** The installed icon packs (S-030); reads the package manager, so off the main thread. */
-    val iconPacks: () -> List<IconPack> = { emptyList() },
-    /** Edit Icon (S-031): a pack's icons for an app, one icon small, the app's choice, and choosing. Off the main thread but the last. */
-    val iconsIn: (pack: String, app: AppEntry) -> List<String> = { _, _ -> emptyList() },
-    val iconPreview: (pack: String, name: String, px: Int) -> ImageBitmap? = { _, _, _ -> null },
-    val iconChoiceOf: (AppEntry) -> IconChoice? = { null },
-    val ownIcon: (AppEntry) -> ImageBitmap? = { null },
-    val setAppIcon: (AppEntry, IconChoice?) -> Unit = { _, _ -> },
-    /** Tinted's wallpaper color (S-033), off the main thread. */
-    val wallpaperTint: () -> Int? = { null },
-)
-
-/** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */
-class Resizing(val key: WidgetKey, val sizes: List<WidgetSize>, val start: WidgetSize, val startWidth: Float, val startHeight: Float) {
-    var size by mutableStateOf(start)
-}
-
-/** The App Library's category menu (S-017): the app long-pressed, and its icon's bounds in window pixels. */
-class CategoryMenu(val app: AppEntry, val anchor: androidx.compose.ui.geometry.Rect)
-
-/** An item under a finger, with its icon's top-left in window pixels. */
-class IconHit(val key: ItemKey, val topLeft: Offset)
-
-/** An item being dragged in edit mode: where the finger is, where on the icon it grabbed, and where it would land. */
-class DragState(val key: ItemKey, val grab: Offset, finger: Offset) {
-    var finger by mutableStateOf(finger)
-    var target by mutableStateOf<Place?>(null)
-    /** Where it would land once the finger rests a moment: the others move aside only then, as on iOS. */
-    var pending by mutableStateOf<Place?>(null)
-    /** The item under the dragged icon's middle (S-012). */
-    var hover by mutableStateOf<ItemKey?>(null)
-    /** Held over [hover] long enough: dropping now makes a folder, or adds to one. */
-    var armed by mutableStateOf(false)
-}
-
-/** A dropped item flying to its place. */
-class Settling(val key: ItemKey, val position: Animatable<Offset, AnimationVector2D>)
-
-/** An open folder (S-013), and where its icon was when it opened. */
-class OpenFolder(val key: FolderKey, val iconTopLeft: Offset)
 
 /**
  * The Home Screen's state while it's showing: what's being dragged, which menu or folder is open, and the
@@ -217,6 +99,44 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** An app dragged out of the open folder: the panel fades but stays until the finger lifts. */
     var folderHandedOff by mutableStateOf(false)
         private set
+
+    /** A panel over the pages (a Search, an App Library group, Edit Pages, the gallery): the pages blur behind it. */
+    val panelOpen: Boolean get() = libraryGroup != null || librarySearch || spotlight || pagesDraft != null || widgetGallery
+
+    /** Something on top takes the touches, so the Home Screen's own gestures wait. */
+    val overlayOpen: Boolean get() = panelOpen || iconMenu != null || editMenu || removing != null || removingWidget != null ||
+        openFolder != null || today.isOpen || categoryMenu != null || customizing || editingIcon != null
+
+    /** The pages hold still while an item is dragged, or a menu or panel needs them where they are. */
+    val pagerLocked: Boolean get() = drag != null || categoryMenu != null || pagesDraft != null || widgetGallery
+
+    /** The widget gallery (S-021), adding to the page showing or, with [forToday], to the Today View (S-050). */
+    fun openWidgetGallery(forToday: Boolean = false) {
+        editMenu = false
+        galleryForToday = forToday
+        widgetGallery = true
+    }
+
+    fun closeWidgetGallery() {
+        widgetGallery = false
+        galleryForToday = false
+    }
+
+    /** The Home button closes what's on top first, as on iOS. False when nothing was open. */
+    fun closeTopmost(): Boolean {
+        when {
+            widgetGallery -> closeWidgetGallery()
+            pagesDraft != null -> closeEditPages()
+            categoryMenu != null -> categoryMenu = null
+            openFolder != null -> closeFolder()
+            libraryGroup != null -> libraryGroup = null
+            librarySearch -> librarySearch = false
+            spotlight -> spotlight = false
+            today.isOpen -> today.close()
+            else -> return false
+        }
+        return true
+    }
 
     /** Edit Pages (S-020), from the edit menu. */
     fun openEditPages() {
@@ -475,8 +395,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
 
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
-        override val enabled get() = iconMenu == null && !editMenu && removing == null && removingWidget == null && openFolder == null &&
-            libraryGroup == null && !librarySearch && !spotlight && !today.isOpen && categoryMenu == null && pagesDraft == null && !widgetGallery && !customizing && editingIcon == null && libraryShare() < 0.02f
+        override val enabled get() = !overlayOpen && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout

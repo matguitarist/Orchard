@@ -87,7 +87,7 @@ fun TodayView(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop:
                 if (reveal.editing) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = (20 * s).dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         val addLabel = stringResource(R.string.add_widget)
-                        GlassCapsuleButton("+", look, metrics, onClick = { c.galleryForToday = true; c.widgetGallery = true }, bold = true,
+                        GlassCapsuleButton("+", look, metrics, onClick = { c.openWidgetGallery(forToday = true) }, bold = true,
                             modifier = Modifier.semantics { contentDescription = addLabel })
                         GlassCapsuleButton(stringResource(R.string.done), look, metrics, onClick = { reveal.editing = false }, bold = true)
                     }

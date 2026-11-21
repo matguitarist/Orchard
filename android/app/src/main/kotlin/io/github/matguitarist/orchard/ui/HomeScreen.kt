@@ -162,17 +162,7 @@ fun HomeScreen(
     LaunchedEffect(homePresses) {
         if (homePresses == 0) return@LaunchedEffect
         // Home closes an open folder first, as on iOS.
-        when {
-            c.widgetGallery -> { c.widgetGallery = false; c.galleryForToday = false }
-            c.pagesDraft != null -> c.closeEditPages()
-            c.categoryMenu != null -> c.categoryMenu = null
-            c.openFolder != null -> c.closeFolder()
-            c.libraryGroup != null -> c.libraryGroup = null
-            c.librarySearch -> c.librarySearch = false
-            c.spotlight -> c.spotlight = false
-            c.today.isOpen -> c.today.close()
-            else -> pager.animateScrollToPage(0)
-        }
+        if (!c.closeTopmost()) pager.animateScrollToPage(0)
     }
 
     var showDots by remember { mutableStateOf(false) }
@@ -283,7 +273,7 @@ fun HomeScreen(
               // Everything behind an open folder blurs and dims as it zooms open (S-013).
               val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
               // An App Library tile opened blurs it the same way.
-              val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch || c.spotlight || c.pagesDraft != null || c.widgetGallery) 1f else 0f, tween(220), label = "group")
+              val groupOpen by animateFloatAsState(if (c.panelOpen) 1f else 0f, tween(220), label = "group")
               Box(
                   Modifier
                       .fillMaxSize()
@@ -307,7 +297,7 @@ fun HomeScreen(
                 HorizontalPager(
                     pager,
                     Modifier.fillMaxSize(),
-                    userScrollEnabled = c.drag == null && c.categoryMenu == null && c.pagesDraft == null && !c.widgetGallery,
+                    userScrollEnabled = !c.pagerLocked,
                     flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.pageSettle),
                     overscrollEffect = remember { RubberBandOverscroll(c.today) },
                 ) { index ->

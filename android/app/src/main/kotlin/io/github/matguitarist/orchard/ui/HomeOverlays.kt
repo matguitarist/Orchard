@@ -95,7 +95,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
         Scrim { c.editMenu = false }
         GlassMenu(
             listOf(
-                MenuRow(stringResource(R.string.add_widget), onClick = { c.editMenu = false; c.widgetGallery = true }),
+                MenuRow(stringResource(R.string.add_widget), onClick = { c.openWidgetGallery() }),
                 MenuRow(stringResource(R.string.customize), onClick = { c.editMenu = false; c.actions.openCustomize() }),
                 MenuRow(stringResource(R.string.edit_pages), onClick = { c.openEditPages() }),
                 MenuRow(stringResource(R.string.settings), onClick = c.actions.openSettings?.let { open -> { c.editMenu = false; open() } }),
