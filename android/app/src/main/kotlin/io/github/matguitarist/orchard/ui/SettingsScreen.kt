@@ -44,6 +44,7 @@ import androidx.core.view.WindowCompat
 import io.github.matguitarist.orchard.BuildConfig
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppLanguage
+import io.github.matguitarist.orchard.data.NewApps
 
 /** What the Settings page shows and can do (S-011). */
 class SettingsModel(
@@ -54,6 +55,8 @@ class SettingsModel(
     val onHomeSettings: () -> Unit,
     val onWallpaperAccess: () -> Unit,
     val onLanguage: (AppLanguage) -> Unit,
+    val newApps: NewApps = NewApps.HomeScreen,
+    val onNewApps: (NewApps) -> Unit = {},
     val onClose: () -> Unit,
 )
 
@@ -118,6 +121,13 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
                 onClick = model.onWallpaperAccess,
             )
         }
+        Group(colors, header = stringResource(R.string.settings_new_apps), footer = stringResource(R.string.settings_new_apps_footer)) {
+            NewApps.entries.forEachIndexed { i, choice ->
+                if (i > 0) Divider(colors)
+                val label = stringResource(if (choice == NewApps.HomeScreen) R.string.settings_new_apps_home else R.string.settings_new_apps_library)
+                CheckRow(colors, label, selected = choice == model.newApps) { model.onNewApps(choice) }
+            }
+        }
         Group(colors, header = stringResource(R.string.settings_language)) {
             AppLanguage.entries.forEachIndexed { i, language ->
                 if (i > 0) Divider(colors)
@@ -172,6 +182,12 @@ private fun LanguageRow(colors: SettingsColors, language: AppLanguage, selected:
         AppLanguage.English -> stringResource(R.string.language_english)
         AppLanguage.French -> stringResource(R.string.language_french)
     }
+    CheckRow(colors, label, selected, onClick)
+}
+
+/** One choice of a list, checked when it's the one in use. */
+@Composable
+private fun CheckRow(colors: SettingsColors, label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

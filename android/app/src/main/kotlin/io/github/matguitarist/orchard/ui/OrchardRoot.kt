@@ -66,6 +66,8 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                     onHomeSettings = onHomeSettings,
                     onWallpaperAccess = onAllowWallpaper,
                     onLanguage = model::setLanguage,
+                    newApps = state.newApps,
+                    onNewApps = model::setNewApps,
                     onClose = model::closeSettings,
                 ),
             )

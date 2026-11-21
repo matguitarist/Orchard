@@ -38,6 +38,10 @@
     <string name="settings_wallpaper_footer">Orchard lit votre fond d’écran seulement pour dessiner le verre.</string>
     <string name="settings_language">Langue</string>
     <string name="language_system">Système</string>
+    <string name="settings_new_apps">Nouvelles apps</string>
+    <string name="settings_new_apps_home">Ajouter à l’écran d’accueil</string>
+    <string name="settings_new_apps_library">Bibliothèque d’apps seulement</string>
+    <string name="settings_new_apps_footer">Les apps que vous installerez à partir de maintenant. La bibliothèque d’apps contient toujours toutes les apps.</string>
     <string name="settings_about">À propos</string>
     <string name="settings_version">Version</string>
     <string name="settings_privacy">Ni publicité, ni statistiques, ni réseau.</string>

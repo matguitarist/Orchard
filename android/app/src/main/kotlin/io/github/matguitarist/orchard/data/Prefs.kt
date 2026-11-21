@@ -2,7 +2,7 @@ package io.github.matguitarist.orchard.data
 
 import android.content.Context
 
-/** Small flags that aren't layout: which welcome cards were already answered. */
+/** Small settings that aren't layout: which welcome cards were answered, where new apps go. */
 class Prefs(context: Context) {
     private val prefs = context.getSharedPreferences("orchard", Context.MODE_PRIVATE)
 
@@ -13,4 +13,12 @@ class Prefs(context: Context) {
     var glassAsked: Boolean
         get() = prefs.getBoolean("glassAsked", false)
         set(value) = prefs.edit().putBoolean("glassAsked", value).apply()
+
+    /** Where a newly installed app goes (S-019). */
+    var newApps: NewApps
+        get() = NewApps.entries.firstOrNull { it.id == prefs.getString("newApps", null) } ?: NewApps.HomeScreen
+        set(value) = prefs.edit().putString("newApps", value.id).apply()
 }
+
+/** Where a newly installed app goes (S-019): a free cell on the pages, or only the App Library. */
+enum class NewApps(val id: String) { HomeScreen("home"), AppLibraryOnly("library") }

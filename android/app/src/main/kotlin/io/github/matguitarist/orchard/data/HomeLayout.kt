@@ -80,9 +80,10 @@ object LayoutPlanner {
      * - an app of a profile that wasn't read (paused work profile, locked private space) keeps its place
      * - a folder left with one app turns back into that app; an empty one goes
      * - pages left empty are removed, keeping at least one
-     * - each app not yet placed goes to the first free cell, in [installed] order, adding pages as needed
+     * - each app not yet placed goes to the first free cell, in [installed] order, adding pages as needed; with
+     *   [newApps] set to App Library only (S-019), it is filed off the pages instead
      */
-    fun reconcile(layout: HomeLayout, installed: List<AppKey>, readSerials: Set<Long>): HomeLayout {
+    fun reconcile(layout: HomeLayout, installed: List<AppKey>, readSerials: Set<Long>, newApps: NewApps = NewApps.HomeScreen): HomeLayout {
         val present = installed.toSet()
         fun stays(app: AppKey) = app.userSerial !in readSerials || app in present
         val folders = layout.folders.mapValues { (_, f) -> f.copy(apps = f.apps.filter(::stays).distinct()) }
@@ -101,6 +102,9 @@ object LayoutPlanner {
         val placed = compacted.homeApps + compacted.offHome
         val occupied = compacted.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
         var pageCount = compacted.pageCount
+        if (newApps == NewApps.AppLibraryOnly) {
+            return compacted.copy(offHome = compacted.offHome + installed.filter { it !in placed })
+        }
         val added = mutableListOf<HomeItem>()
         var next = 0 // cells before this index are known to be taken
         for (app in installed.distinct()) {

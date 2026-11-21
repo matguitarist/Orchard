@@ -38,6 +38,7 @@ import io.github.matguitarist.orchard.data.LaunchLog
 import io.github.matguitarist.orchard.data.LaunchStats
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.Prefs
+import io.github.matguitarist.orchard.data.NewApps
 import io.github.matguitarist.orchard.data.PinInbox
 import io.github.matguitarist.orchard.data.ShortcutEntry
 import io.github.matguitarist.orchard.data.ShortcutKey
@@ -77,6 +78,8 @@ data class HomeState(
     val settings: Boolean = false,
     val isHome: Boolean = true,
     val language: AppLanguage = AppLanguage.System,
+    /** Where new apps go (S-019). */
+    val newApps: NewApps = NewApps.HomeScreen,
     /** Which apps the owner opens, and when: the App Library's Suggestions (S-015). */
     val launches: Map<AppKey, LaunchStats> = emptyMap(),
     /** The shortcuts pinned to the pages, as their apps describe them now (S-018). */
@@ -153,10 +156,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Settings (S-011), from the edit menu: edit mode ends first, as picking a menu row does on iOS. */
     fun openSettings() {
         if (_state.value.editing) finishEditing()
-        _state.update { it.copy(settings = true, language = readLanguage()) }
+        _state.update { it.copy(settings = true, language = readLanguage(), newApps = prefs.newApps) }
     }
 
     fun closeSettings() = _state.update { it.copy(settings = false) }
+
+    /** Settings › New Apps (S-019): applies to apps installed from now on; the ones on the pages stay. */
+    fun setNewApps(newApps: NewApps) {
+        prefs.newApps = newApps
+        _state.update { it.copy(newApps = newApps) }
+    }
 
     /** Android recreates the activity with the new language; the open Settings page stays open. */
     fun setLanguage(language: AppLanguage) {
@@ -313,7 +322,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     val dock = withContext(Dispatchers.IO) { DockDefaults.packages(getApplication()) }
                     LayoutPlanner.first(keys, dock, installed.personalSerial)
                 } else {
-                    LayoutPlanner.reconcile(saved, keys, installed.readSerials)
+                    LayoutPlanner.reconcile(saved, keys, installed.readSerials, prefs.newApps)
                 }
                 layoutLoaded = true
                 // Apps gone from a profile that was read stop counting; a paused profile's apps keep theirs.

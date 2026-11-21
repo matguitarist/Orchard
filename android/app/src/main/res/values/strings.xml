@@ -52,6 +52,11 @@
     <!-- Language names stay in their own language. -->
     <string name="language_english" translatable="false">English</string>
     <string name="language_french" translatable="false">Français</string>
+    <!-- Where newly installed apps go (S-019). -->
+    <string name="settings_new_apps">New Apps</string>
+    <string name="settings_new_apps_home">Add to Home Screen</string>
+    <string name="settings_new_apps_library">App Library Only</string>
+    <string name="settings_new_apps_footer">Apps you install from now on. The App Library always has every app.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_privacy">No ads, no analytics, no network.</string>

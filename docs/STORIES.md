@@ -221,7 +221,7 @@ Screens: settings
 Depends: S-011, S-015
 Acceptance:
 - [unit] "App Library only" keeps new apps off the pages.
-Status: todo
+Status: done 2026-11-21. Settings › New Apps: Add to Home Screen (the default) or App Library Only. It applies to apps installed from then on; the first launch still fills the pages. Checked on the Pixel: the choice is kept after a force-stop; light and dark, English and French. Not checked with a real install on the Pixel (NewAppsTest covers it), to keep other apps off the owner's phone.
 
 ### S-020 Edit pages
 As the user, I hide or reorder Home pages from a page overview.
