@@ -51,6 +51,9 @@ class HomeMetrics(screenWidthDp: Float, val bottomLift: Float = 0f) {
     /** The clearer glass of the dock, the pill and Clear icons, which shows the lensing (S-036), by eye against 01-home. */
     val clearGlass: Dp = pt(4f)
     val deleteBadge: Dp = pt(26f)
+    /** The red notification count (S-041): 24 pt high, 16 pt figures, by eye from iOS. */
+    val notificationBadge: Dp = pt(24f)
+    val notificationBadgeFont: TextUnit = (16f * scale).sp
     /** The badge's center sits this far inside the icon image's top-left corner. */
     val badgeInset: Dp = pt(3.3f)
     /** Edit mode's top buttons: 68 × 28 pt capsules, lefts at 52.3 and 319.7 pt. */

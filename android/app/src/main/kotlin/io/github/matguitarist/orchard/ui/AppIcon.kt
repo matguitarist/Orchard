@@ -24,6 +24,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.res.pluralStringResource
+import io.github.matguitarist.orchard.data.BadgeKey
+import io.github.matguitarist.orchard.data.badgeKey
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,7 +89,9 @@ fun AppIcon(
 ) {
     val view = LocalView.current
     // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
-    val description = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
+    val name = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
+    val badge = LocalBadges.current[app.key.badgeKey] ?: 0
+    val description = if (badge > 0) pluralStringResource(R.plurals.app_badge_description, badge, name, badge) else name
     HomeIcon(
         label = app.label,
         description = description,
@@ -101,6 +109,7 @@ fun AppIcon(
         removeLabel = stringResource(R.string.remove_badge, app.label),
         actions = actions,
         highlighted = highlighted,
+        badge = badge,
     ) { imageModifier -> Image(app.icon, contentDescription = null, modifier = imageModifier) }
 }
 
@@ -123,6 +132,8 @@ fun HomeIcon(
     actions: List<CustomAccessibilityAction> = emptyList(),
     /** A dragged app is held over this one: it grows a folder outline (S-012). */
     highlighted: Boolean = false,
+    /** The red notification count (S-041); 0 shows none. */
+    badge: Int = 0,
     image: @Composable (Modifier) -> Unit,
 ) {
     // Where the icon is, read only when it's tapped (not on every frame of a swipe).
@@ -181,6 +192,17 @@ fun HomeIcon(
             }
             if (showLabel && !large) IconLabel(label, metrics, Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp))
         }
+        if (badge > 0) {
+            // Centered 3.3 pt inside the image's top-right corner, which moves out with Large icons.
+            val s = if (large) LARGE_ICON_SCALE else 1f
+            val half = metrics.iconSize / 2
+            val reach = (half - metrics.badgeInset) * s
+            val box = metrics.notificationBadge * 4
+            Box(
+                Modifier.offset(x = inset + half + reach - box / 2, y = half - reach - box / 2).size(box),
+                contentAlignment = Alignment.Center,
+            ) { NotificationBadge(badge, metrics) }
+        }
         if (onRemove != null) {
             // A 48 dp target centered on the badge, which sits 3.3 pt inside the icon's top-left corner.
             Box(
@@ -215,6 +237,34 @@ fun IconLabel(text: String, metrics: HomeMetrics, modifier: Modifier = Modifier)
     )
 }
 
+/** The red count of an app's notifications (S-041): a disc that stretches into a capsule for longer numbers. */
+@Composable
+fun NotificationBadge(count: Int, metrics: HomeMetrics, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .clearAndSetSemantics {}
+            .height(metrics.notificationBadge)
+            .widthIn(min = metrics.notificationBadge)
+            .background(NotificationRed, CircleShape)
+            .padding(horizontal = metrics.notificationBadge * 0.28f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            count.toString(),
+            maxLines = 1,
+            style = TextStyle(
+                color = Color.White,
+                fontSize = (metrics.notificationBadgeFont.value / LocalDensity.current.fontScale).sp,
+                fontWeight = FontWeight.Medium,
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            ),
+        )
+    }
+}
+
+/** Each app's notification count, from [io.github.matguitarist.orchard.system.BadgeListener]. */
+val LocalBadges = compositionLocalOf<Map<BadgeKey, Int>> { emptyMap() }
+
 /** The "–" badge: a light grey disc with a dark bar, as in iOS edit mode. */
 @Composable
 fun RemoveBadge(modifier: Modifier = Modifier) {
@@ -225,6 +275,7 @@ fun RemoveBadge(modifier: Modifier = Modifier) {
     }
 }
 
+private val NotificationRed = Color(0xFFFF3B30)
 private val BadgeFill = Color(0xF0E5E5EA)
 private val BadgeInk = Color(0xFF1C1C1E)
 private const val PRESSED_DIM = 0.35f

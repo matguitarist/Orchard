@@ -34,6 +34,7 @@ fun OrchardRoot(
     model: HomeViewModel,
     onSetHome: () -> Unit,
     onAllowWallpaper: () -> Unit,
+    onAllowBadges: () -> Unit,
     onHomeSettings: () -> Unit,
     onAddWidget: (WidgetChoice, WidgetSize, Int) -> Unit,
     onOpenBuiltIn: (BuiltInWidget) -> Unit,
@@ -46,7 +47,9 @@ fun OrchardRoot(
     tintPreview.rendered = state.renderedTint
     tintPreview.tinted = state.iconStyle.look == io.github.matguitarist.orchard.data.IconLook.Tinted && state.iconStyle.pack == null
     val iconShape = state.iconStyle.shape.composeShape()
+    val badges by io.github.matguitarist.orchard.system.BadgeListener.badges.collectAsStateWithLifecycle()
     CompositionLocalProvider(
+        LocalBadges provides badges,
         LocalIconShape provides iconShape,
         LocalIconClip provides if (state.iconStyle.pack != null) RectangleShape else iconShape,
         LocalTintPreview provides tintPreview,
@@ -120,6 +123,8 @@ fun OrchardRoot(
                 SettingsModel(
                     isHome = state.isHome,
                     wallpaperAccess = state.wallpaperAccess,
+                    badgeAccess = state.badgeAccess,
+                    onBadgeAccess = onAllowBadges,
                     language = state.language,
                     onSetHome = onSetHome,
                     onHomeSettings = onHomeSettings,

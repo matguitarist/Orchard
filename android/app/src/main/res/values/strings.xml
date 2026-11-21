@@ -47,6 +47,13 @@
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_footer">Orchard reads your wallpaper only to draw the glass.</string>
+    <string name="settings_badges">Notification Badges</string>
+    <string name="settings_badges_footer">Shows the red count on icons. Orchard reads only how many notifications each app has, never what they say.</string>
+    <string name="badges_listener">Orchard badges</string>
+    <plurals name="app_badge_description">
+        <item quantity="one">%1$s, %2$d notification</item>
+        <item quantity="other">%1$s, %2$d notifications</item>
+    </plurals>
     <string name="settings_language">Language</string>
     <string name="language_system">System</string>
     <!-- Language names stay in their own language. -->

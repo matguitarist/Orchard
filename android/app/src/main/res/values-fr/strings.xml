@@ -36,6 +36,13 @@
     <string name="settings_on">Activé</string>
     <string name="settings_off">Désactivé</string>
     <string name="settings_wallpaper_footer">Orchard lit votre fond d’écran seulement pour dessiner le verre.</string>
+    <string name="settings_badges">Pastilles de notification</string>
+    <string name="settings_badges_footer">Affiche le compte rouge sur les icônes. Orchard lit seulement le nombre de notifications de chaque app, jamais leur contenu.</string>
+    <string name="badges_listener">Pastilles d’Orchard</string>
+    <plurals name="app_badge_description">
+        <item quantity="one">%1$s, %2$d notification</item>
+        <item quantity="other">%1$s, %2$d notifications</item>
+    </plurals>
     <string name="settings_language">Langue</string>
     <string name="language_system">Système</string>
     <string name="settings_glass">Verre</string>

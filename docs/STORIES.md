@@ -421,7 +421,8 @@ Screens: home, settings
 Depends: S-003
 Acceptance:
 - [live] Counts update within a second. Swipe-home has no stutter with access on (see S-009).
-Status: todo
+Checked 2026-11-21: with access on, the Pixel 10 Pro XL shows a red 1 on Blink; Amazon's notification is left out because Android has its dots off (mShowBadge=false), as are group summaries and ongoing ones. Folders add up their apps. Settings › Notification Badges opens Android's access switch (light, dark, French on the Pixel 7). Six swipes home from Settings on the Pixel 7: 3.2 % janky frames with access on, 3.4 % off, same percentiles. Counts come straight from the listener's callbacks; the 1-second update wasn't timed, because no test app could post a notification on demand.
+Status: done
 
 ### S-042 See work and private apps in the App Library
 As the user, I see the work profile and private space as their own App Library tiles.

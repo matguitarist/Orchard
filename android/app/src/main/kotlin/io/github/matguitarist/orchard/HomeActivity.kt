@@ -20,6 +20,7 @@ import androidx.activity.viewModels
 import androidx.activity.OnBackPressedCallback
 import io.github.matguitarist.orchard.system.GestureNavContract
 import io.github.matguitarist.orchard.system.HomeRole
+import io.github.matguitarist.orchard.system.BadgeListener
 import io.github.matguitarist.orchard.system.WallpaperSource
 import io.github.matguitarist.orchard.system.WidgetChoice
 import io.github.matguitarist.orchard.data.WidgetSize
@@ -116,6 +117,7 @@ class HomeActivity : ComponentActivity() {
                 model = model,
                 onSetHome = { HomeRole.requestIntent(this)?.let(roleRequest::launch) ?: model.homeRoleAnswered() },
                 onAllowWallpaper = { wallpaperAccessRequest.launch(WallpaperSource.accessIntent(this)) },
+                onAllowBadges = { startActivity(BadgeListener.accessIntent(this)) },
                 onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
                 onAddWidget = ::addWidget,
                 onOpenBuiltIn = ::openBuiltIn,

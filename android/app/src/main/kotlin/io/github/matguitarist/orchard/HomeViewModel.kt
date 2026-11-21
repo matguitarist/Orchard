@@ -61,6 +61,7 @@ import io.github.matguitarist.orchard.system.IconPack
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.system.WidgetChoice
 import io.github.matguitarist.orchard.system.CalendarSource
+import io.github.matguitarist.orchard.system.BadgeListener
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import android.appwidget.AppWidgetProviderInfo
@@ -81,6 +82,8 @@ data class HomeState(
     val step: WelcomeStep = WelcomeStep.Done,
     val homeRefused: Boolean = false,
     val wallpaperAccess: Boolean = false,
+    /** Notification access for the badges (S-041). */
+    val badgeAccess: Boolean = false,
     /** Orchard's own copy of the wallpaper, or null when access is off: the glass is tinted then. */
     val wallpaper: ImageBitmap? = null,
     /** The saved Home Screen (S-003). */
@@ -153,7 +156,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val access = WallpaperSource.hasAccess()
         val accessChanged = access != _state.value.wallpaperAccess
         _state.update {
-            it.copy(wallpaperAccess = access, step = nextStep(ctx), isHome = HomeRole.isHeld(ctx), language = readLanguage())
+            it.copy(wallpaperAccess = access, badgeAccess = BadgeListener.hasAccess(ctx), step = nextStep(ctx), isHome = HomeRole.isHeld(ctx), language = readLanguage())
         }
         if (accessChanged || (access && _state.value.wallpaper == null)) loadWallpaper()
     }

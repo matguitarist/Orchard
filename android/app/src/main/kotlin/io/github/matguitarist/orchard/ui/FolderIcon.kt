@@ -21,6 +21,7 @@ import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.Folder
+import io.github.matguitarist.orchard.data.Badges
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
@@ -43,9 +44,12 @@ fun FolderIcon(
 ) {
     val name = folderName(folder)
     val shown = folder.apps.mapNotNull { apps[it] }
+    val badge = Badges.folder(folder.apps, LocalBadges.current)
+    val summary = pluralStringResource(R.plurals.folder_description, shown.size, name, shown.size)
     HomeIcon(
         label = name,
-        description = pluralStringResource(R.plurals.folder_description, shown.size, name, shown.size),
+        description = if (badge > 0) pluralStringResource(R.plurals.app_badge_description, badge, summary, badge) else summary,
+        badge = badge,
         metrics = metrics,
         onClick = onOpen,
         showLabel = showLabel,

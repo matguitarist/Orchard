@@ -65,6 +65,8 @@ class SettingsModel(
     val onLanguage: (AppLanguage) -> Unit,
     val newApps: NewApps = NewApps.HomeScreen,
     val onNewApps: (NewApps) -> Unit = {},
+    val badgeAccess: Boolean = false,
+    val onBadgeAccess: () -> Unit = {},
     val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
     val onGlassStrength: (Float) -> Unit = {},
     val onClose: () -> Unit,
@@ -129,6 +131,13 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
                 colors, stringResource(R.string.settings_wallpaper_access),
                 value = stringResource(if (model.wallpaperAccess) R.string.settings_on else R.string.settings_off),
                 onClick = model.onWallpaperAccess,
+            )
+        }
+        Group(colors, footer = stringResource(R.string.settings_badges_footer)) {
+            Row(
+                colors, stringResource(R.string.settings_badges),
+                value = stringResource(if (model.badgeAccess) R.string.settings_on else R.string.settings_off),
+                onClick = model.onBadgeAccess,
             )
         }
         Group(colors, header = stringResource(R.string.settings_glass), footer = stringResource(R.string.settings_glass_footer)) {
