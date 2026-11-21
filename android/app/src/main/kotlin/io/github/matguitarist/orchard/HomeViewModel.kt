@@ -50,6 +50,7 @@ import io.github.matguitarist.orchard.system.WidgetHost
 import io.github.matguitarist.orchard.data.Widget
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
+import io.github.matguitarist.orchard.data.WidgetCleanup
 import android.appwidget.AppWidgetProviderInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -331,6 +332,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val launches = withContext(disk) { launchLog.read() }
                 val keys = installed.apps.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.
+                val firstLoad = !layoutLoaded
                 val saved = if (layoutLoaded) _state.value.layout else withContext(disk) { store.load() }
                 val layout = if (saved == null) {
                     val dock = withContext(Dispatchers.IO) { DockDefaults.packages(getApplication()) }
@@ -344,6 +346,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
                 _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, launches = launches - gone.toSet()) }
                 if (layout != saved) save(layout)
+                // Widget ids no page uses (a crash mid-add, a restored layout) go back to the host once per start.
+                if (firstLoad) withContext(disk) { WidgetCleanup.stale(widgets.boundIds(), layout).forEach(widgets::delete) }
                 readShortcuts(installed.readSerials)
             }
             takePins()
@@ -415,6 +419,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val resized = LayoutPlanner.resizeWidget(current, key, size) ?: return false
         commit(current, resized)
         return true
+    }
+
+    /** The "–" on a widget (S-023): off its page, and its id back to the host. Saved at once. */
+    fun removeWidget(key: WidgetKey) {
+        val current = _state.value.layout
+        commit(current, WidgetCleanup.remove(current, key, widgets))
     }
 
     /** The "–" on a pinned shortcut (S-018): off the page, and Orchard stops pinning it. */

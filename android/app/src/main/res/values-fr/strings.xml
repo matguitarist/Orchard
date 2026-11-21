@@ -82,4 +82,8 @@
     <string name="widget_size_large">Grand</string>
     <string name="widget_size_xl">Très grand</string>
     <string name="widget_resize">Redimensionner : %1$s</string>
+    <string name="widget_remove">Supprimer le widget</string>
+    <string name="widget_remove_title">Supprimer le widget « %1$s » ?</string>
+    <string name="widget_remove_message">Supprimer ce widget n’efface aucune donnée de son app.</string>
+    <string name="widget_remove_button">Supprimer</string>
 </resources>

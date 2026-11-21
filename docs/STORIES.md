@@ -257,7 +257,7 @@ Screens: home-edit
 Depends: S-021
 Acceptance:
 - [unit] The appWidgetId is deleted from the host.
-Status: todo
+Status: done
 
 ### S-024 Glass frame for widgets
 As the user, I see widgets in a continuous-corner frame, and in the Clear look they turn see-through.

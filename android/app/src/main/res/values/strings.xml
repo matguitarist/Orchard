@@ -109,4 +109,9 @@
     <string name="widget_size_xl">Extra Large</string>
     <!-- TalkBack action on a widget in edit mode (S-022): "Resize to Medium". -->
     <string name="widget_resize">Resize to %1$s</string>
+    <!-- Removing a widget (S-023): the long-press menu's row, and the alert behind its "–". -->
+    <string name="widget_remove">Remove Widget</string>
+    <string name="widget_remove_title">Remove “%1$s” Widget?</string>
+    <string name="widget_remove_message">Removing this widget doesn’t delete any of its app’s data.</string>
+    <string name="widget_remove_button">Remove</string>
 </resources>

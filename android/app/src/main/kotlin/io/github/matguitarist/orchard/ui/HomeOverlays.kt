@@ -49,7 +49,10 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
                 val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
                 c.actions.openShortcut(s, bounds, options.toBundle())
             }
-        } + MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() }
+        } + listOfNotNull(
+            (hit.key as? WidgetKey)?.let { key -> MenuRow(stringResource(R.string.widget_remove)) { c.iconMenu = null; c.removingWidget = key } },
+            MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() },
+        )
         AnchoredMenu(rect, top = with(density) { safeTop.toPx() } + margin, bottom = geometry.dockTop) {
             GlassMenu(rows, look, metrics)
         }
@@ -62,6 +65,18 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
             onRemoveFromHome = { c.removing = null; c.actions.removeFromHome(app.key) },
             onUninstall = { c.removing = null; c.actions.uninstall(app) },
             onCancel = { c.removing = null },
+            modifier = Modifier.align(Alignment.Center),
+        )
+    }
+    c.removingWidget?.let { key ->
+        Scrim { }
+        val widget = c.layout.widgets[key]
+        val pkg = widget?.provider?.substringBefore('/')
+        val label = c.apps.values.firstOrNull { it.component.packageName == pkg && it.key.userSerial == widget?.userSerial }?.label.orEmpty()
+        RemoveWidgetAlert(
+            label, look, metrics,
+            onRemove = { c.removingWidget = null; c.actions.removeWidget(key) },
+            onCancel = { c.removingWidget = null },
             modifier = Modifier.align(Alignment.Center),
         )
     }

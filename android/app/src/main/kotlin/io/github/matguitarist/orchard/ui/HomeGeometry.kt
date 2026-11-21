@@ -44,6 +44,14 @@ class HomeGeometry(
     fun widgetWidth(columns: Int) = metrics.widgetWidth(columns).px()
     fun widgetHeight(rows: Int) = metrics.widgetHeight(rows).px()
 
+    /** Where a widget's "–" sits (S-023): just inside its frame's top-left corner. */
+    fun widgetBadgeCenter(widget: Rect) = widget.topLeft + Offset(metrics.widgetCorner.px() * WIDGET_BADGE_INSET, metrics.widgetCorner.px() * WIDGET_BADGE_INSET)
+
+    fun nearWidgetBadge(point: Offset, widget: Rect): Boolean {
+        val c = widgetBadgeCenter(widget)
+        return abs(point.x - c.x) <= badgeReach && abs(point.y - c.y) <= badgeReach
+    }
+
     /** A widget's resize handle (S-022): its bottom-right corner, a finger wide. */
     fun nearHandle(point: Offset, widget: Rect): Boolean {
         val corner = widget.bottomRight - Offset(metrics.widgetCorner.px() * 0.3f, metrics.widgetCorner.px() * 0.3f)
@@ -85,5 +93,7 @@ class HomeGeometry(
 
     companion object {
         val BADGE_TOUCH = 48.dp
+        /** A widget's badge center, in corner radii from its frame's top-left. */
+        const val WIDGET_BADGE_INSET = 0.35f
     }
 }

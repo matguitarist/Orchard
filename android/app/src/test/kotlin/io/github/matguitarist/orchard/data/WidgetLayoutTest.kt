@@ -116,6 +116,24 @@ class WidgetLayoutTest {
         assertEquals(two, LayoutPlanner.resizeWidget(two, a, WidgetSize.Small))
     }
 
+    @Test fun removingAWidgetDeletesItsIdFromTheHost() {
+        val layout = LayoutPlanner.addWidget(HomeLayout(1, apps(2)), widget(WidgetSize.Small), 0)
+        val key = layout.widgets.keys.single()
+        val deleted = mutableListOf<Int>()
+        val out = WidgetCleanup.remove(layout, key, WidgetIds { deleted += it })
+        assertEquals(listOf(7), deleted)
+        assertNull(out.placeOf(key))
+        assertTrue(out.widgets.isEmpty())
+        // Gone already: nothing more is deleted.
+        assertEquals(out, WidgetCleanup.remove(out, key, WidgetIds { deleted += it }))
+        assertEquals(1, deleted.size)
+    }
+
+    @Test fun idsNoWidgetUsesAreStale() {
+        val layout = LayoutPlanner.addWidget(HomeLayout(1, emptyList()), widget(WidgetSize.Small), 0)
+        assertEquals(listOf(3, 9), WidgetCleanup.stale(intArrayOf(3, 7, 9), layout))
+    }
+
     @Test fun reconcileAndRemoveKeepOrDropTheRecord() {
         val layout = LayoutPlanner.addWidget(HomeLayout(1, apps(2)), widget(WidgetSize.Small), 0)
         val key = layout.widgets.keys.single()

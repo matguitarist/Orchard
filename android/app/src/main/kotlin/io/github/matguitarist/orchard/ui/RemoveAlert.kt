@@ -68,6 +68,41 @@ fun RemoveAlert(
     }
 }
 
+/** The alert behind a widget's "–" (S-023): its app's name, Remove in red, and Cancel. */
+@Composable
+fun RemoveWidgetAlert(
+    label: String,
+    look: GlassLook,
+    metrics: HomeMetrics,
+    onRemove: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = stringResource(R.string.widget_remove_title, label)
+    val ink = if (look.dark) Color.White else Color.Black
+    val shape = RoundedCornerShape(metrics.alertCorner)
+    Box(modifier.width(metrics.alertWidth).semantics { paneTitle = title }) {
+        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), shape))
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                title,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = TextStyle(color = ink, fontSize = (17f * metrics.scale).sp, fontWeight = FontWeight.SemiBold),
+            )
+            Text(
+                stringResource(R.string.widget_remove_message),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                textAlign = TextAlign.Center,
+                style = TextStyle(color = ink.copy(alpha = 0.8f), fontSize = (13f * metrics.scale).sp),
+            )
+            AlertButton(stringResource(R.string.widget_remove_button), DestructiveRed, look, metrics, onRemove)
+            AlertButton(stringResource(R.string.cancel), ink, look, metrics, onCancel, bold = true)
+        }
+    }
+}
+
 @Composable
 private fun AlertButton(label: String, color: Color, look: GlassLook, metrics: HomeMetrics, onClick: () -> Unit, bold: Boolean = false) {
     Box(

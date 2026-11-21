@@ -37,3 +37,23 @@ enum class WidgetSize(val id: String, val columns: Int, val rows: Int) {
 
 /** An Android widget on a page: its id in Orchard's AppWidgetHost, its provider and profile, its size. */
 data class Widget(val appWidgetId: Int, val provider: String, val userSerial: Long, val size: WidgetSize)
+
+/** What the layout needs of Orchard's AppWidgetHost: giving a bound id back. */
+fun interface WidgetIds {
+    fun delete(appWidgetId: Int)
+}
+
+object WidgetCleanup {
+    /** The "–" on a widget (S-023): off its page, and its id deleted from the host so its app stops updating it. */
+    fun remove(layout: HomeLayout, key: WidgetKey, ids: WidgetIds): HomeLayout {
+        val widget = layout.widgets[key] ?: return layout
+        ids.delete(widget.appWidgetId)
+        return LayoutPlanner.removeWidget(layout, key)
+    }
+
+    /** Ids the host still holds that no widget on the pages uses: left by a crash mid-add, or a restored layout. */
+    fun stale(hostIds: IntArray, layout: HomeLayout): List<Int> {
+        val used = layout.widgets.values.mapTo(HashSet()) { it.appWidgetId }
+        return hostIds.filter { it !in used }
+    }
+}

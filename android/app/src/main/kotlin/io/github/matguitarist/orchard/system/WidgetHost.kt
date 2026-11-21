@@ -15,6 +15,7 @@ import android.util.SizeF
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import io.github.matguitarist.orchard.data.WidgetIds
 import io.github.matguitarist.orchard.data.WidgetSize
 
 /** One widget the gallery offers (S-021): its provider, its name and description, and the sizes it takes. */
@@ -27,7 +28,7 @@ class WidgetApp(val packageName: String, val user: UserHandle, val label: String
  * Orchard's AppWidgetHost (S-021): binds the widgets added from the gallery, makes their views, and lets
  * them go. Android keeps the bound ids across restarts; layout.db keeps where each one sits.
  */
-class WidgetHost(private val context: Context) {
+class WidgetHost(private val context: Context) : WidgetIds {
     private val manager = AppWidgetManager.getInstance(context)
     private val host = AppWidgetHost(context, HOST_ID)
     private val users = context.getSystemService(UserManager::class.java)
@@ -95,7 +96,10 @@ class WidgetHost(private val context: Context) {
     fun configure(activity: Activity, id: Int, requestCode: Int) =
         host.startAppWidgetConfigureActivityForResult(activity, id, 0, requestCode, null)
 
-    fun delete(id: Int) = runCatching { host.deleteAppWidgetId(id) }.let { }
+    override fun delete(appWidgetId: Int) = runCatching { host.deleteAppWidgetId(appWidgetId) }.let { }
+
+    /** Every id bound to Orchard's host. */
+    fun boundIds(): IntArray = runCatching { host.appWidgetIds }.getOrDefault(IntArray(0))
 
     fun serialOf(user: UserHandle): Long = users.getSerialNumberForUser(user)
 

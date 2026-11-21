@@ -20,6 +20,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -90,6 +93,21 @@ fun WidgetItem(
             }
             // The resize handle (S-022): a white arc hugging the bottom-right corner, in edit mode.
             if (c.editing && live && c.drag == null) ResizeHandle(metrics, Modifier.matchParentSize())
+            // The "–" (S-023), just inside the top-left corner, with a finger-sized target.
+            if (c.editing && live) {
+                val inset = metrics.widgetCorner * HomeGeometry.WIDGET_BADGE_INSET
+                val removeLabel = stringResource(R.string.remove_badge, label)
+                Box(
+                    Modifier
+                        .offset(inset - HomeGeometry.BADGE_TOUCH / 2, inset - HomeGeometry.BADGE_TOUCH / 2)
+                        .size(HomeGeometry.BADGE_TOUCH)
+                        .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) { c.removingWidget = key }
+                        .semantics { contentDescription = removeLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    RemoveBadge(Modifier.size(metrics.deleteBadge))
+                }
+            }
         }
         if (label.isNotEmpty()) IconLabel(label, metrics, Modifier.fillMaxWidth().padding(top = metrics.labelGap))
     }

@@ -77,6 +77,8 @@ class HomeActions(
     val widgetSizes: (Int, Float, Float) -> List<WidgetSize> = { _, _, _ -> emptyList() },
     /** Resizes a widget on its page; false when it would cover another widget. */
     val setWidgetSize: (WidgetKey, WidgetSize) -> Boolean = { _, _ -> false },
+    /** The remove alert's Remove, for a widget (S-023). */
+    val removeWidget: (WidgetKey) -> Unit = {},
 )
 
 /** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */
@@ -138,6 +140,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var librarySearch by mutableStateOf(false)
     /** The category menu of an app long-pressed in the App Library (S-017). */
     var categoryMenu by mutableStateOf<CategoryMenu?>(null)
+    /** The widget whose remove alert is open (S-023). */
+    var removingWidget by mutableStateOf<WidgetKey?>(null)
     /** A widget's handle, held (S-022). */
     var resizing by mutableStateOf<Resizing?>(null)
     /** The widget gallery, open (S-021). */
@@ -365,7 +369,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
 
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
-        override val enabled get() = iconMenu == null && !editMenu && removing == null && openFolder == null &&
+        override val enabled get() = iconMenu == null && !editMenu && removing == null && removingWidget == null && openFolder == null &&
             libraryGroup == null && !librarySearch && categoryMenu == null && pagesDraft == null && !widgetGallery && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
@@ -388,6 +392,11 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
             if (geometry.inChrome(point)) return true
             val l = layout
             return l.dock.any { it.key !is FolderKey && geometry.nearBadge(point, geometry.dockIcon((it.place as Place.Dock).slot, l.dock.size)) } ||
+                l.page(pager.currentPage).any { item ->
+                    val cell = item.place as Place.Cell
+                    val (columns, rows) = l.spanOf(item.key)
+                    item.key is WidgetKey && geometry.nearWidgetBadge(point, geometry.itemRect(geometry.cellIcon(cell.x, cell.y), columns, rows))
+                } ||
                 l.page(pager.currentPage).any { it.key !is FolderKey && it.key !is WidgetKey && (it.place as Place.Cell).let { c -> geometry.nearBadge(point, geometry.cellIcon(c.x, c.y)) } }
         }
         override fun onLongPress(hit: IconHit) {
