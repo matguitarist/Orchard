@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +117,7 @@ fun LibrarySearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) { focus.requestFocus() }
 
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (look.dark) 0.45f else 0.22f))) {
+        Box(Modifier.fillMaxSize().searchScrim(close).background(Color.Black.copy(alpha = if (look.dark) 0.45f else 0.22f))) {
             Column(Modifier.fillMaxSize().padding(top = safeTop + (32 * s).dp).imePadding()) {
                 Row(Modifier.padding(start = (31 * s).dp).height((48 * s).dp), verticalAlignment = Alignment.CenterVertically) {
                     SearchField(query, { query = it }, look, metrics, focus, Modifier.width((303 * s).dp).fillMaxHeight()) {
@@ -171,6 +172,12 @@ private fun open(c: HomeController, app: AppEntry, bounds: Rect?) {
     val b = bounds ?: Rect()
     c.open(app, b, ActivityOptions.makeBasic().toBundle())
 }
+
+/**
+ * The dimmed backdrop of a search list: it takes every touch that lands on it, so the icons and pages under it
+ * never open, and a tap on an empty spot runs [onTap]. Rows and the field keep their own taps.
+ */
+internal fun Modifier.searchScrim(onTap: () -> Unit): Modifier = pointerInput(onTap) { detectTapGestures { onTap() } }
 
 @Composable
 internal fun SearchField(

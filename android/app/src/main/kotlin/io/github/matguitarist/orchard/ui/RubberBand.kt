@@ -35,8 +35,9 @@ class RubberBandOverscroll(private val start: EdgePull? = null) : OverscrollEffe
 
     override fun applyToScroll(delta: Offset, source: NestedScrollSource, performScroll: (Offset) -> Offset): Offset {
         // While the Today View is coming in (S-050), the finger moves it and the pages stay.
+        // The pager's own moves after a fling (SideEffect) are eaten: they used to stop its settle half way.
         if (start != null && start.inProgress) {
-            start.drag(delta.x)
+            if (source == NestedScrollSource.UserInput) start.drag(delta.x)
             return delta
         }
         // Moving back toward the edge undoes the pull before the pages scroll again.

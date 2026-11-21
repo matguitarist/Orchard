@@ -25,6 +25,7 @@ class TodayReveal(private val scope: CoroutineScope) : EdgePull {
     override val inProgress get() = share > 0f
 
     override fun drag(delta: Float) {
+        if (delta == 0f) return
         settle?.cancel()
         share = (share + delta / width).coerceIn(0f, 1f)
     }

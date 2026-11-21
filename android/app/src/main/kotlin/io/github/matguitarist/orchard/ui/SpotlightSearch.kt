@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -75,7 +74,7 @@ import kotlinx.coroutines.withContext
 /**
  * Search from any page (S-049), opened by a swipe down or the Search pill: before a query, the apps opened
  * last; then apps (hidden ones too), contacts and the phone's settings. Same field and rows as App Library
- * search (S-016).
+ * search (S-016). A tap on an empty spot, or Back, closes it.
  */
 @Composable
 fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop: Dp, launches: Map<AppKey, LaunchStats>) {
@@ -113,21 +112,15 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
             c.open(app, bounds ?: Rect(), ActivityOptions.makeBasic().toBundle())
         }
 
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (look.dark) 0.45f else 0.22f))) {
+        // A tap anywhere but a result or the field closes Search; nothing under it gets the touch.
+        Box(Modifier.fillMaxSize().searchScrim(close).background(Color.Black.copy(alpha = if (look.dark) 0.45f else 0.22f))) {
             Column(Modifier.fillMaxSize().padding(top = safeTop + (32 * s).dp).imePadding()) {
-                Row(Modifier.padding(start = (31 * s).dp).height((48 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-                    SearchField(
-                        query, { query = it }, look, metrics, focus, Modifier.width((303 * s).dp).fillMaxHeight(),
-                        placeholder = stringResource(R.string.pill_search),
-                    ) {
-                        results.apps.firstOrNull()?.let { openApp(it, null) }
-                    }
-                    Text(
-                        stringResource(R.string.cancel),
-                        modifier = Modifier.padding(start = (16 * s).dp).clickable(role = Role.Button, onClick = close),
-                        maxLines = 1,
-                        style = TextStyle(color = SearchInk, fontSize = (17 * s / fontScale).sp),
-                    )
+                SearchField(
+                    query, { query = it }, look, metrics, focus,
+                    Modifier.padding(horizontal = (31 * s).dp).fillMaxWidth().height((48 * s).dp),
+                    placeholder = stringResource(R.string.pill_search),
+                ) {
+                    results.apps.firstOrNull()?.let { openApp(it, null) }
                 }
                 Spacer(Modifier.height((12 * s).dp))
                 if (query.isNotBlank() && results.isEmpty) {
