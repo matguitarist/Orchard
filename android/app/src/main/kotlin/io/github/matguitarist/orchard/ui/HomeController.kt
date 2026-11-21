@@ -378,7 +378,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         // Lifted before resting: it lands where the finger is.
         val target = d.pending ?: d.target
         val accepted = target != null && actions.move(d.key, target)
-        val after = if (accepted) LayoutPlanner.move(before, d.key, target!!) ?: before else before
+        val after = if (accepted) LayoutPlanner.move(before, d.key, target) ?: before else before
         if (!accepted && target is Place.Dock) haptics.performHapticFeedback(HapticFeedbackType.Reject)
         // The icon flies to its cell; a refused drop springs back with a bounce.
         topLeftOf(d.key, after)?.let { fly(d, it, accepted) }

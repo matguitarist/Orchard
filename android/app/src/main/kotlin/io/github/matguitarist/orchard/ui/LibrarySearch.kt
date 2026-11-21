@@ -1,6 +1,5 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.app.ActivityOptions
 import android.graphics.Rect
@@ -61,7 +60,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,7 +75,6 @@ import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppSearch
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.launch
 

@@ -10,7 +10,6 @@ import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.ShortcutEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
@@ -54,7 +52,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
                 MenuRow(stringResource(R.string.widget_unstack)) { c.iconMenu = null; c.actions.unstack(key) }
             },
             (hit.key as? WidgetKey)?.let { c.layout.widgets[it] }?.takeIf { it.stack.isNotEmpty() }?.let { stack ->
-                val key = hit.key as WidgetKey
+                val key = hit.key
                 MenuRow(stringResource(R.string.widget_smart_rotate), checked = stack.smartRotate) {
                     c.iconMenu = null
                     c.actions.setSmartRotate(key, !stack.smartRotate)

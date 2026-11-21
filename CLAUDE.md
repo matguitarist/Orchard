@@ -18,7 +18,7 @@ An iOS 27-style Home Screen (launcher) for the owner's Pixel 10 Pro XL. Kotlin, 
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH
 cd android && ./gradlew -q :app:assembleDebug -PtestCopy && ./gradlew -q :app:testDebugUnitTest
 ```
-- Packages: `io.github.matguitarist.orchard` (release), `.debug` (the copy the owner uses as Home app: never clear it), `.test` (`-PtestCopy`, for checks; uninstall after).
+- Packages: `io.github.matguitarist.orchard` (release), `.test` (the owner's Home app for now: never clear it), `.debug`. `-PtestCopy` builds a debuggable `.test` for checks; `tools/install-android.sh test` installs the `daily` build type instead: `.test` optimized like a release (R8, not debuggable, debug-signed), about twice as smooth. `run-as` doesn't work on it; Export Layout does.
 - Install on the Pixel with `tools/install-android.sh [test|debug]`. It keeps the Home role: a plain `adb install -r` drops it and makes Android show its "choose a Home app" picker on the owner's phone.
 - iOS reference: `tools/ios-reference.sh [light|dark]` drives the simulator's SpringBoard (XCUITest), and `swift tools/side-by-side.swift a.png b.png out.png` compares two shots.
 - Pin adb to the Pixel: `export ANDROID_SERIAL=$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')`.

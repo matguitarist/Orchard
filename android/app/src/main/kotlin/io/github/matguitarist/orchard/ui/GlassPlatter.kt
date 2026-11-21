@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -47,6 +46,8 @@ fun GlassPlatter(
     shape: Shape,
     blur: Dp,
     modifier: Modifier = Modifier,
+    /** False when the parent already clips to [shape] (a widget's frame): one mask layer instead of two. */
+    clip: Boolean = true,
 ) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
@@ -62,7 +63,7 @@ fun GlassPlatter(
                 origin = it.positionInRoot()
                 rootSize = it.findRootCoordinates().size
             }
-            .clip(shape),
+            .then(if (clip) Modifier.maskClip(shape) else Modifier),
     ) {
         if (glass && rootSize != IntSize.Zero) {
             // Compose's blur radius as a Gaussian sigma, as BlurEffect converts it.

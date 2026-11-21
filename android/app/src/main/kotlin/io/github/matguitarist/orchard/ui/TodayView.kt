@@ -167,8 +167,8 @@ private fun TodayWidget(c: HomeController, widget: Widget, look: GlassLook, metr
     val width = metrics.widgetWidth(widget.size.columns)
     val height = metrics.widgetHeight(widget.size.rows)
     val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
-    Box(Modifier.size(width, height).clip(shape)) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+    Box(Modifier.size(width, height).maskClip(shape)) {
+        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
         val builtIn = widget.builtIn
         if (builtIn != null) {
             BuiltInWidgetContent(

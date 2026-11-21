@@ -105,8 +105,8 @@ fun WidgetItem(
             // The frame (S-024): glass in the widget's continuous-corner shape, the widget clipped to it on top.
             // A widget without a background of its own shows the glass; in the Clear look, every widget does.
             val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
-            Box(Modifier.fillMaxSize().clip(shape)) {
-                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+            Box(Modifier.fillMaxSize().maskClip(shape)) {
+                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
                 @Composable
                 fun Member(member: Widget) = key(member.appWidgetId, member.builtIn) {
                     val builtIn = member.builtIn

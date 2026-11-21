@@ -28,6 +28,14 @@ android {
             applicationIdSuffix = ".benchmark"
             buildConfigField("boolean", "SKIP_WELCOME", "true")
         }
+        // The copy the owner uses as Home app (.test), built like a release for speed: R8, not debuggable, and
+        // signed with the debug key so it installs over the debug .test copy and keeps its layout.
+        create("daily") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".test"
+        }
         debug {
             // Its own id, so a test build never replaces the copy the owner uses as Home app.
             applicationIdSuffix = if (project.hasProperty("testCopy")) ".test" else ".debug"

@@ -65,7 +65,6 @@ import io.github.matguitarist.orchard.data.AppLibrary
 import io.github.matguitarist.orchard.data.LaunchStats
 import io.github.matguitarist.orchard.data.LibraryApp
 import io.github.matguitarist.orchard.data.ProfileState
-import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.Place
@@ -75,6 +74,7 @@ import io.github.matguitarist.orchard.system.NotificationShade
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -154,8 +154,9 @@ fun HomeScreen(
 
     // iOS keeps the wallpaper still while the pages slide; Settings can make it pan, the App Library included (S-046).
     val panPages = { pager.pageCount }
-    val wallpaperX = remember(pager, panWallpaper) {
-        { WallpaperScroll.of(pager.currentPage + pager.currentPageOffsetFraction, panPages(), panWallpaper) }
+    // Still, it reads nothing: every glass surface reads it while drawing, and a read of the pager redrew them all on every frame of a swipe.
+    val wallpaperX: () -> Float = remember(pager, panWallpaper) {
+        if (panWallpaper) { { WallpaperScroll.of(pager.currentPage + pager.currentPageOffsetFraction, panPages(), true) } } else { { WallpaperScroll.of(0f, 1, false) } }
     }
     val look = GlassLook(wallpaper, wallpaperX, frostedGlass, dark, clear = iconStyle.look == IconLook.Clear)
     ReportWallpaperOffsets(pager, panWallpaper)
@@ -165,10 +166,6 @@ fun HomeScreen(
         if (!c.closeTopmost()) pager.animateScrollToPage(0)
     }
 
-    var showDots by remember { mutableStateOf(false) }
-    LaunchedEffect(pager.isScrollInProgress) {
-        if (pager.isScrollInProgress) showDots = true else { delay(DOTS_LINGER_MS); showDots = false }
-    }
     c.wobble = if (editing && !reduceMotion) {
         rememberInfiniteTransition(label = "jiggle").animateFloat(
             0f, 1f, infiniteRepeatable(tween(JIGGLE_MS, easing = LinearEasing)), label = "jiggle",
@@ -213,7 +210,8 @@ fun HomeScreen(
             }
             c.geometry = geometry
             val columnInset = with(density) { ((metrics.columnPitch - metrics.iconSize) / 2).toPx() }
-            LaunchedEffect(pager.currentPage) { c.drag?.let(c::retarget) }
+            // Collected, not read while composing: a read would recompose the whole screen as each swipe turns the page.
+            LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { c.drag?.let(c::retarget) } }
 
             // Swipe home into the icon (S-009): the dock's icons always show; a page's only when it's the one showing.
             if (icons != null) {
@@ -324,21 +322,9 @@ fun HomeScreen(
                         }
                     }
                 }
-                PagePill(
-                    pageCount = c.pageCount,
-                    currentPage = pager.currentPage,
-                    position = { pager.currentPage + pager.currentPageOffsetFraction },
-                    // In edit mode the page dots replace the pill, as on iOS.
-                    showDots = showDots || editing,
-                    onPage = { scope.launch { pager.animateScrollToPage(it) } },
-                    onSearch = { if (!editing) c.spotlight = true },
-                    wallpaper = wallpaper,
-                    wallpaperX = wallpaperX,
-                    frosted = frostedGlass,
-                    dark = dark,
-                    metrics = metrics,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.pillBottom)
-                        .graphicsLayer { alpha = 1f - libraryShare() },
+                HomePill(
+                    c, editing, look, metrics,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.pillBottom).graphicsLayer { alpha = 1f - libraryShare() },
                 )
                 // The dock stays still while the pages slide.
                 GlassPlatter(
@@ -410,6 +396,37 @@ fun HomeScreen(
             }
         }
     }
+}
+
+/**
+ * The pill, which turns into the page dots while the pages move (and in edit mode). Its own composable, so the
+ * page and scroll changes it reads recompose it alone, not the whole Home Screen.
+ */
+@Composable
+private fun HomePill(c: HomeController, editing: Boolean, look: GlassLook, metrics: HomeMetrics, modifier: Modifier) {
+    val pager = c.pager
+    val scope = rememberCoroutineScope()
+    var showDots by remember { mutableStateOf(false) }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.isScrollInProgress }.collectLatest { moving ->
+            if (moving) showDots = true else { delay(DOTS_LINGER_MS); showDots = false }
+        }
+    }
+    PagePill(
+        pageCount = c.pageCount,
+        currentPage = pager.currentPage,
+        position = { pager.currentPage + pager.currentPageOffsetFraction },
+        // In edit mode the page dots replace the pill, as on iOS.
+        showDots = showDots || editing,
+        onPage = { scope.launch { pager.animateScrollToPage(it) } },
+        onSearch = { if (!editing) c.spotlight = true },
+        wallpaper = look.wallpaper,
+        wallpaperX = look.wallpaperX,
+        frosted = look.frosted,
+        dark = look.dark,
+        metrics = metrics,
+        modifier = modifier,
+    )
 }
 
 private const val DOTS_LINGER_MS = 900L

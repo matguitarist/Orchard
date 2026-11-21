@@ -193,7 +193,7 @@ object LayoutPlanner {
         if (item == null && !fromFolder) return null
         if (item?.place == target) return layout
         if (key is WidgetKey && target !is Place.Cell) return null
-        val without = if (fromFolder) takeFromFolder(layout, key as AppKey) else remove(layout, key)
+        val without = if (fromFolder) takeFromFolder(layout, key) else remove(layout, key)
         return when (target) {
             is Place.Dock -> {
                 val dock = without.dock.map { it.key }
