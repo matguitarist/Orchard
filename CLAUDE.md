@@ -19,6 +19,8 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/
 cd android && ./gradlew -q :app:assembleDebug -PtestCopy && ./gradlew -q :app:testDebugUnitTest
 ```
 - Packages: `io.github.matguitarist.orchard` (release), `.debug` (the copy the owner uses as Home app: never clear it), `.test` (`-PtestCopy`, for checks; uninstall after).
+- Install on the Pixel with `tools/install-android.sh [test|debug]`. It keeps the Home role: a plain `adb install -r` drops it and makes Android show its "choose a Home app" picker on the owner's phone.
+- iOS reference: `tools/ios-reference.sh [light|dark]` drives the simulator's SpringBoard (XCUITest), and `swift tools/side-by-side.swift a.png b.png out.png` compares two shots.
 - Pin adb to the Pixel: `export ANDROID_SERIAL=$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')`.
 
 ## Rules

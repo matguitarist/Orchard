@@ -20,15 +20,44 @@ Notes: the dock's glass bends the wallpaper lines at its edges (lensing).
 ## 02-home-dark.png
 Page: Home, dark appearance. Same layout. The wallpaper switches to its dark version, the Calendar widget turns dark, and the glass gets darker. App icons stay in the Default look.
 
-## To capture (S-002, through a springboard UI test, since this Xcode has no Simulator.app)
-- 03 edit mode (jiggle, "–" badges, Edit/Done)
-- 04 the wallpaper long-press menu
-- 05 the Customize sheet in each look
-- 06 a folder, closed and open
-- 07 App Library, then its search list
-- 08 the widget gallery
-- 09 Edit Pages
-- 10 app open/close recordings (`simctl io recordVideo`)
+## Captured by tools/ios-reference.sh (docs/screens/light/ and dark/)
+Each PNG has a .txt beside it: SpringBoard's element tree, with frames in points. The measurements are in docs/METRICS.md.
+
+### 03-icon-menu
+Long-press on a widget stack.
+- Above the menu: a row of size choices (S, M, L, XL).
+- Glass menu: "Modifier « Calendrier »", "Modifier la pile", "Modifier l'écran d'accueil", "Supprimer la pile" (red).
+- A keyboard tip sheet happened to open at the bottom; ignore it.
+
+### 04-edit-mode
+- Every item jiggles, with a "–" badge on its top-left.
+- Top left: a glass capsule with a wallpaper/brush glyph (the edit menu). Top right: a glass capsule with ✓ (Done).
+- Page dots, also in a glass capsule, replace the search pill.
+- Widgets get a resize handle at their bottom-right corner.
+
+### 05-edit-menu
+The top-left button opens a glass menu: Ajouter un widget, Personnaliser, Modifier le fond d'écran, Modifier les pages.
+
+### 06-customize
+A bottom glass sheet titled "Personnaliser", with 4 looks: Par défaut, Sombre, Transparent, Teinté. The previews are glyphs on tiles, and the selected look sits in a capsule. Customize opens on the normal Home Screen, not in edit mode.
+
+### 07-widget-gallery
+A bottom sheet with a search field ("Rechercher des widgets") and a list of apps, each with its icon and name, sorted A to Z.
+
+### 08 to 10 folder
+Not captured: test08Folder dragged the wrong items. Fix the icon indices before M2.
+
+### 11-app-library
+- Search field at the top ("Bibliothèque d'apps"), as a glass capsule.
+- Category tiles in 2 columns, on glass. A tile with fewer than 4 apps shows them large. A full tile shows 3 large icons and a 2×2 mini grid.
+- Category name under each tile.
+- The wallpaper is blurred behind the whole page.
+
+### 12-app-library-search
+Search field focused: the A–Z list. Checked again in S-016.
+
+### 13-wallpaper-press
+Long-press on the wallpaper: goes straight into edit mode (same as 04).
 
 ## Navigation map
 - Home pages ← swipe → App Library (last page on the right)

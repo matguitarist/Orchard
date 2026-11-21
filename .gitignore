@@ -8,3 +8,6 @@ android/.kotlin/
 dist/
 # Reference screenshots of iOS stay local (docs/screens/INDEX.md).
 docs/screens/*.png
+tools/ios-reference/*.xcodeproj/
+docs/screens/light/
+docs/screens/dark/

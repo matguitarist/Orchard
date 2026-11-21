@@ -1,0 +1,56 @@
+package io.github.matguitarist.orchard.ui.theme
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * The iOS 27 Home Screen measurements (docs/METRICS.md), in iOS points, scaled to this screen:
+ * every length is points × (screen width in dp ÷ 440).
+ */
+class HomeMetrics(screenWidthDp: Float) {
+    val scale: Float = screenWidthDp / IOS_WIDTH
+
+    private fun pt(points: Float): Dp = (points * scale).dp
+
+    val iconSize: Dp = pt(ICON)
+    val columnPitch: Dp = pt(COLUMN_PITCH)
+    /** Whatever the 4 columns leave, split evenly: 34.85 pt on iOS. */
+    val sideMargin: Dp = pt((IOS_WIDTH - 3 * COLUMN_PITCH - ICON) / 2)
+    val rowPitch: Dp = pt(108.67f)
+    val gridTopBelowSafeArea: Dp = pt(32f)
+    val labelGap: Dp = pt(3f)
+    val labelHeight: Dp = pt(19.7f)
+    val labelFont: TextUnit = (12f * scale).sp
+
+    /** Corner radius of the continuous icon shape. */
+    val iconCorner: Dp = pt(68f * ICON_CORNER_RATIO)
+
+    val pillWidth: Dp = pt(104f)
+    val pillHeight: Dp = pt(30f)
+    val pillAboveDock: Dp = pt(28f)
+    val dockHeight: Dp = pt(116f)
+    val dockSideInset: Dp = pt(18f)
+    val dockBottomInset: Dp = pt(18.6f)
+    val deleteBadge: Dp = pt(26f)
+
+    /** Left edge of a cell's icon image, from the screen's left edge. */
+    fun iconLeft(column: Int): Dp = sideMargin + columnPitch * column
+
+    /** Top edge of a cell's icon image, from the grid's top. */
+    fun iconTop(row: Int): Dp = rowPitch * row
+
+    /** A widget covering [columns] × [rows] cells, iOS's rule: pitch × (n − 1) + icon + 2 × 3.97 pt. */
+    fun widgetWidth(columns: Int): Dp = columnPitch * (columns - 1) + iconSize + pt(2 * WIDGET_OUTSET)
+    fun widgetHeight(rows: Int): Dp = if (rows == 2) widgetWidth(2) else rowPitch * (rows - 1) + iconSize + pt(2 * WIDGET_OUTSET)
+
+    companion object {
+        const val IOS_WIDTH = 440f
+        const val ICON_CORNER_RATIO = 0.2237f
+        const val WIDGET_OUTSET = 3.97f
+        const val ICON = 68f
+        /** From the first image's left edge (34.7) to the fourth's (337.0), over 3. */
+        const val COLUMN_PITCH = 100.77f
+    }
+}

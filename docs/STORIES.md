@@ -36,7 +36,7 @@ Acceptance:
 - [snap] The spacing tokens (icon, column and row pitch, top inset, pill and dock position) are measured from simulator screenshots and kept in docs/METRICS.md.
 - [snap] The Orchard home and the iOS reference, scaled to the same width, line up within 2 dp per cell.
 - [manual] The missing reference screens (edit mode, folder, App Library, Customize) are captured into docs/screens.
-Status: todo
+Status: done 2026-11-21
 
 ### S-003 See my apps on Home pages
 As the user, I see every app in a 4×6 grid of squircle icons with labels, spread over pages.

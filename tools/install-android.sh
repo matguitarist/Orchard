@@ -1,0 +1,20 @@
+#!/bin/zsh
+# Builds and installs an Orchard copy on the Pixel, and keeps the Home role if that copy held it.
+# Reinstalling a Home app drops its role and Android shows its "choose a Home app" picker.
+# Usage: tools/install-android.sh [test|debug]   (test is the default: io.github.matguitarist.orchard.test)
+set -euo pipefail
+ROOT="${0:A:h:h}"
+COPY=${1:-test}
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH
+export ANDROID_SERIAL=$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')
+[[ -n "$ANDROID_SERIAL" ]] || { echo "Connect the Pixel and unlock it."; exit 1; }
+PKG=io.github.matguitarist.orchard.$COPY
+FLAG=""; [[ $COPY == test ]] && FLAG="-PtestCopy"
+(cd "$ROOT/android" && ./gradlew -q :app:assembleDebug $FLAG 2>&1 | grep -v "SDK XML" || true)
+WAS_HOME=$(adb shell cmd role get-role-holders --user 0 android.app.role.HOME | tr -d '\r')
+adb install -r "$ROOT/android/app/build/outputs/apk/debug/app-debug.apk" >/dev/null
+if [[ "$WAS_HOME" == "$PKG" ]]; then
+  adb shell cmd role add-role-holder --user 0 android.app.role.HOME "$PKG" 0
+  adb shell input keyevent KEYCODE_HOME
+fi
+echo "installed $PKG (Home role: $(adb shell cmd role get-role-holders --user 0 android.app.role.HOME | tr -d '\r'))"
