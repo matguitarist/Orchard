@@ -155,6 +155,15 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     lateinit var actions: HomeActions
     lateinit var pager: PagerState
     lateinit var geometry: HomeGeometry
+    /** Called as an app opens: the wallpaper zooms with it (S-040). */
+    var onLaunch: () -> Unit = {}
+
+    /** Opens an app from any icon. */
+    fun open(app: AppEntry, bounds: Rect, options: Bundle) {
+        onLaunch()
+        actions.open(app, bounds, options)
+    }
+
     /** Remove animations is on (S-039): folders fade in place instead of zooming. */
     var reduceMotion = false
     /** The jiggle's phase, 0 to 1, while edit mode is on and animations are allowed. */

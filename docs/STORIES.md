@@ -409,7 +409,8 @@ Screens: home
 Depends: S-038
 Acceptance:
 - [live] The in-app wallpaper copy scales 1.0→1.08 in sync with the launch.
-Status: todo
+Checked 2026-11-21 on the Pixel 7: tapping an icon zooms the wallpaper copy (and the glass with it) to 1.08 over the system's 155 ms open; when Orchard shows again it settles back with a spring, still moving about 450 ms after Home appears in a screen recording, most of it under the app's closing window. Off with Remove animations. An app that fails to open settles back after 700 ms.
+Status: done
 
 ## M6 System (0.6)
 The Android parts that make it a daily driver.

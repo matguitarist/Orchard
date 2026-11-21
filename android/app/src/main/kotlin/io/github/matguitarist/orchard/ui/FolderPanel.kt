@@ -225,7 +225,7 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
                                 val position by animateIntOffsetAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "folder")
                                 AppIcon(
                                     app, metrics,
-                                    onOpen = if (c.editing) null else c.actions.open,
+                                    onOpen = if (c.editing) null else c::open,
                                     showLabel = true,
                                     modifier = Modifier.offset { position },
                                     jiggle = c.jiggleOf(appKey),

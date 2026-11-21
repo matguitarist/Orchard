@@ -111,6 +111,23 @@ fun HomeScreen(
 
     val c = remember { HomeController(scope, haptics) }
     c.reduceMotion = reduceMotion
+    // The wallpaper zooms in as an app opens and settles when Orchard shows again (S-040); not with Remove animations.
+    val zoom = LocalWallpaperZoom.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    c.onLaunch = {
+        if (!reduceMotion) scope.launch {
+            zoom.launch()
+            // An app that didn't open leaves Orchard in front: settle back.
+            delay(LAUNCH_SETTLE_MS)
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) zoom.settle()
+        }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (!reduceMotion) scope.launch { zoom.away() }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) {
+        scope.launch { zoom.settle() }
+    }
     // Kept current on every composition, like rememberUpdatedState: the gesture handler reads them later.
     c.layout = layout
     c.apps = apps
@@ -278,7 +295,7 @@ fun HomeScreen(
                     overscrollEffect = remember { RubberBandOverscroll() },
                 ) { index ->
                     if (index >= c.pageCount) {
-                        AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = actions.open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) })
+                        AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = c::open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) })
                         return@HorizontalPager
                     }
                     // Each page draws into its own layer, so sliding it only moves the layer.
@@ -386,6 +403,8 @@ fun HomeScreen(
 }
 
 private const val DOTS_LINGER_MS = 900L
+/** How long after an app's launch Orchard still in front means it didn't open. */
+private const val LAUNCH_SETTLE_MS = 700L
 private const val EDGE_HOLD_MS = 600L
 /** How long a dragged app must hover over another to make a folder, as on iOS. */
 private const val MERGE_HOLD_MS = 400L

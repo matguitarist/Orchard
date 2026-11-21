@@ -52,6 +52,7 @@ fun OrchardRoot(
         LocalTintPreview provides tintPreview,
         LocalTiltLight provides rememberTiltLight(),
         LocalGlassStrength provides state.glassStrength,
+        LocalWallpaperZoom provides remember { WallpaperZoom() },
     ) {
     Box(Modifier.fillMaxSize()) {
         HomeScreen(

@@ -165,7 +165,7 @@ fun LibrarySearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
 private fun open(c: HomeController, app: AppEntry, bounds: Rect?) {
     c.librarySearch = false
     val b = bounds ?: Rect()
-    c.actions.open(app, b, ActivityOptions.makeBasic().toBundle())
+    c.open(app, b, ActivityOptions.makeBasic().toBundle())
 }
 
 @Composable

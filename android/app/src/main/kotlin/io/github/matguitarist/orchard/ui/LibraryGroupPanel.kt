@@ -95,7 +95,7 @@ fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, 
                 ) {
                     items(tile.apps.mapNotNull { c.apps[it] }, key = { it.key.toString() }) { app ->
                         Box(Modifier.padding(bottom = (16 * s).dp), contentAlignment = Alignment.Center) {
-                            AppIcon(app, metrics, onOpen = { a, bounds, options -> c.libraryGroup = null; c.actions.open(a, bounds, options) }, showLabel = true)
+                            AppIcon(app, metrics, onOpen = { a, bounds, options -> c.libraryGroup = null; c.open(a, bounds, options) }, showLabel = true)
                         }
                     }
                 }

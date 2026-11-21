@@ -46,7 +46,7 @@ internal fun ItemIcon(
             val app = c.apps[key] ?: return
             AppIcon(
                 app, metrics,
-                onOpen = if (c.editing || !live) null else c.actions.open,
+                onOpen = if (c.editing || !live) null else c::open,
                 showLabel = showLabel,
                 modifier = modifier,
                 jiggle = if (live) c.jiggleOf(key) else null,

@@ -54,6 +54,7 @@ fun GlassPlatter(
     val light = LocalTiltLight.current
     val density = LocalDensity.current
     val strength = LocalGlassStrength.current
+    val zoom = LocalWallpaperZoom.current
     val tint = GlassStrength.tintScale(strength)
     Box(
         modifier
@@ -79,7 +80,7 @@ fun GlassPlatter(
                 val corner = lensCorner(shape, size, this)
                 val band = minOf(short * 0.32f, maxOf(corner, short * 0.18f) * 1.2f)
                 // The same crop as the full-screen wallpaper behind the pages.
-                val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), rootSize, wallpaperX())
+                val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), rootSize, wallpaperX(), zoom.scale.value)
                 lens.setFloatUniform("origin", origin.x, origin.y)
                 lens.setFloatUniform("size", size.width, size.height)
                 lens.setFloatUniform("cropOrigin", crop.offset.x.toFloat(), crop.offset.y.toFloat())
@@ -103,8 +104,9 @@ fun GlassPlatter(
 /** Where the wallpaper lands on screen: scaled to cover it, centered vertically, panned by [x] (0 left, 1 right). */
 class Crop(val offset: IntOffset, val size: IntSize)
 
-fun wallpaperCrop(image: IntSize, container: IntSize, x: Float = 0.5f): Crop {
-    val scale = maxOf(container.width.toFloat() / image.width, container.height.toFloat() / image.height)
+fun wallpaperCrop(image: IntSize, container: IntSize, x: Float = 0.5f, zoom: Float = 1f): Crop {
+    // Zoomed about the screen's center (S-040): the bigger image is still centered, and panned by [x].
+    val scale = maxOf(container.width.toFloat() / image.width, container.height.toFloat() / image.height) * zoom
     val w = (image.width * scale).toInt()
     val h = (image.height * scale).toInt()
     return Crop(IntOffset(((container.width - w) * x).toInt(), (container.height - h) / 2), IntSize(w, h))
@@ -113,8 +115,9 @@ fun wallpaperCrop(image: IntSize, container: IntSize, x: Float = 0.5f): Crop {
 /** Orchard's wallpaper copy, full screen, panned with the pages. */
 @Composable
 fun WallpaperCopy(wallpaper: ImageBitmap, wallpaperX: () -> Float, modifier: Modifier = Modifier) {
+    val zoom = LocalWallpaperZoom.current
     Canvas(modifier) {
-        val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), IntSize(size.width.toInt(), size.height.toInt()), wallpaperX())
+        val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), IntSize(size.width.toInt(), size.height.toInt()), wallpaperX(), zoom.scale.value)
         drawImage(wallpaper, dstOffset = crop.offset, dstSize = crop.size, filterQuality = FilterQuality.Medium)
     }
 }
