@@ -12,8 +12,22 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // The benchmark copy skips the welcome cards: it never holds the Home role.
+        buildConfigField("boolean", "SKIP_WELCOME", "false")
     }
     buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // A release build signed with the debug key, as its own app, for the macrobenchmarks (S-005).
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".benchmark"
+            buildConfigField("boolean", "SKIP_WELCOME", "true")
+        }
         debug {
             // Its own id, so a test build never replaces the copy the owner uses as Home app.
             applicationIdSuffix = if (project.hasProperty("testCopy")) ".test" else ".debug"
@@ -39,5 +53,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     testImplementation("junit:junit:4.13.2")
 }

@@ -37,6 +37,8 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.Orchard">
+        <!-- Lets the macrobenchmarks read frame timing from a release build (S-005). -->
+        <profileable android:shell="true" />
         <activity
             android:name=".HomeActivity"
             android:exported="true"

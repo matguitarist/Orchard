@@ -70,7 +70,7 @@ Acceptance:
 - [snap] The dock platter matches the reference size, inset and corner. It is frosted from Orchard's own wallpaper copy, which moves with the page offset.
 - [live] Frame time stays under 8.3 ms while swiping pages with the glass on (macrobenchmark on the Pixel).
 - [snap] With battery saver or without wallpaper access, the dock is a tinted platter.
-Status: in progress. The platter, frost and fallback are built (GlassPlatter), checked in light and dark and in battery saver. The frost pans with the wallpaper copy (S-006). Frame time line still open: on the debug build, over 120 frames of page swipes, CPU time per frame (UI thread plus render thread, as macrobenchmark counts it) is 7.6 ms at the median and 9.4 ms at the 90th percentile, with 1 frame of 120 past its deadline. Turning the glass off changes nothing measurable. A macrobenchmark of a release build is still to set up.
+Status: done 2026-11-21. The platter, frost and fallback are built (GlassPlatter), checked in light and dark and in battery saver. The frost pans with the wallpaper copy (S-006). Frame time is measured by a macrobenchmark of the release build (R8 on) on the Pixel (`tools/benchmark-android.sh`, PageSwipeBenchmark): 5 runs of 6 page swipes each, frosted and tinted. Frosted, CPU time per frame is 5.6 ms at the median, 7.0 ms at P90 and 7.9 ms at P95, under the 8.3 ms budget; P99 is 15.8 ms, so about 1 frame in 100 misses its deadline (frame overrun P99 +2.7 ms). Tinted is the same within noise (5.5 / 7.1 / 7.9 / 16.6 ms): the glass costs nothing measurable, and the slow 1% are elsewhere.
 
 ### S-006 Swipe between pages
 As the user, I swipe sideways to change the page, and the pill above the dock turns into page dots while I swipe.

@@ -212,6 +212,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun nextStep(ctx: Application): WelcomeStep = when {
+        BuildConfig.SKIP_WELCOME -> WelcomeStep.Done
         !HomeRole.isHeld(ctx) -> WelcomeStep.Home
         !prefs.glassAsked && !WallpaperSource.hasAccess() -> WelcomeStep.Glass
         else -> WelcomeStep.Done
