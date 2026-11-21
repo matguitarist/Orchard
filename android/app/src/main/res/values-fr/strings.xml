@@ -36,6 +36,8 @@
     <string name="settings_on">Activé</string>
     <string name="settings_off">Désactivé</string>
     <string name="settings_wallpaper_footer">Orchard lit votre fond d’écran seulement pour dessiner le verre.</string>
+    <string name="settings_pan_wallpaper">Déplacer le fond avec les pages</string>
+    <string name="settings_pan_wallpaper_footer">Le fond d’écran glisse un peu quand vous changez de page. Désactivé, il reste immobile.</string>
     <string name="settings_layout">Disposition</string>
     <string name="settings_export_layout">Exporter la disposition…</string>
     <string name="settings_import_layout">Importer une disposition…</string>

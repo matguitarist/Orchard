@@ -47,6 +47,8 @@
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_footer">Orchard reads your wallpaper only to draw the glass.</string>
+    <string name="settings_pan_wallpaper">Move Wallpaper with Pages</string>
+    <string name="settings_pan_wallpaper_footer">The wallpaper slides a little as you change pages. Off, it stays still, as on iPhone.</string>
     <string name="settings_layout">Layout</string>
     <string name="settings_export_layout">Export Layout…</string>
     <string name="settings_import_layout">Import Layout…</string>

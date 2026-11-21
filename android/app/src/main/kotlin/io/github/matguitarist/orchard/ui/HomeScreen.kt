@@ -104,6 +104,8 @@ fun HomeScreen(
     customizing: Boolean = false,
     /** The work profile and private space, for their App Library tiles (S-042). */
     profiles: List<ProfileState> = emptyList(),
+    /** The wallpaper slides with the pages (S-046). */
+    panWallpaper: Boolean = false,
 ) {
     val dark = isSystemInDarkTheme()
     val density = LocalDensity.current
@@ -149,10 +151,13 @@ fun HomeScreen(
         AppLibrary.tiles(apps.values.map { LibraryApp(it.key, it.category, it.installedAt, it.profile) }, launches, System.currentTimeMillis(), profiles, layout.hidden)
     }
 
-    // iOS keeps the wallpaper still while the pages slide. (Panning it is a later choice in Settings.)
-    val wallpaperX = { WallpaperScroll.offset(0f, 1) }
+    // iOS keeps the wallpaper still while the pages slide; Settings can make it pan, the App Library included (S-046).
+    val panPages = { pager.pageCount }
+    val wallpaperX = remember(pager, panWallpaper) {
+        { WallpaperScroll.of(pager.currentPage + pager.currentPageOffsetFraction, panPages(), panWallpaper) }
+    }
     val look = GlassLook(wallpaper, wallpaperX, frostedGlass, dark, clear = iconStyle.look == IconLook.Clear)
-    ReportWallpaperOffsets(pager, c.pageCount)
+    ReportWallpaperOffsets(pager, panWallpaper)
     LaunchedEffect(homePresses) {
         if (homePresses == 0) return@LaunchedEffect
         // Home closes an open folder first, as on iOS.

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -73,6 +74,8 @@ class SettingsModel(
     val onBadgeAccess: () -> Unit = {},
     val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
     val onGlassStrength: (Float) -> Unit = {},
+    val panWallpaper: Boolean = false,
+    val onPanWallpaper: (Boolean) -> Unit = {},
     val onClose: () -> Unit,
 )
 
@@ -146,6 +149,9 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
         }
         Group(colors, header = stringResource(R.string.settings_glass), footer = stringResource(R.string.settings_glass_footer)) {
             GlassSlider(colors, model.glassStrength, model.onGlassStrength)
+        }
+        Group(colors, footer = stringResource(R.string.settings_pan_wallpaper_footer)) {
+            ToggleRow(colors, stringResource(R.string.settings_pan_wallpaper), model.panWallpaper, model.onPanWallpaper)
         }
         Group(colors, header = stringResource(R.string.settings_layout), footer = backupFooter(model.backup)) {
             Row(colors, stringResource(R.string.settings_export_layout), labelColor = colors.accent, onClick = model.onExportLayout)
@@ -263,6 +269,30 @@ private fun LanguageRow(colors: SettingsColors, language: AppLanguage, selected:
     CheckRow(colors, label, selected, onClick)
 }
 
+/** An on and off setting, with an iOS-style switch. */
+@Composable
+private fun ToggleRow(colors: SettingsColors, label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ROW_HEIGHT)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.ink, fontSize = 17.sp))
+        androidx.compose.material3.Switch(
+            checked = on,
+            onCheckedChange = null,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedTrackColor = SwitchOn, checkedThumbColor = Color.White, checkedBorderColor = SwitchOn,
+                uncheckedTrackColor = colors.track, uncheckedThumbColor = Color.White, uncheckedBorderColor = colors.track,
+            ),
+            thumbContent = null,
+        )
+    }
+}
+
 /** One choice of a list, checked when it's the one in use. */
 @Composable
 private fun CheckRow(colors: SettingsColors, label: String, selected: Boolean, onClick: () -> Unit) {
@@ -299,4 +329,5 @@ private class SettingsColors(
 }
 
 private val ROW_HEIGHT = 52.dp
+private val SwitchOn = Color(0xFF34C759)
 private val GROUP_CORNER = 26.dp

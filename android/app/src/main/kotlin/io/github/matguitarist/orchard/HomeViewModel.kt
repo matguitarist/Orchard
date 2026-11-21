@@ -118,6 +118,8 @@ data class HomeState(
     val language: AppLanguage = AppLanguage.System,
     /** Where new apps go (S-019). */
     val newApps: NewApps = NewApps.HomeScreen,
+    /** The wallpaper slides with the pages (S-046). */
+    val panWallpaper: Boolean = false,
     /** The glass strength, 0 Clear to 1 Tinted (S-037). */
     val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
     /** Which apps the owner opens, and when: the App Library's Suggestions (S-015). */
@@ -160,7 +162,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     init {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
-        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength) }
+        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength, panWallpaper = prefs.panWallpaper) }
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
         PinInbox.listener = { Handler(Looper.getMainLooper()).post { takePins() } }
@@ -223,6 +225,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         if (s == _state.value.glassStrength) return
         prefs.glassStrength = s
         _state.update { it.copy(glassStrength = s) }
+    }
+
+    fun setPanWallpaper(pan: Boolean) {
+        prefs.panWallpaper = pan
+        _state.update { it.copy(panWallpaper = pan) }
     }
 
     /** Android recreates the activity with the new language; the open Settings page stays open. */

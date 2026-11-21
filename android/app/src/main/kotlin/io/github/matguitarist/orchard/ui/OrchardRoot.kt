@@ -118,6 +118,7 @@ fun OrchardRoot(
             iconStyle = state.iconStyle,
             customizing = state.customizing,
             profiles = state.profiles.others,
+            panWallpaper = state.panWallpaper,
         )
         AnimatedVisibility(
             state.settings,
@@ -142,6 +143,8 @@ fun OrchardRoot(
                     onNewApps = model::setNewApps,
                     glassStrength = state.glassStrength,
                     onGlassStrength = model::setGlassStrength,
+                    panWallpaper = state.panWallpaper,
+                    onPanWallpaper = model::setPanWallpaper,
                     onClose = model::closeSettings,
                 ),
             )

@@ -470,7 +470,7 @@ Depends: S-011
 Acceptance:
 - [unit] Off keeps the wallpaper still (iOS); on moves it by WallpaperScroll's offset per page, App Library included.
 - [live] The glass moves with the wallpaper, so it never shows a seam. Light, dark and French.
-Status: todo
+Status: todo. Built and unit-tested 2026-11-21, not yet seen panning: the Pixel 7's wallpaper is cropped to the screen's width (crop hint 1080 × 2340), so there's nothing to slide across, and the Pixel 10 (crop 5984 × 2992) was locked. Check there with the switch on, then off again.
 
 ### S-047 Use Large Clock and Calendar widgets
 As the user, I add Orchard's Clock and Calendar at the Large size.

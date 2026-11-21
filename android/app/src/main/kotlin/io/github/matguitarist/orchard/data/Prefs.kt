@@ -40,6 +40,11 @@ class Prefs(context: Context) {
         get() = prefs.getFloat("glassStrength", GlassStrength.DEFAULT)
         set(value) = prefs.edit().putFloat("glassStrength", value).apply()
 
+    /** The wallpaper slides with the pages (S-046); off by default, as on iOS. */
+    var panWallpaper: Boolean
+        get() = prefs.getBoolean("panWallpaper", false)
+        set(value) = prefs.edit().putBoolean("panWallpaper", value).apply()
+
     /** Where a newly installed app goes (S-019). */
     var newApps: NewApps
         get() = NewApps.entries.firstOrNull { it.id == prefs.getString("newApps", null) } ?: NewApps.HomeScreen

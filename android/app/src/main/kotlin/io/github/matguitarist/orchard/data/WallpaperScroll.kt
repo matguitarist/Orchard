@@ -11,4 +11,10 @@ object WallpaperScroll {
     /** The offset for a pager [position] (page index plus the fraction swiped). One page stays centered. */
     fun offset(position: Float, pageCount: Int): Float =
         if (pageCount <= 1) 0.5f else (position * step(pageCount)).coerceIn(0f, 1f)
+
+    /**
+     * The offset Orchard uses (S-046): centered and still when [pan] is off, as on iOS; otherwise one step per
+     * page across [pageCount] pages, the App Library counting as the last.
+     */
+    fun of(position: Float, pageCount: Int, pan: Boolean): Float = if (pan) offset(position, pageCount) else 0.5f
 }

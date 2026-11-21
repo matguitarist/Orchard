@@ -120,14 +120,20 @@ internal fun rememberAccessibilityMoves(c: HomeController): (ItemKey) -> List<Cu
     }
 }
 
-/** Tells Android the page steps; the wallpaper itself stays centered, as on iOS. */
+/**
+ * Tells Android where the wallpaper is, for a live wallpaper or the system's own drawing: centered, as on iOS,
+ * or following the pages when Settings says so (S-046).
+ */
 @Composable
-internal fun ReportWallpaperOffsets(pager: PagerState, pageCount: Int) {
+internal fun ReportWallpaperOffsets(pager: PagerState, pan: Boolean) {
     val view = LocalView.current
     val context = LocalContext.current
-    LaunchedEffect(pageCount) {
+    LaunchedEffect(pager, pan) {
         val manager = WallpaperManager.getInstance(context)
-        manager.setWallpaperOffsetSteps(WallpaperScroll.step(pageCount), 1f)
-        view.windowToken?.let { manager.setWallpaperOffsets(it, 0.5f, 0.5f) }
+        androidx.compose.runtime.snapshotFlow { pager.pageCount to pager.currentPage + pager.currentPageOffsetFraction }
+            .collect { (pages, position) ->
+                manager.setWallpaperOffsetSteps(if (pan) WallpaperScroll.step(pages) else 0f, 1f)
+                view.windowToken?.let { manager.setWallpaperOffsets(it, WallpaperScroll.of(position, pages, pan), 0.5f) }
+            }
     }
 }

@@ -19,6 +19,16 @@ class WallpaperScrollTest {
         assertEquals(0.5f, WallpaperScroll.offset(0f, 1), 0f)
     }
 
+    @Test fun offTheWallpaperStaysCentered() {
+        assertEquals(0.5f, WallpaperScroll.of(0f, 4, pan = false), 0f)
+        assertEquals(0.5f, WallpaperScroll.of(3f, 4, pan = false), 0f)
+    }
+
+    @Test fun onItPansAcrossThePagesAndTheLibrary() {
+        // Three pages and the App Library: four steps' worth of positions, 0 to 1.
+        assertEquals(listOf(0f, 1f / 3, 2f / 3, 1f), (0..3).map { WallpaperScroll.of(it.toFloat(), 4, pan = true) })
+    }
+
     @Test fun pullingPastAnEdgeDoesNotPanFurther() {
         assertEquals(0f, WallpaperScroll.offset(-0.3f, 3), 0f)
         assertEquals(1f, WallpaperScroll.offset(2.4f, 3), 0f)
