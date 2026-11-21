@@ -10,4 +10,5 @@
     <string name="welcome_not_now">Plus tard</string>
     <string name="welcome_glass_refused">Sans cet accès, le verre est simplement teinté.</string>
     <string name="app_work_description">%1$s, travail</string>
+    <string name="app_cant_open">Impossible d’ouvrir « %1$s ».</string>
 </resources>

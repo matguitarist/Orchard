@@ -58,9 +58,9 @@ As the user, I tap an icon and the app grows out of it.
 Screens: home
 Depends: S-003
 Acceptance:
-- [live] The app opens with a scale-up from the icon's bounds within 350 ms. The icon dims while pressed.
+- [live] The app opens with the system's open animation within 350 ms. The icon dims while pressed.
 - [live] An app that is disabled or suspended shows the system message and doesn't crash.
-Status: todo
+Status: done 2026-11-21. Android 17 ignores a launcher's scale-up, clip-reveal and custom launch animations (docs/research/launcher.md), so apps open with the system's animation, which takes about 155 ms. Growing the app out of its icon is left for S-038.
 
 ### S-005 Use the glass dock
 As the user, I keep up to 4 apps in a glass dock that stays still while pages slide.
@@ -388,6 +388,7 @@ Screens: home
 Depends: S-004, S-013
 Acceptance:
 - [manual] Timings measured from simulator recordings (simctl io recordVideo), then frame-compared with Pixel recordings (adb screenrecord).
+- [live] Try drawing the app's growth out of its icon in Orchard (icon expands with a spring, then hands over to the app), since the system ignores a launcher's launch animations (S-004). Keep it only if it doesn't feel slower than the system's 155 ms open.
 Status: todo
 
 ### S-039 Respect Remove animations

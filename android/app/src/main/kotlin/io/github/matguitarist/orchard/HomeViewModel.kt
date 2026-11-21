@@ -7,7 +7,10 @@ import android.os.Looper
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import android.content.ActivityNotFoundException
 import android.graphics.Rect
+import android.util.Log
+import android.widget.Toast
 import android.os.Bundle
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
@@ -104,7 +107,26 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun open(app: AppEntry, bounds: Rect?, options: Bundle?) = apps.launch(app, bounds, options)
+    /**
+     * Opens [app], growing out of [bounds]. A paused (suspended) app is handled by Android, which shows
+     * its own message. An app disabled or removed since the last load throws: say so instead of crashing.
+     */
+    fun open(app: AppEntry, bounds: Rect?, options: Bundle?) {
+        try {
+            apps.launch(app, bounds, options)
+        } catch (e: ActivityNotFoundException) {
+            cantOpen(app, e)
+        } catch (e: SecurityException) {
+            cantOpen(app, e)
+        }
+    }
+
+    private fun cantOpen(app: AppEntry, e: Exception) {
+        val ctx = getApplication<Application>()
+        Log.w("Orchard.Launch", "can't open ${app.key.component}", e)
+        Toast.makeText(ctx, ctx.getString(R.string.app_cant_open, app.label), Toast.LENGTH_SHORT).show()
+        loadApps()
+    }
 
     /** Reads the installed apps, brings the saved layout up to date (or makes the first one), and saves it. */
     private fun loadApps() {

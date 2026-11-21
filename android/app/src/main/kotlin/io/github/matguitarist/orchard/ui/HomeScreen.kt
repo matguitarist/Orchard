@@ -4,7 +4,16 @@ import android.app.ActivityOptions
 import android.graphics.Rect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -83,6 +92,9 @@ fun HomeScreen(home: HomeContent, onOpen: (AppEntry, Rect, Bundle) -> Unit, modi
     }
 }
 
+private const val PRESSED_DIM = 0.35f
+private const val RELEASE_MS = 200
+
 /** One app: the icon image in the continuous shape, and its label under it, centered in a column-wide cell. */
 @Composable
 private fun AppIcon(
@@ -96,6 +108,14 @@ private fun AppIcon(
     // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
     val description = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
     val bounds = remember { Rect() }
+    val interaction = remember { MutableInteractionSource() }
+    // iOS darkens a pressed icon at once and lets it come back on release.
+    val pressed by interaction.collectIsPressedAsState()
+    val dim by animateFloatAsState(
+        targetValue = if (pressed) PRESSED_DIM else 0f,
+        animationSpec = if (pressed) snap() else tween(RELEASE_MS),
+        label = "dim",
+    )
     Column(
         modifier.width(metrics.columnPitch),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -110,7 +130,13 @@ private fun AppIcon(
                     bounds.set(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
                 }
                 .clip(ContinuousRoundedShape.Icon)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                // Darken only the icon's own pixels, not the clear corners around a round icon.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), blendMode = BlendMode.SrcAtop)
+                }
+                .clickable(interactionSource = interaction, indication = null) {
                     val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
                     onOpen(app, Rect(bounds), options.toBundle())
                 },

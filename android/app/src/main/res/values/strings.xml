@@ -12,4 +12,6 @@
     <string name="welcome_glass_refused">Without this, the glass is tinted instead.</string>
     <!-- TalkBack, for an app of the work profile: "Gmail, work". -->
     <string name="app_work_description">%1$s, work</string>
+    <!-- Shown when an app was disabled or removed after the Home Screen last read the apps. -->
+    <string name="app_cant_open">%1$s can’t be opened.</string>
 </resources>
