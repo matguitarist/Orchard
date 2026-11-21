@@ -1,5 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +19,7 @@ import io.github.matguitarist.orchard.HomeViewModel
 import io.github.matguitarist.orchard.WelcomeStep
 
 @Composable
-fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: () -> Unit) {
+fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: () -> Unit, onHomeSettings: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
@@ -31,11 +37,29 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                     finishEditing = model::finishEditing,
                     removeFromHome = model::removeFromHome,
                     uninstall = model::uninstall,
-                    openSettings = null,
+                    openSettings = model::openSettings,
                 )
             },
             modifier = Modifier.fillMaxSize(),
         )
+        AnimatedVisibility(
+            state.settings,
+            enter = fadeIn(tween(200)) + scaleIn(tween(250), initialScale = 0.94f),
+            exit = fadeOut(tween(180)) + scaleOut(tween(200), targetScale = 0.94f),
+        ) {
+            SettingsScreen(
+                SettingsModel(
+                    isHome = state.isHome,
+                    wallpaperAccess = state.wallpaperAccess,
+                    language = state.language,
+                    onSetHome = onSetHome,
+                    onHomeSettings = onHomeSettings,
+                    onWallpaperAccess = onAllowWallpaper,
+                    onLanguage = model::setLanguage,
+                    onClose = model::closeSettings,
+                ),
+            )
+        }
         when (state.step) {
             WelcomeStep.Home -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))) {
                 WelcomeCard.Home(refused = state.homeRefused, onSetHome = onSetHome)

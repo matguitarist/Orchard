@@ -2,6 +2,7 @@ package io.github.matguitarist.orchard
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -39,6 +40,7 @@ class HomeActivity : ComponentActivity() {
                 model = model,
                 onSetHome = { HomeRole.requestIntent(this)?.let(roleRequest::launch) ?: model.homeRoleAnswered() },
                 onAllowWallpaper = { wallpaperAccessRequest.launch(WallpaperSource.accessIntent(this)) },
+                onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
             )
         }
     }

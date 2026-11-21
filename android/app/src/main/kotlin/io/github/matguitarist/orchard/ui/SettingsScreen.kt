@@ -1,0 +1,208 @@
+package io.github.matguitarist.orchard.ui
+
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import io.github.matguitarist.orchard.BuildConfig
+import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.AppLanguage
+
+/** What the Settings page shows and can do (S-011). */
+class SettingsModel(
+    val isHome: Boolean,
+    val wallpaperAccess: Boolean,
+    val language: AppLanguage,
+    val onSetHome: () -> Unit,
+    val onHomeSettings: () -> Unit,
+    val onWallpaperAccess: () -> Unit,
+    val onLanguage: (AppLanguage) -> Unit,
+    val onClose: () -> Unit,
+)
+
+/**
+ * Orchard's Settings, laid out like iOS Settings: a large title and grouped inset lists. The back gesture,
+ * Done, and the Home button return to the Home Screen.
+ */
+@Composable
+fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
+    val dark = isSystemInDarkTheme()
+    val colors = if (dark) SettingsColors.Dark else SettingsColors.Light
+    BackHandler(onBack = model.onClose)
+    // Dark status bar icons on the light page; the Home Screen puts them back to light.
+    val view = LocalView.current
+    DisposableEffect(dark) {
+        val window = (view.context as? Activity)?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        bars?.isAppearanceLightStatusBars = !dark
+        bars?.isAppearanceLightNavigationBars = !dark
+        onDispose {
+            bars?.isAppearanceLightStatusBars = false
+            bars?.isAppearanceLightNavigationBars = false
+        }
+    }
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(colors.page)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = model.onClose).padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.done), style = TextStyle(color = colors.accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+            }
+        }
+        Text(
+            stringResource(R.string.settings),
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 20.dp).semantics { heading() },
+            style = TextStyle(color = colors.ink, fontSize = 34.sp, fontWeight = FontWeight.Bold),
+        )
+
+        if (!model.isHome) {
+            Group(colors) {
+                Row(colors, stringResource(R.string.settings_set_home), labelColor = colors.accent, onClick = model.onSetHome)
+            }
+        }
+        Group(colors, footer = stringResource(R.string.settings_wallpaper_footer)) {
+            Row(
+                colors, stringResource(R.string.settings_home_app),
+                value = stringResource(if (model.isHome) R.string.app_name else R.string.settings_home_other),
+                onClick = model.onHomeSettings,
+            )
+            Divider(colors)
+            Row(
+                colors, stringResource(R.string.settings_wallpaper_access),
+                value = stringResource(if (model.wallpaperAccess) R.string.settings_on else R.string.settings_off),
+                onClick = model.onWallpaperAccess,
+            )
+        }
+        Group(colors, header = stringResource(R.string.settings_language)) {
+            AppLanguage.entries.forEachIndexed { i, language ->
+                if (i > 0) Divider(colors)
+                LanguageRow(colors, language, selected = language == model.language) { model.onLanguage(language) }
+            }
+        }
+        Group(colors, header = stringResource(R.string.settings_about), footer = stringResource(R.string.settings_privacy)) {
+            Row(colors, stringResource(R.string.settings_version), value = BuildConfig.VERSION_NAME)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun Group(colors: SettingsColors, header: String? = null, footer: String? = null, content: @Composable () -> Unit) {
+    header?.let {
+        Text(
+            it,
+            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() },
+            style = TextStyle(color = colors.secondary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+        )
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(GROUP_CORNER)).background(colors.group)) { content() }
+    footer?.let {
+        Text(it, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = TextStyle(color = colors.secondary, fontSize = 13.sp))
+    }
+    Spacer(Modifier.height(28.dp))
+}
+
+@Composable
+private fun Row(colors: SettingsColors, label: String, value: String? = null, labelColor: Color = colors.ink, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ROW_HEIGHT)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = TextStyle(color = labelColor, fontSize = 17.sp))
+        value?.let { Text(it, modifier = Modifier.padding(start = 12.dp), style = TextStyle(color = colors.secondary, fontSize = 17.sp)) }
+        if (onClick != null && labelColor == colors.ink) {
+            Text("›", modifier = Modifier.padding(start = 8.dp), style = TextStyle(color = colors.chevron, fontSize = 22.sp, fontWeight = FontWeight.SemiBold))
+        }
+    }
+}
+
+@Composable
+private fun LanguageRow(colors: SettingsColors, language: AppLanguage, selected: Boolean, onClick: () -> Unit) {
+    val label = when (language) {
+        AppLanguage.System -> stringResource(R.string.language_system)
+        AppLanguage.English -> stringResource(R.string.language_english)
+        AppLanguage.French -> stringResource(R.string.language_french)
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ROW_HEIGHT)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.ink, fontSize = 17.sp))
+        if (selected) Text("✓", style = TextStyle(color = colors.accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+    }
+}
+
+@Composable
+private fun Divider(colors: SettingsColors) = HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = colors.divider)
+
+private class SettingsColors(
+    val page: Color, val group: Color, val ink: Color, val secondary: Color,
+    val chevron: Color, val divider: Color, val accent: Color,
+) {
+    companion object {
+        val Light = SettingsColors(
+            page = Color(0xFFF2F2F7), group = Color.White, ink = Color.Black, secondary = Color(0x993C3C43),
+            chevron = Color(0x4D3C3C43), divider = Color(0x4A3C3C43), accent = Color(0xFF0A7AFF),
+        )
+        val Dark = SettingsColors(
+            page = Color.Black, group = Color(0xFF1C1C1E), ink = Color.White, secondary = Color(0x99EBEBF5),
+            chevron = Color(0x4DEBEBF5), divider = Color(0x5C545458), accent = Color(0xFF3B9BFF),
+        )
+    }
+}
+
+private val ROW_HEIGHT = 52.dp
+private val GROUP_CORNER = 26.dp

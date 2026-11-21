@@ -148,7 +148,7 @@ UX:
 - States: not the home app: a top row "Set Orchard as Home app"
 - Words: "Settings" / « Réglages »; "Language" / « Langue »; "Wallpaper access" / « Accès au fond d'écran »
 - Access: every row is 48 dp or more and reads its value
-Status: todo
+Status: done 2026-11-21. Settings opens from the edit menu's Settings row and closes with back, Done, or the Home button. Language uses Android's per-app locale (LocaleManager, res/xml/locales_config.xml), so Android's own per-app language page lists Orchard too. Checked on the Pixel in dark French and light English.
 
 ## M2 Organize (0.2)
 Folders, the App Library, and app shortcuts.

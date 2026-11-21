@@ -29,4 +29,16 @@
     <string name="remove_from_home">Retirer de l’écran d’accueil</string>
     <string name="uninstall">Désinstaller</string>
     <string name="cancel">Annuler</string>
+    <string name="settings_set_home">Définir Orchard comme app d’accueil</string>
+    <string name="settings_home_app">App d’accueil</string>
+    <string name="settings_home_other">Une autre app</string>
+    <string name="settings_wallpaper_access">Accès au fond d’écran</string>
+    <string name="settings_on">Activé</string>
+    <string name="settings_off">Désactivé</string>
+    <string name="settings_wallpaper_footer">Orchard lit votre fond d’écran seulement pour dessiner le verre.</string>
+    <string name="settings_language">Langue</string>
+    <string name="language_system">Système</string>
+    <string name="settings_about">À propos</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_privacy">Ni publicité, ni statistiques, ni réseau.</string>
 </resources>

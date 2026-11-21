@@ -38,4 +38,21 @@
     <string name="remove_from_home">Remove from Home Screen</string>
     <string name="uninstall">Uninstall</string>
     <string name="cancel">Cancel</string>
+    <!-- Settings (S-011). -->
+    <string name="settings_set_home">Set Orchard as Home app</string>
+    <string name="settings_home_app">Home app</string>
+    <!-- The Home app row's value when another launcher is the Home app. -->
+    <string name="settings_home_other">Another app</string>
+    <string name="settings_wallpaper_access">Wallpaper access</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_wallpaper_footer">Orchard reads your wallpaper only to draw the glass.</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <!-- Language names stay in their own language. -->
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_privacy">No ads, no analytics, no network.</string>
 </resources>

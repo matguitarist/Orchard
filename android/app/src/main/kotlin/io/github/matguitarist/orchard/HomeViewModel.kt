@@ -12,7 +12,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.app.LocaleManager
 import android.net.Uri
+import android.os.LocaleList
+import io.github.matguitarist.orchard.data.AppLanguage
 import android.os.PowerManager
 import android.graphics.Rect
 import android.util.Log
@@ -58,6 +61,10 @@ data class HomeState(
     val homePresses: Int = 0,
     /** Battery saver: the glass turns into a tinted platter. */
     val powerSave: Boolean = false,
+    /** Orchard's Settings page is open (S-011). */
+    val settings: Boolean = false,
+    val isHome: Boolean = true,
+    val language: AppLanguage = AppLanguage.System,
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -91,7 +98,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         val access = WallpaperSource.hasAccess()
         val accessChanged = access != _state.value.wallpaperAccess
-        _state.update { it.copy(wallpaperAccess = access, step = nextStep(ctx)) }
+        _state.update {
+            it.copy(wallpaperAccess = access, step = nextStep(ctx), isHome = HomeRole.isHeld(ctx), language = readLanguage())
+        }
         if (accessChanged || (access && _state.value.wallpaper == null)) loadWallpaper()
     }
 
@@ -112,9 +121,33 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    /** The Home button ends edit mode; otherwise it goes back to the first page. */
+    /** The Home button closes Settings or ends edit mode; otherwise it goes back to the first page. */
     fun homePressed() {
-        if (_state.value.editing) finishEditing() else _state.update { it.copy(homePresses = it.homePresses + 1) }
+        when {
+            _state.value.settings -> closeSettings()
+            _state.value.editing -> finishEditing()
+            else -> _state.update { it.copy(homePresses = it.homePresses + 1) }
+        }
+    }
+
+    /** Settings (S-011), from the edit menu: edit mode ends first, as picking a menu row does on iOS. */
+    fun openSettings() {
+        if (_state.value.editing) finishEditing()
+        _state.update { it.copy(settings = true, language = readLanguage()) }
+    }
+
+    fun closeSettings() = _state.update { it.copy(settings = false) }
+
+    /** Android recreates the activity with the new language; the open Settings page stays open. */
+    fun setLanguage(language: AppLanguage) {
+        val locales = getApplication<Application>().getSystemService(LocaleManager::class.java) ?: return
+        locales.applicationLocales = if (language == AppLanguage.System) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(language.tag)
+        _state.update { it.copy(language = language) }
+    }
+
+    private fun readLanguage(): AppLanguage {
+        val locales = getApplication<Application>().getSystemService(LocaleManager::class.java) ?: return AppLanguage.System
+        return AppLanguage.fromTags(locales.applicationLocales.toLanguageTags())
     }
 
     fun startEditing() = _state.update { it.copy(editing = true) }
