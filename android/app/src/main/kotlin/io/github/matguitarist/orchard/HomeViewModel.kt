@@ -29,6 +29,9 @@ import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.AppsRepository
 import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.CategoryChoices
+import io.github.matguitarist.orchard.data.IconChoice
+import io.github.matguitarist.orchard.data.IconChoices
+import io.github.matguitarist.orchard.data.componentId
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.HomeLayout
@@ -110,6 +113,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val store = LayoutStore(app)
     private val launchLog = LaunchLog(app)
     private val categoryChoices = CategoryChoices(app)
+    private val iconChoices = IconChoices(app)
     /** The Android widgets on the pages (S-021). */
     val widgets = WidgetHost(app)
     private val loading = Mutex()
@@ -340,7 +344,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadApps() {
         viewModelScope.launch {
             loading.withLock {
-                val installed = withContext(disk) { apps.load(categoryChoices.read(), _state.value.iconStyle) }
+                val installed = withContext(disk) { apps.load(categoryChoices.read(), _state.value.iconStyle, iconChoices.read()) }
                 val launches = withContext(disk) { launchLog.read() }
                 val keys = installed.apps.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.
@@ -372,6 +376,23 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun closeCustomize() = _state.update { it.copy(customizing = false) }
 
     fun iconPacks(): List<IconPack> = apps.packs.installed()
+
+    /** Edit Icon (S-031): the icons [pack] offers for [app], its own suggestion first. Reads the pack, so off the main thread. */
+    fun iconsIn(pack: String, app: AppEntry): List<String> = apps.packs.drawableNames(pack, apps.packs.suggestion(pack, app.componentId))
+
+    fun iconPreview(pack: String, name: String, px: Int): ImageBitmap? = apps.packs.preview(pack, name, px)
+
+    fun iconChoiceOf(app: AppEntry): IconChoice? = iconChoices.read()[app.componentId]
+
+    fun ownIcon(app: AppEntry): ImageBitmap? = apps.ownIcon(app, _state.value.iconStyle)
+
+    /** Gives [app] (in every profile) one icon of a pack, or back its own with null; every surface redraws. */
+    fun setAppIcon(app: AppEntry, choice: IconChoice?) {
+        viewModelScope.launch(disk) {
+            iconChoices.choose(app.componentId, choice)
+            withContext(Dispatchers.Main) { loadApps() }
+        }
+    }
 
     /** A new icon style: saved, and every icon drawn again (S-035 keeps them in step everywhere). */
     fun setIconStyle(style: IconStyle) {

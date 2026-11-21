@@ -52,7 +52,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
@@ -64,17 +63,47 @@ import io.github.matguitarist.orchard.ui.theme.composeShape
  */
 @Composable
 fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics: HomeMetrics) {
+    GlassSheet(c.customizing, look, metrics, onClose = c.actions.closeCustomize) { ink, s ->
+        var packsOpen by remember { mutableStateOf(false) }
+        if (packsOpen) {
+            BackHandler { packsOpen = false }
+            IconPacksPage(c, style, ink, s, onBack = { packsOpen = false })
+        } else Column(
+            Modifier.fillMaxWidth().padding(vertical = (22 * s).dp, horizontal = (16 * s).dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy((18 * s).dp),
+        ) {
+            Text(stringResource(R.string.customize), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
+            val packs by produceState<List<IconPack>>(emptyList()) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
+            val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
+            SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { packsOpen = true })
+            Section(stringResource(R.string.customize_shape), ink, s) {
+                Row(Modifier.fillMaxWidth()) {
+                    IconShape.entries.forEach { shape ->
+                        Choice(shapeName(shape), selected = style.shape == shape, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(shape = shape)) }) {
+                            Box(Modifier.size((44 * s).dp).clip(shape.composeShape()).background(ink.copy(alpha = 0.85f)))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A dark glass sheet at the bottom of the Home Screen, as iOS's: Customize and Edit Icon. A tap outside it, or
+ * Back, calls [onClose]. White ink in both appearances.
+ */
+@Composable
+fun GlassSheet(visible: Boolean, look: GlassLook, metrics: HomeMetrics, onClose: () -> Unit, content: @Composable (ink: Color, s: Float) -> Unit) {
     AnimatedVisibility(
-        c.customizing,
+        visible,
         enter = fadeIn(tween(200)) + slideInVertically(tween(320)) { it / 4 },
         exit = fadeOut(tween(180)) + slideOutVertically(tween(240)) { it / 4 },
     ) {
         val s = metrics.scale
-        val close = c.actions.closeCustomize
-        BackHandler(onBack = close)
-        // Dark glass and white text in both appearances, as iOS's sheet.
-        val ink = Color.White
-        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = close)) {
+        BackHandler(onBack = onClose)
+        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose)) {
             val shape = RoundedCornerShape((40 * s).dp)
             Box(
                 Modifier
@@ -86,31 +115,25 @@ fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics
                     .clickable(remember { MutableInteractionSource() }, indication = null) {},
             ) {
                 GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, true, shape, metrics.glassBlur, Modifier.matchParentSize())
-                var packsOpen by remember { mutableStateOf(false) }
-                if (packsOpen) {
-                    BackHandler { packsOpen = false }
-                    IconPacksPage(c, style, ink, s, onBack = { packsOpen = false })
-                } else Column(
-                    Modifier.fillMaxWidth().padding(vertical = (22 * s).dp, horizontal = (16 * s).dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy((18 * s).dp),
-                ) {
-                    Text(stringResource(R.string.customize), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
-                    val packs by produceState<List<IconPack>>(emptyList()) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
-                    val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
-                    SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { packsOpen = true })
-                    Section(stringResource(R.string.customize_shape), ink, s) {
-                        Row(Modifier.fillMaxWidth()) {
-                            IconShape.entries.forEach { shape ->
-                                Choice(shapeName(shape), selected = style.shape == shape, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(shape = shape)) }) {
-                                    Box(Modifier.size((44 * s).dp).clip(shape.composeShape()).background(ink.copy(alpha = 0.85f)))
-                                }
-                            }
-                        }
-                    }
-                }
+                content(Color.White, s)
             }
         }
+    }
+}
+
+/** A sheet page's title, with a back chevron when [onBack] is given. */
+@Composable
+fun SheetHeader(title: String, ink: Color, s: Float, onBack: (() -> Unit)? = null) {
+    Box(Modifier.fillMaxWidth().padding(bottom = (8 * s).dp)) {
+        onBack?.let {
+            Text(
+                "‹",
+                modifier = Modifier.align(Alignment.CenterStart).clip(CircleShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.widget_back), onClick = it)
+                    .padding(horizontal = (12 * s).dp),
+                style = TextStyle(color = ink, fontSize = sheetSp(28f, s)),
+            )
+        }
+        Text(title, modifier = Modifier.align(Alignment.Center).padding(horizontal = (44 * s).dp), maxLines = 1, style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -143,15 +166,7 @@ private fun IconPacksPage(c: HomeController, style: IconStyle, ink: Color, s: Fl
         Modifier.fillMaxWidth().heightIn(max = (520 * s).dp).padding(vertical = (16 * s).dp, horizontal = (16 * s).dp),
         verticalArrangement = Arrangement.spacedBy((6 * s).dp),
     ) {
-        Box(Modifier.fillMaxWidth().padding(bottom = (8 * s).dp)) {
-            Text(
-                "‹",
-                modifier = Modifier.align(Alignment.CenterStart).clip(CircleShape).clickable(role = Role.Button, onClick = onBack)
-                    .semantics { contentDescription = "" }.padding(horizontal = (12 * s).dp),
-                style = TextStyle(color = ink, fontSize = sheetSp(28f, s)),
-            )
-            Text(stringResource(R.string.icon_packs), modifier = Modifier.align(Alignment.Center), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
-        }
+        SheetHeader(stringResource(R.string.icon_packs), ink, s, onBack)
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             PackRow(stringResource(R.string.icon_pack_none), null, style.pack == null, ink, s) { c.actions.setIconStyle(style.copy(pack = null)) }
             packs.orEmpty().forEach { pack ->
@@ -174,7 +189,7 @@ private fun IconPacksPage(c: HomeController, style: IconStyle, ink: Color, s: Fl
 }
 
 @Composable
-private fun PackRow(label: String, icon: androidx.compose.ui.graphics.ImageBitmap?, selected: Boolean, ink: Color, s: Float, onClick: () -> Unit) {
+fun PackRow(label: String, icon: androidx.compose.ui.graphics.ImageBitmap?, selected: Boolean, ink: Color, s: Float, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

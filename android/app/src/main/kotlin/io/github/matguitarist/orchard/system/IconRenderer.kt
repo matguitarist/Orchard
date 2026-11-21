@@ -33,7 +33,9 @@ class IconRenderer(private val context: Context) {
      * [component] is "pkg/cls", how an icon pack names the app. With a [pack], its drawable wins; an app it
      * doesn't cover gets its frame, or keeps its own icon on the shape (S-030).
      */
-    fun render(icon: Drawable, user: UserHandle, style: IconStyle, size: Int, component: String = "", pack: LoadedPack? = null): Bitmap {
+    fun render(icon: Drawable, user: UserHandle, style: IconStyle, size: Int, component: String = "", pack: LoadedPack? = null, chosen: Drawable? = null): Bitmap {
+        // The owner's choice for this app (S-031) beats the pack.
+        if (chosen != null) return badged(plain(chosen, size), user, size)
         if (pack != null) {
             pack.filter.drawableFor(component)?.let(pack::drawable)?.let { return badged(plain(it, size), user, size) }
             if (style.packFallback == PackFallback.PackFrame) pack.filter.frameFor(component)?.let { return badged(framed(icon, it, pack, size), user, size) }

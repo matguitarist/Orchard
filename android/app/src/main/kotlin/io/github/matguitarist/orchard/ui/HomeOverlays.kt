@@ -54,6 +54,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
                 MenuRow(stringResource(R.string.widget_unstack)) { c.iconMenu = null; c.actions.unstack(key) }
             },
             (hit.key as? WidgetKey)?.let { key -> MenuRow(stringResource(R.string.widget_remove)) { c.iconMenu = null; c.removingWidget = key } },
+            app?.let { MenuRow(stringResource(R.string.edit_icon)) { c.iconMenu = null; c.editingIcon = it } },
             MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() },
         )
         AnchoredMenu(rect, top = with(density) { safeTop.toPx() } + margin, bottom = geometry.dockTop) {

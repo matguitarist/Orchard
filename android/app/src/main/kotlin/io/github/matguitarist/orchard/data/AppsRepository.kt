@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import java.text.Collator
 
+/** The app's activity as icon packs and per-app choices name it: "pkg/fully.qualified.Cls". */
+val AppEntry.componentId: String get() = "${component.packageName}/${component.className}"
+
 data class AppEntry(
     val key: AppKey,
     val component: ComponentName,
@@ -70,7 +73,7 @@ class AppsRepository(private val context: Context) {
     /** The installed icon packs (S-030). */
     val packs = IconPacks(context)
 
-    fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle()): InstalledApps {
+    fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle(), icons: Map<String, IconChoice> = emptyMap()): InstalledApps {
         val me = android.os.Process.myUserHandle()
         val density = context.resources.displayMetrics.densityDpi
         val iconPx = (context.resources.displayMetrics.density * 64).toInt()
@@ -81,12 +84,14 @@ class AppsRepository(private val context: Context) {
             .flatMap { user ->
                 val serial = users.getSerialNumberForUser(user)
                 launcherApps.getActivityList(null, user).map { info ->
+                    val component = info.componentName.let { "${it.packageName}/${it.className}" }
+                    val own = (IconSource.of(component, style, icons) as? IconSource.Chosen)?.choice?.let { packs.load(it.pack)?.drawable(it.drawable) }
                     AppEntry(
                         key = AppKey(info.componentName.flattenToString(), serial),
                         component = info.componentName,
                         user = user,
                         label = info.label.toString(),
-                        icon = renderer.render(info.getIcon(density), user, style, iconPx, info.componentName.let { "${it.packageName}/${it.className}" }, pack).asImageBitmap(),
+                        icon = renderer.render(info.getIcon(density), user, style, iconPx, component, pack, own).asImageBitmap(),
                         isWork = user != me,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
                         category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),
@@ -97,6 +102,13 @@ class AppsRepository(private val context: Context) {
             .filter { it.component.packageName != context.packageName }
             .sortedWith(compareBy(collator) { it.label })
         return InstalledApps(apps, profiles.mapTo(HashSet()) { users.getSerialNumberForUser(it) }, users.getSerialNumberForUser(me))
+    }
+
+    /** [app]'s own icon in [style]'s shape, without the pack or its choice: Edit Icon's first row (S-031). */
+    fun ownIcon(app: AppEntry, style: IconStyle): ImageBitmap? {
+        val info = launcherApps.getActivityList(app.component.packageName, app.user).firstOrNull { it.componentName == app.component } ?: return null
+        val px = (context.resources.displayMetrics.density * 64).toInt()
+        return renderer.render(info.getIcon(context.resources.displayMetrics.densityDpi), app.user, style.copy(pack = null), px).asImageBitmap()
     }
 
     fun launch(app: AppEntry, bounds: Rect?, options: Bundle?) {

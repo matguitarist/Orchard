@@ -10,12 +10,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import io.github.matguitarist.orchard.data.AppFilter
 import org.xmlpull.v1.XmlPullParser
+import android.content.res.XmlResourceParser
+
+private inline fun <T> XmlResourceParser.use(block: (XmlResourceParser) -> T): T = try { block(this) } finally { close() }
 
 /** An installed icon pack (S-030), as the Customize sheet lists it. */
 class IconPack(val packageName: String, val label: String, val icon: ImageBitmap?)
 
 /** A pack ready to draw from: its resources and its appfilter. */
-class LoadedPack(val packageName: String, private val res: Resources, val filter: AppFilter) {
+class LoadedPack(val packageName: String, val res: Resources, val filter: AppFilter) {
     fun drawable(name: String): Drawable? {
         val id = res.getIdentifier(name, "drawable", packageName).takeIf { it != 0 } ?: res.getIdentifier(name, "mipmap", packageName)
         if (id == 0) return null
@@ -47,6 +50,33 @@ class IconPacks(private val context: Context) {
             LoadedPack(packageName, res, readFilter(res, packageName) ?: return@runCatching null)
         }.getOrNull()
     }
+
+    /**
+     * Every icon [packageName] offers, for Edit Icon (S-031): its drawable.xml when it has one, else the icons of
+     * its appfilter. [suggested] (the pack's own icon for the app) comes first.
+     */
+    fun drawableNames(packageName: String, suggested: String?): List<String> {
+        val pack = load(packageName) ?: return emptyList()
+        val listed = runCatching {
+            val id = pack.res.getIdentifier("drawable", "xml", packageName)
+            if (id == 0) null else pack.res.getXml(id).use { parser ->
+                buildList<String> {
+                    while (parser.next() != XmlPullParser.END_DOCUMENT) {
+                        if (parser.eventType == XmlPullParser.START_TAG && parser.name == "item") parser.getAttributeValue(null, "drawable")?.let(::add)
+                    }
+                }
+            }
+        }.getOrNull().orEmpty()
+        val names = (listed.ifEmpty { pack.filter.items.values.toList() }).filter { it.isNotBlank() }.distinct()
+        return listOfNotNull(suggested?.takeIf { pack.drawable(it) != null }) + (names - setOfNotNull(suggested)).sorted()
+    }
+
+    /** What [packageName] would draw for [component], to suggest it first. */
+    fun suggestion(packageName: String, component: String): String? = load(packageName)?.filter?.drawableFor(component)
+
+    /** One of a pack's icons, small, for the picker's grid. */
+    fun preview(packageName: String, name: String, px: Int): ImageBitmap? =
+        load(packageName)?.drawable(name)?.let { runCatching { it.toBitmap(px, px).asImageBitmap() }.getOrNull() }
 
     /** Forget what was read: a pack was updated, or another one chosen. */
     @Synchronized

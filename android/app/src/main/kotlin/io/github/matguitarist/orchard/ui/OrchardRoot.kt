@@ -84,6 +84,11 @@ fun OrchardRoot(
                     closeCustomize = model::closeCustomize,
                     setIconStyle = model::setIconStyle,
                     iconPacks = model::iconPacks,
+                    iconsIn = model::iconsIn,
+                    iconPreview = model::iconPreview,
+                    iconChoiceOf = model::iconChoiceOf,
+                    ownIcon = model::ownIcon,
+                    setAppIcon = model::setAppIcon,
                 )
             },
             modifier = Modifier.fillMaxSize(),

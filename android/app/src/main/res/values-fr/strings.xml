@@ -110,4 +110,6 @@
     <string name="icon_pack_fallback">Apps que le pack ne couvre pas</string>
     <string name="icon_pack_frame">Cadre du pack</string>
     <string name="icon_pack_own">Leur propre icône</string>
+    <string name="edit_icon">Modifier l’icône</string>
+    <string name="edit_icon_own">Icône de l’app</string>
 </resources>

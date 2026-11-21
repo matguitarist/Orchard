@@ -145,4 +145,7 @@
     <string name="icon_pack_fallback">Apps the Pack Doesn’t Cover</string>
     <string name="icon_pack_frame">Pack’s Frame</string>
     <string name="icon_pack_own">Their Own Icon</string>
+    <!-- Edit Icon (S-031): the long-press menu's row, and the sheet's row that gives the app back its icon. -->
+    <string name="edit_icon">Edit Icon</string>
+    <string name="edit_icon_own">App’s Own Icon</string>
 </resources>

@@ -365,6 +365,7 @@ fun HomeScreen(
             WidgetGallery(c, look, metrics, safeTop)
             HomeOverlays(c, look, metrics, safeTop)
             CustomizeSheet(c, iconStyle, look, metrics)
+            IconPicker(c, look, metrics)
         }
     }
 }

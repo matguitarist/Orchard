@@ -327,7 +327,7 @@ Screens: icon-picker
 Depends: S-030
 Acceptance:
 - [unit] The per-app choice beats the pack and survives a pack change.
-Status: todo
+Status: done
 
 ### S-032 Choose a look
 As the user, I open Customize and choose Default, Dark, Clear or Tinted, with Light, Dark or Auto.
