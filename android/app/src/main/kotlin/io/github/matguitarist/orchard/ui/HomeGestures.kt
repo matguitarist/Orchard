@@ -28,9 +28,9 @@ interface HomeGestureHandler {
     fun onDrag(finger: Offset)
     fun onDragEnd()
     fun onTapWallpaper()
+    /** A tap on an item in edit mode, where the item itself doesn't get it. */
+    fun onTapIcon(hit: IconHit)
 }
-
-class IconHit(val key: io.github.matguitarist.orchard.data.AppKey, val topLeft: Offset)
 
 /**
  * The Home Screen's own gestures, seen before the pager and the icons (Initial pass):
@@ -50,7 +50,7 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@awaitEachGesture
                 if (!change.pressed) {
-                    if (hit == null) handler.onTapWallpaper() else change.consume()
+                    if (hit == null) handler.onTapWallpaper() else { change.consume(); handler.onTapIcon(hit) }
                     return@awaitEachGesture
                 }
                 if ((change.position - down.position).getDistance() > slop) {

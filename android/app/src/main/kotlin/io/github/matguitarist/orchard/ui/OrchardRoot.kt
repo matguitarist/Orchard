@@ -33,6 +33,9 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                 HomeActions(
                     open = model::open,
                     move = model::move,
+                    merge = model::merge,
+                    reorderInFolder = model::reorderInFolder,
+                    renameFolder = model::renameFolder,
                     startEditing = model::startEditing,
                     finishEditing = model::finishEditing,
                     removeFromHome = model::removeFromHome,

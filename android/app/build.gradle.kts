@@ -42,6 +42,8 @@ android {
         buildConfig = true
     }
     testOptions { unitTests.isReturnDefaultValues = true }
+    // shared/categories.json, read by AppsRepository.
+    sourceSets.getByName("main").assets.directories.add("../../shared")
 }
 
 dependencies {

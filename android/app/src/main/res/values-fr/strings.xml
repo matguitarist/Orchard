@@ -41,4 +41,20 @@
     <string name="settings_about">À propos</string>
     <string name="settings_version">Version</string>
     <string name="settings_privacy">Ni publicité, ni statistiques, ni réseau.</string>
+    <plurals name="folder_description">
+        <item quantity="one">Dossier %1$s, %2$d app</item>
+        <item quantity="other">Dossier %1$s, %2$d apps</item>
+    </plurals>
+    <string name="folder_clear_name">Effacer le nom</string>
+    <string name="category_utilities">Utilitaires</string>
+    <string name="category_productivity">Productivité et finance</string>
+    <string name="category_social">Réseaux sociaux</string>
+    <string name="category_creativity">Créativité</string>
+    <string name="category_entertainment">Divertissement</string>
+    <string name="category_reading">Informations et lecture</string>
+    <string name="category_shopping">Shopping et cuisine</string>
+    <string name="category_health">Forme et santé</string>
+    <string name="category_travel">Voyages</string>
+    <string name="category_games">Jeux</string>
+    <string name="category_other">Autres</string>
 </resources>

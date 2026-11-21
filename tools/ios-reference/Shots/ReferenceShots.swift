@@ -79,6 +79,24 @@ final class ReferenceShots: XCTestCase {
         home()
     }
 
+    func test10FolderOpen() {
+        // The simulator's page 2 has a Utilities folder: open it, then edit mode inside it.
+        let names = ["Utilitaires", "Utilities"]
+        // SpringBoard labels a folder "dossier Utilitaires" (or "folder Utilities").
+        let isFolder = NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", names[0], names[1])
+        let folder = sb.icons.matching(isFolder).firstMatch
+        for _ in 0..<3 where !(folder.exists && folder.isHittable) { sb.swipeLeft(); usleep(700_000) }
+        save("09-folder-closed")
+        guard folder.exists else { return }
+        folder.tap()
+        save("10-folder-open")
+        let inside = sb.icons.matching(NSCompoundPredicate(notPredicateWithSubpredicate: isFolder)).allElementsBoundByIndex
+            .first { $0.isHittable && $0.frame.minY > 250 && $0.frame.minY < 700 }
+        inside?.press(forDuration: 3.0)
+        save("10b-folder-edit")
+        home()
+    }
+
     func test11AppLibrary() {
         for _ in 0..<6 { sb.swipeLeft(); usleep(600_000) }
         save("11-app-library")

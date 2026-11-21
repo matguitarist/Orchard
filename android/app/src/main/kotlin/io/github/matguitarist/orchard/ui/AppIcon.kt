@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -73,61 +74,102 @@ fun AppIcon(
     /** Shows the "–" badge (S-008). */
     onRemove: (() -> Unit)? = null,
     actions: List<CustomAccessibilityAction> = emptyList(),
+    highlighted: Boolean = false,
 ) {
     val view = LocalView.current
     // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
     val description = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
+    HomeIcon(
+        label = app.label,
+        description = description,
+        metrics = metrics,
+        onClick = onOpen?.let { open ->
+            { bounds: Rect ->
+                val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
+                open(app, bounds, options.toBundle())
+            }
+        },
+        showLabel = showLabel,
+        modifier = modifier,
+        jiggle = jiggle,
+        onRemove = onRemove,
+        removeLabel = stringResource(R.string.remove_badge, app.label),
+        actions = actions,
+        highlighted = highlighted,
+    ) { imageModifier -> Image(app.icon, contentDescription = null, modifier = imageModifier) }
+}
+
+/**
+ * What apps and folders share on a page: the image in the continuous shape, dimmed while pressed, the label
+ * under it, the jiggle and the "–" badge of edit mode. [image] draws into the modifier it's given.
+ */
+@Composable
+fun HomeIcon(
+    label: String,
+    description: String,
+    metrics: HomeMetrics,
+    /** Called with the image's bounds in the window; null makes the icon inert (edit mode). */
+    onClick: ((Rect) -> Unit)?,
+    showLabel: Boolean,
+    modifier: Modifier = Modifier,
+    jiggle: (() -> Float)? = null,
+    onRemove: (() -> Unit)? = null,
+    removeLabel: String = "",
+    actions: List<CustomAccessibilityAction> = emptyList(),
+    /** A dragged app is held over this one: it grows a folder outline (S-012). */
+    highlighted: Boolean = false,
+    image: @Composable (Modifier) -> Unit,
+) {
     // Where the icon is, read only when it's tapped (not on every frame of a swipe).
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val interaction = remember { MutableInteractionSource() }
     // iOS darkens a pressed icon at once and lets it come back on release.
     val pressed by interaction.collectIsPressedAsState()
     val dim by animateFloatAsState(
-        targetValue = if (pressed && onOpen != null) PRESSED_DIM else 0f,
+        targetValue = if (pressed && onClick != null) PRESSED_DIM else 0f,
         animationSpec = if (pressed) snap() else tween(RELEASE_MS),
         label = "dim",
     )
+    val outline by animateFloatAsState(if (highlighted) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "outline")
     val inset = (metrics.columnPitch - metrics.iconSize) / 2
     Box(modifier.width(metrics.columnPitch).graphicsLayer { if (jiggle != null) rotationZ = jiggle() }) {
         Column(Modifier.width(metrics.columnPitch), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                app.icon,
-                contentDescription = description,
-                modifier = Modifier
-                    .size(metrics.iconSize)
-                    .onPlaced { placed[0] = it }
-                    .semantics { if (actions.isNotEmpty()) customActions = actions }
-                    .clip(ContinuousRoundedShape.Icon)
-                    // Darken only the icon's own pixels, not the clear corners around a round icon.
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), blendMode = BlendMode.SrcAtop)
-                    }
-                    .clickable(interactionSource = interaction, indication = null, enabled = onOpen != null) {
-                        val b = placed[0]?.takeIf { it.isAttached }?.boundsInWindow()
-                        val bounds = if (b == null) Rect() else Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
-                        val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
-                        onOpen?.invoke(app, bounds, options.toBundle())
-                    },
-            )
-            if (showLabel) Text(
-                app.label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                style = TextStyle(
-                    color = Color.White, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp,
-                    // iOS keeps Home labels at 12 pt whatever the text size setting, so undo the font scale.
-                    fontSize = (metrics.labelFont.value / LocalDensity.current.fontScale).sp,
-                    shadow = Shadow(Color(0x59000000), blurRadius = 3f),
-                ),
-                // The label is already read through the image's description.
-                modifier = Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp).clearAndSetSemantics {},
-            )
+            Box(contentAlignment = Alignment.Center) {
+                if (outline > 0.01f) {
+                    // The folder it would become: a light squircle growing around the icon.
+                    Box(
+                        Modifier
+                            .size(metrics.iconSize)
+                            .graphicsLayer { scaleX = 1f + 0.24f * outline; scaleY = 1f + 0.24f * outline; alpha = outline.coerceIn(0f, 1f) }
+                            .background(Color.White.copy(alpha = 0.32f), ContinuousRoundedShape.Icon),
+                    )
+                }
+                image(
+                    Modifier
+                        .size(metrics.iconSize)
+                        .graphicsLayer { val s = 1f - 0.08f * outline; scaleX = s; scaleY = s }
+                        .onPlaced { placed[0] = it }
+                        .semantics {
+                            contentDescription = description
+                            if (actions.isNotEmpty()) customActions = actions
+                        }
+                        .clip(ContinuousRoundedShape.Icon)
+                        // Darken only the icon's own pixels, not the clear corners around a round icon.
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), blendMode = BlendMode.SrcAtop)
+                        }
+                        .clickable(interactionSource = interaction, indication = null, enabled = onClick != null) {
+                            val b = placed[0]?.takeIf { it.isAttached }?.boundsInWindow()
+                            val bounds = if (b == null) Rect() else Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
+                            onClick?.invoke(bounds)
+                        },
+                )
+            }
+            if (showLabel) IconLabel(label, metrics, Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp))
         }
         if (onRemove != null) {
-            val removeLabel = stringResource(R.string.remove_badge, app.label)
             // A 48 dp target centered on the badge, which sits 3.3 pt inside the icon's top-left corner.
             Box(
                 Modifier
@@ -141,6 +183,24 @@ fun AppIcon(
             }
         }
     }
+}
+
+/** An icon's label: one line, white with a soft shadow, 12 pt whatever the text size setting, as on iOS. */
+@Composable
+fun IconLabel(text: String, metrics: HomeMetrics, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        style = TextStyle(
+            color = Color.White, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp,
+            fontSize = (metrics.labelFont.value / LocalDensity.current.fontScale).sp,
+            shadow = Shadow(Color(0x59000000), blurRadius = 3f),
+        ),
+        // The label is already read through the image's description.
+        modifier = modifier.clearAndSetSemantics {},
+    )
 }
 
 /** The "–" badge: a light grey disc with a dark bar, as in iOS edit mode. */

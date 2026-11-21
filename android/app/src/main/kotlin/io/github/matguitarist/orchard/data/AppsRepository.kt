@@ -24,6 +24,10 @@ data class AppEntry(
     val isWork: Boolean,
     /** False for apps built into the phone: they can't be uninstalled, so the alert offers only Remove. */
     val canUninstall: Boolean = true,
+    /** Where the App Library files it (S-015), before any choice of the owner's (S-017). */
+    val category: Category = Category.Other,
+    /** When the app was first installed, for Recently Added (S-015). */
+    val installedAt: Long = 0,
 )
 
 /** What one read of LauncherApps found, and which profiles it covered. */
@@ -34,6 +38,11 @@ class AppsRepository(private val context: Context) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
     var onChange: (() -> Unit)? = null
+    /** shared/categories.json, packed as an asset. */
+    private val categories: CategoryMap by lazy {
+        runCatching { context.assets.open("categories.json").bufferedReader().use { CategoryMap.parse(it.readText()) } }
+            .getOrDefault(CategoryMap.Empty)
+    }
 
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String, user: UserHandle) { onChange?.invoke() }
@@ -65,6 +74,8 @@ class AppsRepository(private val context: Context) {
                         icon = info.getBadgedIcon(density).toBitmap(iconPx, iconPx).asImageBitmap(),
                         isWork = user != me,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
+                        category = categories.of(info.componentName.packageName, info.applicationInfo.category),
+                        installedAt = info.firstInstallTime,
                     )
                 }
             }

@@ -27,6 +27,9 @@ import android.os.Bundle
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.AppsRepository
+import io.github.matguitarist.orchard.data.Category
+import io.github.matguitarist.orchard.data.FolderKey
+import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.LayoutPlanner
 import io.github.matguitarist.orchard.data.LayoutStore
@@ -181,15 +184,38 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         save(layout)
     }
 
-    /** Moves [app] to [target] and saves at once. False when the drop is refused (a full dock). */
-    fun move(app: AppKey, target: Place): Boolean {
+    /** Moves [key] to [target] and saves at once. False when the drop is refused (a full dock). */
+    fun move(key: ItemKey, target: Place): Boolean {
         val current = _state.value.layout
-        val moved = LayoutPlanner.move(current, app, target) ?: return false
-        if (moved != current) {
-            _state.update { it.copy(layout = moved) }
-            save(moved)
-        }
+        val moved = LayoutPlanner.move(current, key, target) ?: return false
+        commit(current, moved)
         return true
+    }
+
+    /** Drops [app] on an app or a folder (S-012): a folder named after their category, or one more app in it. */
+    fun merge(app: AppKey, onto: ItemKey): Boolean {
+        val current = _state.value.layout
+        val merged = LayoutPlanner.mergeIntoFolder(current, app, onto, ::categoryOf) ?: return false
+        commit(current, merged)
+        return true
+    }
+
+    fun reorderInFolder(folder: FolderKey, app: AppKey, index: Int) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.reorderInFolder(current, folder, app, index))
+    }
+
+    fun renameFolder(folder: FolderKey, name: String) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.renameFolder(current, folder, name))
+    }
+
+    private fun categoryOf(app: AppKey): Category = _state.value.apps[app]?.category ?: Category.Other
+
+    private fun commit(before: HomeLayout, after: HomeLayout) {
+        if (after == before) return
+        _state.update { it.copy(layout = after) }
+        save(after)
     }
 
     /** "Remove from Home Screen" (S-008): off the pages, still installed. Saved at once. */

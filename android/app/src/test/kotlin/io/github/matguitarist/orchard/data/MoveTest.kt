@@ -19,10 +19,10 @@ class MoveTest {
     /** The picture of a layout: each page as names by cell index, trailing gaps dropped; then the dock. */
     private fun HomeLayout.picture(): List<List<String>> =
         (0 until pageCount).map { p ->
-            val byIndex = page(p).associate { (it.place as Place.Cell).let { c -> c.y * COLUMNS + c.x } to it.app.packageName }
+            val byIndex = page(p).associate { (it.place as Place.Cell).let { c -> c.y * COLUMNS + c.x } to (it.key as AppKey).packageName }
             val last = byIndex.keys.maxOrNull() ?: -1
             (0..last).map { byIndex[it] ?: "" }
-        } + listOf(dock.map { it.app.packageName })
+        } + listOf(dock.map { (it.key as AppKey).packageName })
 
     private fun full(prefix: String) = (1..CELLS_PER_PAGE).map { "$prefix$it" }
 

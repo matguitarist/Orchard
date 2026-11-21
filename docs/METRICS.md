@@ -70,3 +70,31 @@ Orchard next to 01-home.png, both scaled to the same width (`tools/side-by-side.
 ## Still to measure
 - Folder panel and App Library tiles (M2). The capture script didn't open the folder: `test08Folder` needs the right icon indices.
 - Timings and springs (S-038).
+
+## Folders (S-012, S-013)
+Measured from `docs/screens/light/09-folder-closed`, `10-folder-open` and `10b-folder-edit` (iOS 27.0, iPhone 18 Pro Max).
+
+| Token | iOS pt | Source |
+| --- | --- | --- |
+| folder icon | the 68 pt app icon shape, glass, no plate | 08-folder-forming |
+| preview | 3 × 3 tiny icons, each 0.2 × icon (13.6), 0.05 × icon (3.4) apart, centered | screenshot, by eye |
+| open panel | 333.5 × 376, left 53, top 289.5 (centered horizontally) | 10-folder-open, rim scan |
+| panel corner | continuous, about 38 | rim scan |
+| panel grid | 3 × 3 icons: first image at 32.5 from the panel's left and top, then the Home pitches (100.77 across, 108.67 down) | element tree |
+| panel pages | 9 apps a page, page dots 17.5 above the panel's bottom | 10b-folder-edit |
+| title | 34 pt bold, white, left at 77.4; its field 45.7, 209.7, 348.7 × 63.3 | element tree |
+| title in edit mode | the field becomes a glass capsule with a clear button (22.3 pt) at its right | 10b-folder-edit |
+| behind | the whole Home Screen blurred and dimmed, dock included | 10-folder-open |
+
+## App Library (S-015, S-016)
+Measured from `11-app-library` and `12-app-library-search`.
+
+| Token | iOS pt | Source |
+| --- | --- | --- |
+| search field | 31, 94, 378 × 48 capsule: 32 below the safe area, like the grid | element tree |
+| tiles | 176.7 square, 2 columns at x 31 and 232.3 (24.6 apart), first row at y 174 (32 below the field) | element tree |
+| tile content | 12 pt padding, 4 slots of 72 (68 image) 8.7 apart: 3 large apps, the 4th slot a 2 × 2 of small ones | element tree |
+| tile label | under the tile, 12 pt; row pitch about 220 (by eye) | element tree |
+| search list | rows 72 high: icon 52 at x 29, label 17 pt at x 95, hairline from x 95 | 12-app-library-search |
+| side index | A–Z then #, 11 pt semibold, right edge at 432 | 12-app-library-search |
+| searching | the field shrinks to 303 and "Cancel" shows at x 350 | element tree |

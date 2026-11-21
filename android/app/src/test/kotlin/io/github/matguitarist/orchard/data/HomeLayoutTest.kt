@@ -11,7 +11,7 @@ class HomeLayoutTest {
     private val work = 10L
     private fun app(pkg: String, user: Long = me) = AppKey("$pkg/.Main", user)
     private fun apps(n: Int, prefix: String = "app") = (1..n).map { app("%s%03d".format(prefix, it)) }
-    private fun HomeLayout.cellOf(key: AppKey) = items.single { it.app == key }.place
+    private fun HomeLayout.cellOf(key: AppKey) = items.single { it.key == key }.place
 
     // The owner's Pixel Launcher dock: Phone, Messages, Firefox, Camera.
     private val phone = app("com.google.android.dialer")
@@ -23,7 +23,7 @@ class HomeLayoutTest {
     @Test fun firstLaunchPutsTheDockAppsInTheDockInTheirOrder() {
         val installed = listOf(camera, firefox) + apps(3) + listOf(messages, phone)
         val layout = LayoutPlanner.first(installed, dockPackages, me)
-        assertEquals(listOf(phone, messages, firefox, camera), layout.dock.map { it.app })
+        assertEquals(listOf(phone, messages, firefox, camera), layout.dock.map { it.key })
         assertEquals(listOf(0, 1, 2, 3), layout.dock.map { (it.place as Place.Dock).slot })
     }
 
@@ -37,18 +37,18 @@ class HomeLayoutTest {
         assertEquals(Place.Cell(0, 0, 1), layout.cellOf(others[4]))
         assertEquals(Place.Cell(0, 3, 5), layout.cellOf(others[23]))
         assertEquals(Place.Cell(1, 0, 0), layout.cellOf(others[24]))
-        assertTrue(layout.page(0).none { it.app == phone } && layout.page(1).none { it.app == phone })
+        assertTrue(layout.page(0).none { it.key == phone } && layout.page(1).none { it.key == phone })
     }
 
     @Test fun aMissingDefaultLeavesAShorterDock() {
         val layout = LayoutPlanner.first(listOf(phone, camera), dockPackages, me)
-        assertEquals(listOf(phone, camera), layout.dock.map { it.app })
+        assertEquals(listOf(phone, camera), layout.dock.map { it.key })
     }
 
     @Test fun theDockTakesThePersonalCopyOfADualApp() {
         val workPhone = app(phone.packageName, work)
         val layout = LayoutPlanner.first(listOf(workPhone, phone), dockPackages, me)
-        assertEquals(listOf(phone), layout.dock.map { it.app })
+        assertEquals(listOf(phone), layout.dock.map { it.key })
         assertTrue(layout.cellOf(workPhone) is Place.Cell)
     }
 
@@ -61,11 +61,11 @@ class HomeLayoutTest {
     @Test fun aNewInstallGoesToTheFirstFreeCell() {
         val start = LayoutPlanner.first(apps(26), emptyList(), me)
         // A hole on page one, at the third cell.
-        val holed = start.copy(items = start.items.filterNot { it.app == apps(26)[2] })
+        val holed = start.copy(items = start.items.filterNot { it.key == apps(26)[2] })
         val newApp = app("zzz.new")
         val layout = LayoutPlanner.reconcile(holed, apps(26).filterNot { it == apps(26)[2] } + newApp, setOf(me))
         assertEquals(Place.Cell(0, 2, 0), layout.cellOf(newApp))
-        assertEquals(start.items.filterNot { it.app == apps(26)[2] }, layout.items.filterNot { it.app == newApp })
+        assertEquals(start.items.filterNot { it.key == apps(26)[2] }, layout.items.filterNot { it.key == newApp })
     }
 
     @Test fun aNewInstallOnFullPagesStartsANewPage() {
@@ -80,7 +80,7 @@ class HomeLayoutTest {
     @Test fun anUninstalledAppDisappears() {
         val start = LayoutPlanner.first(listOf(phone) + apps(5), dockPackages, me)
         val layout = LayoutPlanner.reconcile(start, apps(5).drop(1), setOf(me))
-        assertFalse(layout.items.any { it.app == phone || it.app == apps(5)[0] })
+        assertFalse(layout.items.any { it.key == phone || it.key == apps(5)[0] })
         // The others keep their cells: no reflow.
         assertEquals(Place.Cell(0, 1, 0), layout.cellOf(apps(5)[1]))
     }
@@ -110,7 +110,7 @@ class HomeLayoutTest {
         assertEquals(Place.Cell(0, 1, 0), layout.cellOf(workTwin))
         // Uninstalling the work copy leaves the personal one.
         val after = LayoutPlanner.reconcile(layout, listOf(personal), setOf(me, work))
-        assertEquals(listOf(personal), after.items.map { it.app })
+        assertEquals(listOf(personal), after.items.map { it.key })
     }
 
     @Test fun reconcilingAnUpToDateLayoutChangesNothing() {

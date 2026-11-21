@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 2) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL)")
         // page is -1 for the dock; x is then the dock slot.
@@ -16,10 +16,24 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 "PRIMARY KEY (component, user_serial))",
         )
         createOffHome(db)
+        createFolders(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createOffHome(db)
+        if (oldVersion < 3) createFolders(db)
+    }
+
+    /** Folders (S-012), version 3: where each sits, its name, and its apps in order. page is -1 for the dock. */
+    private fun createFolders(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE folders (id INTEGER PRIMARY KEY, name TEXT, category TEXT NOT NULL, " +
+                "page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE folder_apps (folder_id INTEGER NOT NULL, position INTEGER NOT NULL, " +
+                "component TEXT NOT NULL, user_serial INTEGER NOT NULL, PRIMARY KEY (component, user_serial))",
+        )
     }
 
     /** Apps taken off the Home Screen (S-008), version 2. */
@@ -34,17 +48,31 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         val items = rawQuery("SELECT component, user_serial, page, x, y FROM items", null).use { c ->
             buildList {
                 while (c.moveToNext()) {
-                    val app = AppKey(c.getString(0), c.getLong(1))
-                    val page = c.getInt(2)
-                    val place = if (page == DOCK) Place.Dock(c.getInt(3)) else Place.Cell(page, c.getInt(3), c.getInt(4))
-                    add(HomeItem(app, place))
+                    add(HomeItem(AppKey(c.getString(0), c.getLong(1)), place(c.getInt(2), c.getInt(3), c.getInt(4))))
                 }
             }
         }
         val offHome = rawQuery("SELECT component, user_serial FROM off_home", null).use { c ->
             buildSet { while (c.moveToNext()) add(AppKey(c.getString(0), c.getLong(1))) }
         }
-        HomeLayout(pageCount, items, offHome)
+        val folderApps = rawQuery("SELECT folder_id, component, user_serial FROM folder_apps ORDER BY folder_id, position", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0) to AppKey(c.getString(1), c.getLong(2))) }
+        }.groupBy({ it.first }, { it.second })
+        val folders = HashMap<FolderKey, Folder>()
+        val folderItems = rawQuery("SELECT id, name, category, page, x, y FROM folders", null).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val key = FolderKey(c.getLong(0))
+                    folders[key] = Folder(
+                        apps = folderApps[key.id].orEmpty(),
+                        category = Category.fromId(c.getString(2)) ?: Category.Other,
+                        name = if (c.isNull(1)) null else c.getString(1),
+                    )
+                    add(HomeItem(key, place(c.getInt(3), c.getInt(4), c.getInt(5))))
+                }
+            }
+        }
+        HomeLayout(pageCount, items + folderItems, offHome, folders)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -53,17 +81,36 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             delete("meta", null, null)
             delete("items", null, null)
             delete("off_home", null, null)
+            delete("folders", null, null)
+            delete("folder_apps", null, null)
             insertOrThrow("meta", null, ContentValues().apply { put("id", 0); put("page_count", layout.pageCount) })
             for (item in layout.items) {
                 val (page, x, y) = when (val p = item.place) {
                     is Place.Cell -> Triple(p.page, p.x, p.y)
                     is Place.Dock -> Triple(DOCK, p.slot, 0)
                 }
-                insertOrThrow("items", null, ContentValues().apply {
-                    put("component", item.app.component)
-                    put("user_serial", item.app.userSerial)
-                    put("page", page); put("x", x); put("y", y)
-                })
+                when (val key = item.key) {
+                    is AppKey -> insertOrThrow("items", null, ContentValues().apply {
+                        put("component", key.component)
+                        put("user_serial", key.userSerial)
+                        put("page", page); put("x", x); put("y", y)
+                    })
+                    is FolderKey -> {
+                        val folder = layout.folders[key] ?: continue
+                        insertOrThrow("folders", null, ContentValues().apply {
+                            put("id", key.id)
+                            put("name", folder.name)
+                            put("category", folder.category.id)
+                            put("page", page); put("x", x); put("y", y)
+                        })
+                        folder.apps.forEachIndexed { i, app ->
+                            insertOrThrow("folder_apps", null, ContentValues().apply {
+                                put("folder_id", key.id); put("position", i)
+                                put("component", app.component); put("user_serial", app.userSerial)
+                            })
+                        }
+                    }
+                }
             }
             for (app in layout.offHome) {
                 insertOrThrow("off_home", null, ContentValues().apply {
@@ -76,6 +123,8 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             endTransaction()
         }
     }
+
+    private fun place(page: Int, x: Int, y: Int): Place = if (page == DOCK) Place.Dock(x) else Place.Cell(page, x, y)
 
     private companion object {
         const val DOCK = -1

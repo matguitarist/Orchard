@@ -55,4 +55,23 @@
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_privacy">No ads, no analytics, no network.</string>
+    <!-- Folders (S-012). TalkBack, for a folder: "Games folder, 5 apps". -->
+    <plurals name="folder_description">
+        <item quantity="one">%1$s folder, %2$d app</item>
+        <item quantity="other">%1$s folder, %2$d apps</item>
+    </plurals>
+    <!-- TalkBack, for the button that empties a folder's name field (S-014). -->
+    <string name="folder_clear_name">Clear name</string>
+    <!-- App Library categories (S-015); a new folder takes its apps' category as its name. -->
+    <string name="category_utilities">Utilities</string>
+    <string name="category_productivity">Productivity &amp; Finance</string>
+    <string name="category_social">Social</string>
+    <string name="category_creativity">Creativity</string>
+    <string name="category_entertainment">Entertainment</string>
+    <string name="category_reading">Information &amp; Reading</string>
+    <string name="category_shopping">Shopping &amp; Food</string>
+    <string name="category_health">Health &amp; Fitness</string>
+    <string name="category_travel">Travel</string>
+    <string name="category_games">Games</string>
+    <string name="category_other">Other</string>
 </resources>

@@ -161,7 +161,7 @@ Acceptance:
 - [live] Hovering for 400 ms grows the target into a folder outline. Dropping makes a folder named after the shared category.
 - [snap] The folder icon shows a 3×3 preview on glass.
 - [unit] A folder left with one app turns back into that app.
-Status: todo
+Status: done 2026-11-21. Holding an app over another's middle outlines it after 400 ms; near an icon but off its middle nothing moves, and the others move aside only after the finger rests 220 ms, so a slow approach doesn't push the target away. The name comes from shared/categories.json, then Android's app category. Checked on the Pixel: Booking.com on Boutique Amazon made « Shopping et cuisine », light and dark, English and French.
 
 ### S-013 Open a folder
 As the user, I tap a folder and it zooms open into a glass panel with its apps.
@@ -170,7 +170,7 @@ Depends: S-012
 Acceptance:
 - [snap] The panel matches the reference size and 3×3 grid, with pages of 9 and a title above.
 - [live] Opening and closing spring from the folder icon. Tapping outside closes it.
-Status: todo
+Status: done 2026-11-21. In edit mode the panel's apps jiggle and reorder; dragging one past the panel's edge closes it and carries the app onto the Home Screen. Checked on the Pixel in light and dark, English and French.
 
 ### S-014 Rename a folder
 As the user, in edit mode I tap a folder's title and type a new name.
@@ -178,7 +178,7 @@ Screens: folder
 Depends: S-013
 Acceptance:
 - [unit] An empty name falls back to the category name. The name is saved.
-Status: todo
+Status: done 2026-11-21. In edit mode the title is a field with a clear button; the name is saved on Done or when the folder closes. Checked on the Pixel: renamed to « Achats ».
 
 ### S-015 Browse the App Library
 As the user, I swipe past the last page and see every app in category tiles.
