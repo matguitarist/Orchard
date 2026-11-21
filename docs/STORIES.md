@@ -310,7 +310,7 @@ Screens: home
 Depends: S-028
 Acceptance:
 - [unit] The plate color comes from the icon's edge pixels. No white border shows around icons (a clone complaint).
-Status: todo
+Status: done
 
 ### S-030 Apply an icon pack
 As the user, I pick an installed icon pack and the apps it covers switch to its icons.

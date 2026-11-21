@@ -15,6 +15,7 @@ import android.os.Process
 import android.os.UserHandle
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.graphics.drawable.toBitmap
+import io.github.matguitarist.orchard.data.IconPlate
 import io.github.matguitarist.orchard.data.IconShape
 import io.github.matguitarist.orchard.data.IconStyle
 import io.github.matguitarist.orchard.ui.theme.continuousPath
@@ -37,8 +38,7 @@ class IconRenderer(private val context: Context) {
                 it.draw(canvas)
             }
         } else {
-            icon.setBounds(0, 0, size, size)
-            icon.draw(canvas)
+            drawOnPlate(canvas, icon, size)
         }
         // Everything outside the shape goes, with smooth edges.
         val outside = shapePath(style.shape, size.toFloat()).apply { fillType = Path.FillType.INVERSE_WINDING }
@@ -47,7 +47,29 @@ class IconRenderer(private val context: Context) {
         return context.packageManager.getUserBadgedIcon(BitmapDrawable(context.resources, out), user).toBitmap(size, size)
     }
 
+    /**
+     * An old icon (S-029): drawn full-bleed when it fills its square, a hair larger so no edge shows; else shrunk
+     * onto a plate of its own edge color, so no white border shows around it.
+     */
+    private fun drawOnPlate(canvas: Canvas, icon: Drawable, size: Int) {
+        val probe = icon.toBitmap(PROBE, PROBE, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(PROBE * PROBE).also { probe.getPixels(it, 0, PROBE, 0, 0, PROBE, PROBE) }
+        if (IconPlate.fillsSquare(pixels, PROBE, PROBE)) {
+            val bleed = size / 50
+            icon.setBounds(-bleed, -bleed, size + bleed, size + bleed)
+            icon.draw(canvas)
+            return
+        }
+        canvas.drawColor(IconPlate.color(pixels, PROBE, PROBE))
+        val inset = ((1 - IconPlate.SCALE) * size / 2).toInt()
+        icon.setBounds(inset, inset, size - inset, size - inset)
+        icon.draw(canvas)
+    }
+
     companion object {
+        /** The size old icons are read at to find their edge. */
+        private const val PROBE = 64
+
         /** [shape] as a path filling a square of side [size]. */
         fun shapePath(shape: IconShape, size: Float): Path {
             if (shape.continuous) return continuousPath(size, size, size * shape.corners[0]).asAndroidPath()
