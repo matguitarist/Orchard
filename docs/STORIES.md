@@ -70,7 +70,7 @@ Acceptance:
 - [snap] The dock platter matches the reference size, inset and corner. It is frosted from Orchard's own wallpaper copy, which moves with the page offset.
 - [live] Frame time stays under 8.3 ms while swiping pages with the glass on (macrobenchmark on the Pixel).
 - [snap] With battery saver or without wallpaper access, the dock is a tinted platter.
-Status: todo
+Status: in progress. The platter, frost and fallback are built (GlassPlatter), checked in light and dark and in battery saver. Orchard's wallpaper copy doesn't scroll with the pages yet, so neither does the frost. Frame time line still open: with gfxinfo over 12 swipes the median frame is 8 ms and the 90th percentile 10 ms with the glass on, the same as with it off, so the cost is the pages, not the glass. A macrobenchmark isn't set up yet.
 
 ### S-006 Swipe between pages
 As the user, I swipe sideways to change the page, and the pill above the dock turns into page dots while I swipe.

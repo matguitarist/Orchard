@@ -21,7 +21,13 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
         state.wallpaper?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-        HomeScreen(home = state.home, onOpen = model::open, modifier = Modifier.fillMaxSize())
+        HomeScreen(
+            home = state.home,
+            wallpaper = state.wallpaper,
+            frostedGlass = !state.powerSave,
+            onOpen = model::open,
+            modifier = Modifier.fillMaxSize(),
+        )
         when (state.step) {
             WelcomeStep.Home -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))) {
                 WelcomeCard.Home(refused = state.homeRefused, onSetHome = onSetHome)

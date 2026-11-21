@@ -30,9 +30,12 @@ class HomeMetrics(screenWidthDp: Float) {
     val pillWidth: Dp = pt(104f)
     val pillHeight: Dp = pt(30f)
     val pillAboveDock: Dp = pt(28f)
-    val dockHeight: Dp = pt(116f)
-    val dockSideInset: Dp = pt(18f)
-    val dockBottomInset: Dp = pt(18.6f)
+    /** The dock platter, measured from its rim in 01-home.png: 406 × 117.3 pt, 17 pt from the sides and the bottom. */
+    val dockHeight: Dp = pt(DOCK_HEIGHT)
+    val dockSideInset: Dp = pt(17f)
+    val dockBottomInset: Dp = pt(17f)
+    /** Blur of the glass, by eye against the reference. */
+    val glassBlur: Dp = pt(14f)
     val deleteBadge: Dp = pt(26f)
     /** Dock icons: 68 pt images 96 pt apart, centered, vertically centered in the 117.3 pt dock frame. */
     val dockIconPitch: Dp = pt(96f)
@@ -57,6 +60,9 @@ class HomeMetrics(screenWidthDp: Float) {
         const val IOS_WIDTH = 440f
         const val ICON_CORNER_RATIO = 0.2237f
         const val WIDGET_OUTSET = 3.97f
+        const val DOCK_HEIGHT = 117.3f
+        /** Continuous-corner radius that fits the dock rim in 01-home.png: its curve spans about 46 pt. */
+        const val DOCK_CORNER = 30f
         const val ICON = 68f
         /** From the first image's left edge (34.7) to the fourth's (337.0), over 3. */
         const val COLUMN_PITCH = 100.77f

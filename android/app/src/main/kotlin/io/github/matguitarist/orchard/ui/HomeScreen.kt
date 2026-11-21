@@ -19,7 +19,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,7 +63,14 @@ import io.github.matguitarist.orchard.ui.theme.HomeMetrics
  * screen. What sits where comes from the saved layout (S-003). The dock's glass platter is S-005.
  */
 @Composable
-fun HomeScreen(home: HomeContent, onOpen: (AppEntry, Rect, Bundle) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    home: HomeContent,
+    wallpaper: ImageBitmap?,
+    frostedGlass: Boolean,
+    onOpen: (AppEntry, Rect, Bundle) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dark = isSystemInDarkTheme()
     val pager = rememberPagerState { home.pages.size }
     BoxWithConstraints(modifier) {
         val metrics = remember(maxWidth) { HomeMetrics(maxWidth.value) }
@@ -78,6 +89,18 @@ fun HomeScreen(home: HomeContent, onOpen: (AppEntry, Rect, Bundle) -> Unit, modi
             }
         }
         // The dock stays still while the pages slide.
+        GlassPlatter(
+            wallpaper = wallpaper,
+            frosted = frostedGlass,
+            dark = dark,
+            shape = ContinuousRoundedShape.Dock,
+            blur = metrics.glassBlur,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = metrics.dockSideInset, end = metrics.dockSideInset, bottom = metrics.dockBottomInset)
+                .fillMaxWidth()
+                .height(metrics.dockHeight),
+        )
         home.dock.forEachIndexed { slot, app ->
             AppIcon(
                 app, metrics, onOpen, showLabel = false,

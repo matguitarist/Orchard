@@ -20,6 +20,8 @@ class ContinuousRoundedShape(private val radiusFraction: Float) : Shape {
     companion object {
         /** iOS app icons. */
         val Icon = ContinuousRoundedShape(HomeMetrics.ICON_CORNER_RATIO)
+        /** The dock platter: 30 pt corners on a 117.3 pt height. */
+        val Dock = ContinuousRoundedShape(HomeMetrics.DOCK_CORNER / HomeMetrics.DOCK_HEIGHT)
     }
 }
 

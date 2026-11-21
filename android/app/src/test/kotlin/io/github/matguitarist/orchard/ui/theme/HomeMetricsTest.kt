@@ -20,6 +20,17 @@ class HomeMetricsTest {
         assertEquals(176.7f, ios.widgetHeight(2).value, 0.2f)
     }
 
+    @Test fun theDockIconsSitCenteredInThePlatter() {
+        // The platter's frame is y 821.7 to 939 on a 956 pt screen; icons are 68 pt, centered in it.
+        val platterBottom = ios.dockBottomInset.value
+        val iconBottom = ios.dockIconBottom.value
+        assertEquals((ios.dockHeight.value - ios.iconSize.value) / 2, iconBottom - platterBottom, 0.1f)
+        assertEquals(406f, 440f - 2 * ios.dockSideInset.value, 0.1f)
+        // Two apps center at 172 and 268 pt.
+        assertEquals(172f, ios.dockIconLeft(0, 2).value + ios.iconSize.value / 2, 0.1f)
+        assertEquals(268f, ios.dockIconLeft(1, 2).value + ios.iconSize.value / 2, 0.1f)
+    }
+
     @Test fun theGridIsSymmetric() {
         val right = 440f - (ios.iconLeft(3).value + ios.iconSize.value)
         assertEquals(ios.sideMargin.value, right, 0.5f)

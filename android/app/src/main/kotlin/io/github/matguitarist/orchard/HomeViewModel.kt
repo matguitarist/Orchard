@@ -8,6 +8,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
 import android.graphics.Rect
 import android.util.Log
 import android.widget.Toast
@@ -49,6 +54,8 @@ data class HomeState(
     /** Orchard's own copy of the wallpaper, or null when access is off: the glass is tinted then. */
     val wallpaper: ImageBitmap? = null,
     val home: HomeContent = HomeContent(),
+    /** Battery saver: the glass turns into a tinted platter. */
+    val powerSave: Boolean = false,
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -60,9 +67,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
     private val colorsListener = WallpaperManager.OnColorsChangedListener { _, _ -> loadWallpaper() }
+    private val power = app.getSystemService(PowerManager::class.java)
+    private val powerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            _state.update { it.copy(powerSave = power.isPowerSaveMode) }
+        }
+    }
 
     init {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
+        app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+        _state.update { it.copy(powerSave = power.isPowerSaveMode) }
         apps.onChange = { loadApps() }
         loadApps()
     }
@@ -162,6 +177,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         WallpaperManager.getInstance(getApplication()).removeOnColorsChangedListener(colorsListener)
+        getApplication<Application>().unregisterReceiver(powerReceiver)
         apps.close()
         store.close()
     }
