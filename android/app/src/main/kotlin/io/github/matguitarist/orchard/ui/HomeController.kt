@@ -441,6 +441,10 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         override fun onDrag(finger: Offset) = dragTo(finger)
         override fun onDragEnd() = drop()
         override fun onTapWallpaper() = actions.finishEditing()
+        // Between the top bar and the page dots: a double tap on the Search pill or the dock isn't one.
+        override fun onDoubleTapWallpaper(point: Offset) {
+            if (point.y > geometry.gridTop && point.y < geometry.pillTop) actions.lockScreen()
+        }
         override fun resizeHandleAt(point: Offset): Boolean {
             if (!this@HomeController.editing || pager.currentPageOffsetFraction != 0f) return false
             val l = layout

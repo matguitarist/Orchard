@@ -548,6 +548,16 @@ Acceptance:
 Checked 2026-11-21 on the Pixel 7: 5 × 7, 4 × 7 and 5 × 6 laid out the page with the Clock widget in place; 4 × 6 → 5 × 7 → 4 × 6 left every icon where it was; names off and on; Settings in dark English and light French. GridTest covers the moves.
 Status: done
 
+### S-054 Double-tap to lock
+As the user, I double-tap the wallpaper and the phone locks, as on the Pixel Launcher.
+Screens: home, settings
+Depends: S-011
+Acceptance:
+- [live] Settings › Double-Tap to Lock shows On or Off and opens Android's Accessibility list, where "Orchard: Double-Tap to Lock" is switched on. Its service asks for no events and no window content; it only calls the global lock action, so fingerprint and face unlock still work after.
+- [live] Two quick taps on the wallpaper, between the top bar and the page dots and outside edit mode, lock the phone. One tap, a double tap on the Search pill or the dock, and a double tap with the switch off do nothing.
+Checked 2026-11-21 on the Pixel 7: the switch turned on through Android's own pages; a double tap on the wallpaper put the phone to sleep, a single tap and double taps on the pill and the dock didn't; the row read On after. Settings in dark English and light French. Android's details page for one service needs a system permission (it crashed Orchard), so the row opens the Accessibility list.
+Status: done
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.

@@ -133,6 +133,7 @@ class HomeActivity : ComponentActivity() {
                 onChooseBackupFolder = { chooseBackupFolder.launch(null) },
                 onImportLayout = { importLayout.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                 onAllowBadges = { startActivity(BadgeListener.accessIntent(this)) },
+                onDoubleTapLock = { startActivity(io.github.matguitarist.orchard.system.LockService.settingsIntent()) },
                 onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
                 onAddWidget = ::addWidget,
                 onOpenBuiltIn = ::openBuiltIn,

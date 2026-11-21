@@ -28,6 +28,8 @@ interface HomeGestureHandler {
     fun onDrag(finger: Offset)
     fun onDragEnd()
     fun onTapWallpaper()
+    /** Outside edit mode, two quick taps on the wallpaper at [point]: lock the phone. */
+    fun onDoubleTapWallpaper(point: Offset) = Unit
     /** A tap on an item in edit mode, where the item itself doesn't get it. */
     fun onTapIcon(hit: IconHit)
     /** In edit mode, a widget's resize handle under [point] (S-022): true starts resizing it. */
@@ -45,6 +47,10 @@ interface HomeGestureHandler {
  */
 fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(handler) {
     val slop = viewConfiguration.touchSlop
+    val doubleTap = viewConfiguration.doubleTapTimeoutMillis
+    // The last tap on the wallpaper, for a double tap: when it lifted and where it touched.
+    var lastUp = Long.MIN_VALUE / 2
+    var lastAt = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         if (!handler.enabled || handler.isControl(down.position)) return@awaitEachGesture
@@ -83,7 +89,18 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
         }
 
         if (hit == null) {
-            if (withTimeoutOrNull(LONG_PRESS_MS) { liftedOrMoved(id, down.position, slop) } != null) return@awaitEachGesture
+            val lift = withTimeoutOrNull(LONG_PRESS_MS) { liftTime(id, down.position, slop) }
+            if (lift != null) {
+                if (lift < 0) return@awaitEachGesture // moved: a swipe
+                if (down.uptimeMillis - lastUp <= doubleTap && (down.position - lastAt).getDistance() <= slop * DOUBLE_TAP_REACH) {
+                    lastUp = Long.MIN_VALUE / 2
+                    handler.onDoubleTapWallpaper(down.position)
+                } else {
+                    lastUp = lift
+                    lastAt = down.position
+                }
+                return@awaitEachGesture
+            }
             handler.onLongPressWallpaper()
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@awaitEachGesture
@@ -149,6 +166,15 @@ private suspend fun AwaitPointerEventScope.liftedOrMoved(id: PointerId, start: O
     }
 }
 
+/** When the finger lifted without moving past [slop], or −1 when it moved or went away. */
+private suspend fun AwaitPointerEventScope.liftTime(id: PointerId, start: Offset, slop: Float): Long {
+    while (true) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return -1
+        if ((change.position - start).getDistance() > slop) return -1
+        if (!change.pressed) return change.uptimeMillis
+    }
+}
+
 private suspend fun AwaitPointerEventScope.dragIcon(handler: HomeGestureHandler, hit: IconHit, id: PointerId, touched: Offset, at: Offset) {
     handler.onDragStart(hit, touched, at)
     try {
@@ -166,3 +192,5 @@ private suspend fun AwaitPointerEventScope.dragIcon(handler: HomeGestureHandler,
 /** iOS opens an icon's menu after about half a second, and edit mode if the finger stays a second. */
 private const val LONG_PRESS_MS = 450L
 private const val HOLD_TO_EDIT_MS = 1100L
+/** How far apart, in touch slops, the two taps of a double tap may land. */
+private const val DOUBLE_TAP_REACH = 6

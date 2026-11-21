@@ -66,6 +66,10 @@
     </plurals>
     <string name="settings_badges">Pastilles de notification</string>
     <string name="settings_badges_footer">Affiche le compte rouge sur les icônes. Orchard lit seulement le nombre de notifications de chaque app, jamais leur contenu.</string>
+    <string name="settings_double_tap_lock">Toucher deux fois pour verrouiller</string>
+    <string name="settings_double_tap_lock_footer">Touchez deux fois le fond d’écran pour verrouiller le téléphone. Android vous demande d’activer Orchard dans Accessibilité ; Orchard s’en sert seulement pour verrouiller l’écran.</string>
+    <string name="lock_service_label">Orchard : toucher deux fois pour verrouiller</string>
+    <string name="lock_service_description">Permet à Orchard de verrouiller le téléphone quand vous touchez deux fois le fond de l’écran d’accueil. Orchard ne lit rien de ce qui s’affiche.</string>
     <string name="badges_listener">Pastilles d’Orchard</string>
     <plurals name="app_badge_description">
         <item quantity="one">%1$s, %2$d notification</item>

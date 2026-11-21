@@ -153,7 +153,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val access = WallpaperSource.hasAccess()
         val accessChanged = access != _state.value.wallpaperAccess
         _state.update {
-            it.copy(wallpaperAccess = access, badgeAccess = BadgeListener.hasAccess(context), step = nextStep(), isHome = HomeRole.isHeld(context), language = readLanguage())
+            it.copy(wallpaperAccess = access, badgeAccess = BadgeListener.hasAccess(context), lockAccess = io.github.matguitarist.orchard.system.LockService.isOn(context), step = nextStep(), isHome = HomeRole.isHeld(context), language = readLanguage())
         }
         if (accessChanged || (access && _state.value.wallpaper == null)) loadWallpaper()
     }

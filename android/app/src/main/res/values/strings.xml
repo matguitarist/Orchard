@@ -77,6 +77,10 @@
     </plurals>
     <string name="settings_badges">Notification Badges</string>
     <string name="settings_badges_footer">Shows the red count on icons. Orchard reads only how many notifications each app has, never what they say.</string>
+    <string name="settings_double_tap_lock">Double-Tap to Lock</string>
+    <string name="settings_double_tap_lock_footer">Double-tap the wallpaper to lock the phone. Android asks you to turn on Orchard in Accessibility; Orchard uses it only to lock the screen.</string>
+    <string name="lock_service_label">Orchard: Double-Tap to Lock</string>
+    <string name="lock_service_description">Lets Orchard lock the phone when you double-tap the Home Screen wallpaper. Orchard reads nothing on your screen.</string>
     <string name="badges_listener">Orchard badges</string>
     <plurals name="app_badge_description">
         <item quantity="one">%1$s, %2$d notification</item>

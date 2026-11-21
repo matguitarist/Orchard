@@ -74,6 +74,9 @@ class SettingsModel(
     val onImportLayout: () -> Unit = {},
     val backup: io.github.matguitarist.orchard.BackupResult? = null,
     val onBadgeAccess: () -> Unit = {},
+    /** Double-tap to lock: whether Orchard's accessibility switch is on, and the way to it. */
+    val doubleTapLock: Boolean = false,
+    val onDoubleTapLock: () -> Unit = {},
     val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
     val onGlassStrength: (Float) -> Unit = {},
     val panWallpaper: Boolean = false,
@@ -157,6 +160,13 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
                 colors, stringResource(R.string.settings_badges),
                 value = stringResource(if (model.badgeAccess) R.string.settings_on else R.string.settings_off),
                 onClick = model.onBadgeAccess,
+            )
+        }
+        Group(colors, footer = stringResource(R.string.settings_double_tap_lock_footer)) {
+            Row(
+                colors, stringResource(R.string.settings_double_tap_lock),
+                value = stringResource(if (model.doubleTapLock) R.string.settings_on else R.string.settings_off),
+                onClick = model.onDoubleTapLock,
             )
         }
         Group(colors, header = stringResource(R.string.settings_glass), footer = stringResource(R.string.settings_glass_footer)) {
