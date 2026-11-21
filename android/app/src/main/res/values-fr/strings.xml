@@ -38,6 +38,10 @@
     <string name="settings_wallpaper_footer">Orchard lit votre fond d’écran seulement pour dessiner le verre.</string>
     <string name="settings_language">Langue</string>
     <string name="language_system">Système</string>
+    <string name="settings_glass">Verre</string>
+    <string name="settings_glass_clear">Transparent</string>
+    <string name="settings_glass_tinted">Teinté</string>
+    <string name="settings_glass_footer">Transparent laisse voir davantage votre fond d’écran. Teinté rend plus lisible ce qui se trouve sur le verre.</string>
     <string name="settings_new_apps">Nouvelles apps</string>
     <string name="settings_new_apps_home">Ajouter à l’écran d’accueil</string>
     <string name="settings_new_apps_library">Bibliothèque d’apps seulement</string>

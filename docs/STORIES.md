@@ -381,7 +381,8 @@ Screens: settings
 Depends: S-036
 Acceptance:
 - [snap] Both ends and the middle, light and dark.
-Status: todo
+Checked 2026-11-21 on the Pixel 7: Settings › Glass slides in twentieths; Clear lightens the blur to 0.4× and the tint to 0.3×, Tinted raises them to 2.6× and 2.5× (tint capped at 70 %). Dock shot at 0, 0.5 and 1 in light and dark; the slider in light, dark and French; a drag to Clear saved 0.0.
+Status: done
 
 ### S-038 Feel iOS springs
 As the user, I see app open, close, folder open and page settle move with iOS timing.

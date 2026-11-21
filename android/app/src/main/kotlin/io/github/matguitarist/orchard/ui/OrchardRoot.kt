@@ -51,6 +51,7 @@ fun OrchardRoot(
         LocalIconClip provides if (state.iconStyle.pack != null) RectangleShape else iconShape,
         LocalTintPreview provides tintPreview,
         LocalTiltLight provides rememberTiltLight(),
+        LocalGlassStrength provides state.glassStrength,
     ) {
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
@@ -125,6 +126,8 @@ fun OrchardRoot(
                     onLanguage = model::setLanguage,
                     newApps = state.newApps,
                     onNewApps = model::setNewApps,
+                    glassStrength = state.glassStrength,
+                    onGlassStrength = model::setGlassStrength,
                     onClose = model::closeSettings,
                 ),
             )

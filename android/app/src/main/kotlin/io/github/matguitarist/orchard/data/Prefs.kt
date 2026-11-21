@@ -35,6 +35,11 @@ class Prefs(context: Context) {
             .putString("iconSize", value.size.id)
             .apply()
 
+    /** The glass strength slider, 0 Clear to 1 Tinted (S-037). */
+    var glassStrength: Float
+        get() = prefs.getFloat("glassStrength", GlassStrength.DEFAULT)
+        set(value) = prefs.edit().putFloat("glassStrength", value).apply()
+
     /** Where a newly installed app goes (S-019). */
     var newApps: NewApps
         get() = NewApps.entries.firstOrNull { it.id == prefs.getString("newApps", null) } ?: NewApps.HomeScreen

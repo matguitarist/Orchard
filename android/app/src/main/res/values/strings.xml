@@ -53,6 +53,10 @@
     <string name="language_english" translatable="false">English</string>
     <string name="language_french" translatable="false">Français</string>
     <!-- Where newly installed apps go (S-019). -->
+    <string name="settings_glass">Glass</string>
+    <string name="settings_glass_clear">Clear</string>
+    <string name="settings_glass_tinted">Tinted</string>
+    <string name="settings_glass_footer">Clear shows more of the wallpaper. Tinted makes what sits on the glass easier to read.</string>
     <string name="settings_new_apps">New Apps</string>
     <string name="settings_new_apps_home">Add to Home Screen</string>
     <string name="settings_new_apps_library">App Library Only</string>

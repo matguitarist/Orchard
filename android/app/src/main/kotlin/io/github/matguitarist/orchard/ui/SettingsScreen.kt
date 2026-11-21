@@ -2,7 +2,13 @@ package io.github.matguitarist.orchard.ui
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +29,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -57,6 +65,8 @@ class SettingsModel(
     val onLanguage: (AppLanguage) -> Unit,
     val newApps: NewApps = NewApps.HomeScreen,
     val onNewApps: (NewApps) -> Unit = {},
+    val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
+    val onGlassStrength: (Float) -> Unit = {},
     val onClose: () -> Unit,
 )
 
@@ -121,6 +131,9 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
                 onClick = model.onWallpaperAccess,
             )
         }
+        Group(colors, header = stringResource(R.string.settings_glass), footer = stringResource(R.string.settings_glass_footer)) {
+            GlassSlider(colors, model.glassStrength, model.onGlassStrength)
+        }
         Group(colors, header = stringResource(R.string.settings_new_apps), footer = stringResource(R.string.settings_new_apps_footer)) {
             NewApps.entries.forEachIndexed { i, choice ->
                 if (i > 0) Divider(colors)
@@ -175,6 +188,38 @@ private fun Row(colors: SettingsColors, label: String, value: String? = null, la
     }
 }
 
+/** Clear at one end, Tinted at the other (S-037), with the iOS-style track. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun GlassSlider(colors: SettingsColors, value: Float, onChange: (Float) -> Unit) {
+    val clear = stringResource(R.string.settings_glass_clear)
+    val tinted = stringResource(R.string.settings_glass_tinted)
+    val name = stringResource(R.string.settings_glass)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            steps = 19,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = name },
+            thumb = {
+                Box(Modifier.size(28.dp).shadow(4.dp, CircleShape).background(Color.White, CircleShape))
+            },
+            track = { state ->
+                val fraction = (state.value - state.valueRange.start) / (state.valueRange.endInclusive - state.valueRange.start)
+                Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                    val r = CornerRadius(size.height / 2)
+                    drawRoundRect(colors.track, cornerRadius = r)
+                    drawRoundRect(colors.accent, size = Size(size.width * fraction, size.height), cornerRadius = r)
+                }
+            },
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(clear, modifier = Modifier.weight(1f), style = TextStyle(color = colors.secondary, fontSize = 15.sp))
+            Text(tinted, style = TextStyle(color = colors.secondary, fontSize = 15.sp))
+        }
+    }
+}
+
 @Composable
 private fun LanguageRow(colors: SettingsColors, language: AppLanguage, selected: Boolean, onClick: () -> Unit) {
     val label = when (language) {
@@ -206,16 +251,16 @@ private fun Divider(colors: SettingsColors) = HorizontalDivider(Modifier.padding
 
 private class SettingsColors(
     val page: Color, val group: Color, val ink: Color, val secondary: Color,
-    val chevron: Color, val divider: Color, val accent: Color,
+    val chevron: Color, val divider: Color, val accent: Color, val track: Color,
 ) {
     companion object {
         val Light = SettingsColors(
             page = Color(0xFFF2F2F7), group = Color.White, ink = Color.Black, secondary = Color(0x993C3C43),
-            chevron = Color(0x4D3C3C43), divider = Color(0x4A3C3C43), accent = Color(0xFF0A7AFF),
+            chevron = Color(0x4D3C3C43), divider = Color(0x4A3C3C43), accent = Color(0xFF0A7AFF), track = Color(0xFFE3E3E8),
         )
         val Dark = SettingsColors(
             page = Color.Black, group = Color(0xFF1C1C1E), ink = Color.White, secondary = Color(0x99EBEBF5),
-            chevron = Color(0x4DEBEBF5), divider = Color(0x5C545458), accent = Color(0xFF3B9BFF),
+            chevron = Color(0x4DEBEBF5), divider = Color(0x5C545458), accent = Color(0xFF3B9BFF), track = Color(0xFF3A3A3C),
         )
     }
 }

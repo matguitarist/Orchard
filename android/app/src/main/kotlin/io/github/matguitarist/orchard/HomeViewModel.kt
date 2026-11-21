@@ -99,6 +99,8 @@ data class HomeState(
     val language: AppLanguage = AppLanguage.System,
     /** Where new apps go (S-019). */
     val newApps: NewApps = NewApps.HomeScreen,
+    /** The glass strength, 0 Clear to 1 Tinted (S-037). */
+    val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
     /** Which apps the owner opens, and when: the App Library's Suggestions (S-015). */
     val launches: Map<AppKey, LaunchStats> = emptyMap(),
     /** The shortcuts pinned to the pages, as their apps describe them now (S-018). */
@@ -138,7 +140,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     init {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
-        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle) }
+        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength) }
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
         PinInbox.listener = { Handler(Looper.getMainLooper()).post { takePins() } }
@@ -194,6 +196,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun setNewApps(newApps: NewApps) {
         prefs.newApps = newApps
         _state.update { it.copy(newApps = newApps) }
+    }
+
+    fun setGlassStrength(strength: Float) {
+        val s = io.github.matguitarist.orchard.data.GlassStrength.step(strength)
+        if (s == _state.value.glassStrength) return
+        prefs.glassStrength = s
+        _state.update { it.copy(glassStrength = s) }
     }
 
     /** Android recreates the activity with the new language; the open Settings page stays open. */

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ShaderBrush
 import io.github.matguitarist.orchard.system.GlassBlur
+import io.github.matguitarist.orchard.data.GlassStrength
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -52,6 +53,8 @@ fun GlassPlatter(
     val glass = frosted && wallpaper != null
     val light = LocalTiltLight.current
     val density = LocalDensity.current
+    val strength = LocalGlassStrength.current
+    val tint = GlassStrength.tintScale(strength)
     Box(
         modifier
             .onGloballyPositioned {
@@ -62,7 +65,7 @@ fun GlassPlatter(
     ) {
         if (glass && rootSize != IntSize.Zero) {
             // Compose's blur radius as a Gaussian sigma, as BlurEffect converts it.
-            val sigma = with(density) { blur.toPx() } * 0.57735f + 0.5f
+            val sigma = with(density) { blur.toPx() } * GlassStrength.blurScale(strength) * 0.57735f + 0.5f
             val frostedCopy = remember(wallpaper, sigma) { GlassBlur.of(wallpaper!!, sigma) }
             val lens = remember(frostedCopy) {
                 lensShader().apply {
@@ -89,9 +92,9 @@ fun GlassPlatter(
                 lens.setFloatUniform("light", light.x, light.y)
                 drawRect(brush)
             }
-            Box(Modifier.matchParentSize().background(if (dark) DarkTint else LightTint))
+            Box(Modifier.matchParentSize().background((if (dark) DarkTint else LightTint).scaled(tint)))
         } else {
-            Box(Modifier.matchParentSize().background(if (dark) DarkFallback else LightFallback))
+            Box(Modifier.matchParentSize().background((if (dark) DarkFallback else LightFallback).scaled(tint)))
             Box(Modifier.matchParentSize().border(1.dp, if (dark) DarkRim else LightRim, shape))
         }
     }
@@ -115,6 +118,9 @@ fun WallpaperCopy(wallpaper: ImageBitmap, wallpaperX: () -> Float, modifier: Mod
         drawImage(wallpaper, dstOffset = crop.offset, dstSize = crop.size, filterQuality = FilterQuality.Medium)
     }
 }
+
+/** The tint at [scale] × its opacity, never so dark that the glass turns black. */
+private fun Color.scaled(scale: Float): Color = copy(alpha = (alpha * scale).coerceAtMost(0.7f))
 
 private val LightTint = Color.White.copy(alpha = 0.16f)
 private val DarkTint = Color.Black.copy(alpha = 0.32f)

@@ -142,6 +142,9 @@ class TiltLight {
     }
 }
 
+/** The glass strength slider's value, 0 Clear to 1 Tinted (S-037). */
+val LocalGlassStrength = staticCompositionLocalOf { io.github.matguitarist.orchard.data.GlassStrength.DEFAULT }
+
 /** The light the glass draws with; a fixed one above when no sensor feeds it. */
 val LocalTiltLight = staticCompositionLocalOf { TiltLight() }
 
