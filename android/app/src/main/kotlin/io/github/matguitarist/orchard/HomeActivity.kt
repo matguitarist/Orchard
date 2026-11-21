@@ -11,6 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import android.Manifest
 import android.content.ContentUris
 import android.provider.AlarmClock
@@ -52,6 +54,10 @@ class HomeActivity : ComponentActivity() {
         pendingWidget = p
         if (model.widgets.bind(p.id, p.info)) configureWidget(p) else bindWidget.launch(model.widgets.bindIntent(p.id, p.info))
     }
+
+    /** Export Layout and Import Layout (S-044): Android's own file pickers. */
+    private val exportLayout = registerForActivityResult(CreateDocument("application/json")) { uri -> uri?.let(model::exportLayout) }
+    private val importLayout = registerForActivityResult(OpenDocument()) { uri -> uri?.let(model::importLayout) }
 
     private val calendarAccess = registerForActivityResult(RequestPermission()) { model.calendar.refresh() }
 
@@ -117,6 +123,8 @@ class HomeActivity : ComponentActivity() {
                 model = model,
                 onSetHome = { HomeRole.requestIntent(this)?.let(roleRequest::launch) ?: model.homeRoleAnswered() },
                 onAllowWallpaper = { wallpaperAccessRequest.launch(WallpaperSource.accessIntent(this)) },
+                onExportLayout = { exportLayout.launch(getString(R.string.backup_file_name, java.time.LocalDate.now().toString())) },
+                onImportLayout = { importLayout.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                 onAllowBadges = { startActivity(BadgeListener.accessIntent(this)) },
                 onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
                 onAddWidget = ::addWidget,

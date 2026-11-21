@@ -36,6 +36,22 @@
     <string name="settings_on">Activé</string>
     <string name="settings_off">Désactivé</string>
     <string name="settings_wallpaper_footer">Orchard lit votre fond d’écran seulement pour dessiner le verre.</string>
+    <string name="settings_layout">Disposition</string>
+    <string name="settings_export_layout">Exporter la disposition…</string>
+    <string name="settings_import_layout">Importer une disposition…</string>
+    <string name="settings_layout_footer">Enregistre vos pages, le Dock, les dossiers, les widgets et l’apparence dans un fichier que vous pourrez importer sur un autre téléphone. L’importation remplace cet écran d’accueil.</string>
+    <string name="backup_file_name">Disposition Orchard %1$s.json</string>
+    <string name="backup_exported">Disposition exportée.</string>
+    <string name="backup_failed">Orchard n’a pas pu utiliser ce fichier.</string>
+    <string name="backup_imported">Disposition importée.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d app n’est pas sur ce téléphone : %2$s.</item>
+        <item quantity="other">%1$d apps ne sont pas sur ce téléphone : %2$s.</item>
+    </plurals>
+    <plurals name="backup_widgets_lost">
+        <item quantity="one">%1$d widget est à ajouter de nouveau.</item>
+        <item quantity="other">%1$d widgets sont à ajouter de nouveau.</item>
+    </plurals>
     <string name="settings_badges">Pastilles de notification</string>
     <string name="settings_badges_footer">Affiche le compte rouge sur les icônes. Orchard lit seulement le nombre de notifications de chaque app, jamais leur contenu.</string>
     <string name="badges_listener">Pastilles d’Orchard</string>

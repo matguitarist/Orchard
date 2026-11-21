@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -66,6 +67,9 @@ class SettingsModel(
     val newApps: NewApps = NewApps.HomeScreen,
     val onNewApps: (NewApps) -> Unit = {},
     val badgeAccess: Boolean = false,
+    val onExportLayout: () -> Unit = {},
+    val onImportLayout: () -> Unit = {},
+    val backup: io.github.matguitarist.orchard.BackupResult? = null,
     val onBadgeAccess: () -> Unit = {},
     val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
     val onGlassStrength: (Float) -> Unit = {},
@@ -143,6 +147,11 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
         Group(colors, header = stringResource(R.string.settings_glass), footer = stringResource(R.string.settings_glass_footer)) {
             GlassSlider(colors, model.glassStrength, model.onGlassStrength)
         }
+        Group(colors, header = stringResource(R.string.settings_layout), footer = backupFooter(model.backup)) {
+            Row(colors, stringResource(R.string.settings_export_layout), labelColor = colors.accent, onClick = model.onExportLayout)
+            Divider(colors)
+            Row(colors, stringResource(R.string.settings_import_layout), labelColor = colors.accent, onClick = model.onImportLayout)
+        }
         Group(colors, header = stringResource(R.string.settings_new_apps), footer = stringResource(R.string.settings_new_apps_footer)) {
             NewApps.entries.forEachIndexed { i, choice ->
                 if (i > 0) Divider(colors)
@@ -161,6 +170,21 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/** Under Export and Import (S-044): what they do, or what the last one did. */
+@Composable
+private fun backupFooter(result: io.github.matguitarist.orchard.BackupResult?): String = when (result) {
+    null -> stringResource(R.string.settings_layout_footer)
+    io.github.matguitarist.orchard.BackupResult.Exported -> stringResource(R.string.backup_exported)
+    io.github.matguitarist.orchard.BackupResult.Failed -> stringResource(R.string.backup_failed)
+    is io.github.matguitarist.orchard.BackupResult.Imported -> buildList {
+        add(stringResource(R.string.backup_imported))
+        if (result.missing.isNotEmpty()) {
+            add(pluralStringResource(R.plurals.backup_missing, result.missing.size, result.missing.size, result.missing.joinToString(", ")))
+        }
+        if (result.widgetsLost > 0) add(pluralStringResource(R.plurals.backup_widgets_lost, result.widgetsLost, result.widgetsLost))
+    }.joinToString(" ")
 }
 
 @Composable

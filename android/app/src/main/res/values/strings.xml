@@ -47,6 +47,22 @@
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_footer">Orchard reads your wallpaper only to draw the glass.</string>
+    <string name="settings_layout">Layout</string>
+    <string name="settings_export_layout">Export Layout…</string>
+    <string name="settings_import_layout">Import Layout…</string>
+    <string name="settings_layout_footer">Saves your pages, dock, folders, widgets and look to a file you can import on another phone. Importing replaces this Home Screen.</string>
+    <string name="backup_file_name">Orchard layout %1$s.json</string>
+    <string name="backup_exported">Layout exported.</string>
+    <string name="backup_failed">Orchard couldn’t use that file.</string>
+    <string name="backup_imported">Layout imported.</string>
+    <plurals name="backup_missing">
+        <item quantity="one">%1$d app isn’t on this phone: %2$s.</item>
+        <item quantity="other">%1$d apps aren’t on this phone: %2$s.</item>
+    </plurals>
+    <plurals name="backup_widgets_lost">
+        <item quantity="one">%1$d widget needs adding again.</item>
+        <item quantity="other">%1$d widgets need adding again.</item>
+    </plurals>
     <string name="settings_badges">Notification Badges</string>
     <string name="settings_badges_footer">Shows the red count on icons. Orchard reads only how many notifications each app has, never what they say.</string>
     <string name="badges_listener">Orchard badges</string>

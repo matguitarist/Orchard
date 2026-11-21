@@ -90,6 +90,20 @@ class WidgetHost(private val context: Context) : WidgetIds {
 
     fun allocate(): Int = host.allocateAppWidgetId()
 
+    /**
+     * A widget from an imported layout (S-044): a new id bound to [provider] in the profile [serial], or null when
+     * the app or its widget is gone, or Android wants the owner's say first (they add it again from the gallery).
+     */
+    fun rebind(provider: String, serial: Long): Int? {
+        val user = users.getUserForSerialNumber(serial) ?: return null
+        val name = android.content.ComponentName.unflattenFromString(provider) ?: return null
+        val info = runCatching { manager.getInstalledProvidersForProfile(user) }.getOrDefault(emptyList()).firstOrNull { it.provider == name } ?: return null
+        val id = allocate()
+        if (bind(id, info)) return id
+        delete(id)
+        return null
+    }
+
     /** True when Android lets Orchard bind it without asking; the owner said "always" once, or it's allowed. */
     fun bind(id: Int, info: AppWidgetProviderInfo): Boolean =
         runCatching { manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, Bundle()) }.getOrDefault(false)

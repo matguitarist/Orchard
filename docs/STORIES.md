@@ -448,7 +448,8 @@ Screens: settings
 Depends: S-011
 Acceptance:
 - [unit] A JSON round trip keeps pages, the dock, folders, widget kinds and appearance. Missing apps are skipped and reported.
-Status: todo
+Checked 2026-11-21: LayoutBackupTest round-trips pages, dock, folders (with names), built-in and Android widgets with their stacks, hidden and off-Home apps, the icon look and the glass, and skips and names apps the phone lacks (a two-app folder that loses one turns back into the other). On the Pixel 7, Settings › Layout › Export Layout… saved a 6.9 KB file through Android's picker; importing a copy with an extra app reported "1 app isn't on this phone: Nowhere App" and applied the file's Tinted glass; re-importing the plain export put everything back. Apps are matched by activity and profile, not user serial. Android widgets get a new host id when Android allows binding without asking; otherwise the report counts them. That path wasn't tried live, because the Pixel 7's layout has no Android widgets.
+Status: done
 
 ### S-045 Use Orchard in French
 As the user, I set the phone to French and every word in Orchard is French.

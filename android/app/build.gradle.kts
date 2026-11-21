@@ -57,4 +57,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     testImplementation("junit:junit:4.13.2")
+    // Android's own org.json, for the unit tests of the layout backup (S-044); the app uses the phone's.
+    testImplementation("org.json:json:20250517")
 }
