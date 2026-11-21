@@ -188,4 +188,6 @@
     <string name="customize_size">Taille des icônes</string>
     <string name="size_small">Petites</string>
     <string name="size_large">Grandes</string>
+    <string name="desktop_title">Bureau</string>
+    <string name="desktop_all_apps">Toutes les apps</string>
 </resources>
