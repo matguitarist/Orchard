@@ -147,6 +147,8 @@ fun Modifier.verticalSwipe(enabled: (Offset) -> Boolean, takesUp: (Offset) -> Bo
             if (!change.pressed || change.isConsumed) return@awaitEachGesture
             val move = change.position - down.position
             if (move.getDistance() <= slop) continue
+            // Held first, it's a drag of what's under the finger (an icon, out of its menu), not a swipe.
+            if (change.uptimeMillis - down.uptimeMillis > SWIPE_MAX_HOLD_MS) return@awaitEachGesture
             if (kotlin.math.abs(move.y) < 2 * kotlin.math.abs(move.x)) return@awaitEachGesture
             if (move.y < 0f && !takesUp(down.position)) return@awaitEachGesture
             onSwipe(move.y < 0f)
@@ -192,5 +194,7 @@ private suspend fun AwaitPointerEventScope.dragIcon(handler: HomeGestureHandler,
 /** iOS opens an icon's menu after about half a second, and edit mode if the finger stays a second. */
 private const val LONG_PRESS_MS = 450L
 private const val HOLD_TO_EDIT_MS = 1100L
+/** A swipe starts moving within this; later, the finger was holding something. */
+private const val SWIPE_MAX_HOLD_MS = 300L
 /** How far apart, in touch slops, the two taps of a double tap may land. */
 private const val DOUBLE_TAP_REACH = 6

@@ -17,10 +17,10 @@ class FolderTest {
     @Test fun droppingAnAppOnAnotherMakesAFolderInItsPlace() {
         val start = layout("game1", "mail", "game2")
         val merged = LayoutPlanner.mergeIntoFolder(start, app("game1"), app("game2"), ::categoryOf)!!
-        // game1 leaves cell 0, so the others slide back; the folder takes game2's place.
+        // game1 leaves cell 0 empty and nothing else moves; the folder takes game2's place.
         val folderItem = merged.items.single { it.key is FolderKey }
-        assertEquals(cell(1), folderItem.place)
-        assertEquals(cell(0), merged.placeOf(app("mail")))
+        assertEquals(cell(2), folderItem.place)
+        assertEquals(cell(1), merged.placeOf(app("mail")))
         val folder = merged.folders.getValue(folderItem.key as FolderKey)
         assertEquals(listOf(app("game2"), app("game1")), folder.apps)
         assertEquals(Category.Games, folder.category)

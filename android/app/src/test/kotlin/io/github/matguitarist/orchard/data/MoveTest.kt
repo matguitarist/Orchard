@@ -29,8 +29,30 @@ class MoveTest {
     @Test fun dropOnAnEmptyCellLeavesTheOthers() {
         val start = layout(listOf("A", "B", "", "", "", "C"))
         val moved = LayoutPlanner.move(start, app("A"), cell(0, 3))!!
-        // A leaves: B slides back into its cell, up to the gap. Then A lands on the free cell 3.
-        assertEquals(listOf(listOf("B", "", "", "A", "", "C"), emptyList<String>()), moved.picture())
+        // A leaves a gap and lands on the free cell 3: nothing else moves.
+        assertEquals(listOf(listOf("", "B", "", "A", "", "C"), emptyList<String>()), moved.picture())
+    }
+
+    @Test fun makingAFolderMovesNothingElse() {
+        val start = layout(listOf("A", "B", "C", "D", "E"))
+        val merged = LayoutPlanner.mergeIntoFolder(start, app("D"), app("A")) { Category.Other }!!
+        // D joins A's folder in A's cell; its own cell stays empty and E stays put.
+        assertEquals(cell(0, 4), merged.placeOf(app("E")))
+        assertEquals(cell(0, 1), merged.placeOf(app("B")))
+        assertEquals(null, merged.items.firstOrNull { it.place == cell(0, 3) })
+    }
+
+    @Test fun aGapFarAwayIsLeftAlone() {
+        val start = layout(listOf("A", "B", "C", "", "D", "E"))
+        val moved = LayoutPlanner.move(start, app("E"), cell(0, 1))!!
+        // E takes B's cell; B and C shift into the nearest gap, at 3; D, past it, stays.
+        assertEquals(listOf("A", "E", "B", "C", "D"), moved.picture()[0])
+    }
+
+    @Test fun anotherPageStillPushesToTheFirstGap() {
+        val start = layout(listOf("A", "B", "", "C"), listOf("X"))
+        val moved = LayoutPlanner.move(start, app("X"), cell(0, 0))!!
+        assertEquals(listOf("X", "A", "B", "C"), moved.picture()[0])
     }
 
     @Test fun dropOnATakenCellPushesTheRunForward() {

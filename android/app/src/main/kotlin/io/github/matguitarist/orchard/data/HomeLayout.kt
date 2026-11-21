@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.data
 
+import kotlin.math.abs
+
 /** What sits in a cell or a dock slot: an app, a folder, a pinned shortcut, or a widget (S-021, pages only). */
 sealed interface ItemKey
 
@@ -181,7 +183,7 @@ object LayoutPlanner {
 
     /**
      * Edit mode (S-007): moves [key] to [target], iOS style. An app dragged out of a folder leaves it first.
-     * - Leaving a page, the items after it on that page slide back one cell, up to the first gap.
+     * - Leaving a cell, it leaves a gap: nothing else on the page moves for it, as on iOS 18 and later.
      * - Landing on a taken cell pushes the items from there forward one cell, up to the first gap; when the
      *   page is full, its last item goes to the start of the next page (made if needed), and so on.
      * - The dock holds [DOCK_SLOTS] items in order; a full dock refuses the drop (null).
@@ -195,7 +197,14 @@ object LayoutPlanner {
         if (item == null && !fromFolder) return null
         if (item?.place == target) return layout
         if (key is WidgetKey && target !is Place.Cell) return null
-        val without = if (fromFolder) takeFromFolder(layout, key) else remove(layout, key)
+        // Onto a taken cell of its own page: only the icons between that cell and the nearest gap make room.
+        val from = item?.place as? Place.Cell
+        if (from != null && !fromFolder && key !is WidgetKey && target is Place.Cell && target.page == from.page &&
+            layout.items.any { it.key !is WidgetKey && it.place == target }
+        ) {
+            reorderOnPage(layout, item, from, target)?.let { return it }
+        }
+        val without = if (fromFolder) takeFromFolder(layout, key) else lift(layout, key)
         return when (target) {
             is Place.Dock -> {
                 val dock = without.dock.map { it.key }
@@ -217,7 +226,7 @@ object LayoutPlanner {
     fun mergeIntoFolder(layout: HomeLayout, app: AppKey, onto: ItemKey, categoryOf: (AppKey) -> Category): HomeLayout? {
         if (onto == app || layout.folderOf(app) == onto) return null
         if (layout.items.none { it.key == onto }) return null
-        val without = if (layout.folderOf(app) != null) takeFromFolder(layout, app) else remove(layout, app)
+        val without = if (layout.folderOf(app) != null) takeFromFolder(layout, app) else lift(layout, app)
         val target = without.items.firstOrNull { it.key == onto } ?: return null
         return when (onto) {
             is FolderKey -> {
@@ -253,6 +262,15 @@ object LayoutPlanner {
     }
 
     /**
+     * Picks [key] up to move it (a drag, a drop into a folder): out of a cell it leaves the cell empty and nothing
+     * else on the page moves, as on iOS 18 and later; out of the dock, the dock closes up.
+     */
+    private fun lift(layout: HomeLayout, key: ItemKey): HomeLayout {
+        val item = layout.items.firstOrNull { it.key == key } ?: return layout
+        return if (item.place is Place.Cell) layout.copy(items = layout.items - item) else remove(layout, key)
+    }
+
+    /**
      * Takes [key] out: the items after it on its page slide back to the first gap, around widgets; the dock
      * closes up. A widget leaves its cells empty and keeps its record, for a move.
      */
@@ -280,6 +298,26 @@ object LayoutPlanner {
                 layout.copy(items = rest.map { moved[it.key]?.let { p -> it.copy(place = p) } ?: it })
             }
         }
+    }
+
+    /**
+     * [item] dropped on a taken cell of its own page: only the icons between that cell and the nearest gap move,
+     * one step toward the gap; its old cell counts as one, and on a tie the gap on its side wins.
+     */
+    private fun reorderOnPage(layout: HomeLayout, item: HomeItem, from: Place.Cell, target: Place.Cell): HomeLayout? {
+        val g = layout.grid
+        val free = freeCells(layout, from.page)
+        val a = free.indexOf(g.index(from))
+        val b = free.indexOf(g.index(target))
+        if (a < 0 || b < 0) return null
+        val byIndex = singles(layout.items - item, from.page).associateBy { g.index(it.place as Place.Cell) }
+        val gaps = free.indices.filter { byIndex[free[it]] == null }
+        val gap = gaps.minWithOrNull(compareBy({ abs(it - b) }, { if ((it < b) == (a < b)) 0 else 1 })) ?: return null
+        val moved = HashMap<ItemKey, Place>()
+        if (gap < b) for (k in gap + 1..b) byIndex[free[k]]?.let { moved[it.key] = g.cellAt(from.page, free[k - 1]) }
+        else for (k in b until gap) byIndex[free[k]]?.let { moved[it.key] = g.cellAt(from.page, free[k + 1]) }
+        moved[item.key] = g.cellAt(from.page, free[b])
+        return layout.copy(items = layout.items.map { moved[it.key]?.let { p -> it.copy(place = p) } ?: it })
     }
 
     /** Puts a one-cell item at [cell], or the first cell after it a widget doesn't cover, pushing the others on. */

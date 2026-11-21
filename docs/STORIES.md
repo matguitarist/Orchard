@@ -569,6 +569,17 @@ Acceptance:
 Checked 2026-11-21 on the Pixel 7: "15% of 80" = 12; "new" listed New alarm, New contact, New conversation and New event, and New alarm opened Clock; "zzq" showed No Results and the web row; the web row opened Android's chooser (Google or Chrome); in French "1234,5 x 2" = 2 469 and the tap put it on the clipboard. Dark English, light French. CalcTest covers the sums.
 Status: done
 
+### S-056 Dropped apps stay where they're put
+As the user, an app I drop on an empty cell lands there and nothing else on the page moves.
+Screens: home
+Depends: S-007, S-012
+Acceptance:
+- [unit] Picked up from a cell, an app leaves that cell empty: a drop on an empty cell, or into a folder, moves nothing else.
+- [unit] A drop on a taken cell of the same page shifts only the icons between it and the nearest gap. From another page or the dock, the icons still push on to the first gap.
+- [live] Holding an icon and then dragging it down moves the icon; it doesn't open the notification shade.
+Checked 2026-11-21 on the Pixel 7: Calendar dropped on an empty row and Contacts dropped into Calendar's old cell moved nothing else; Gmail dropped on Files made a folder and left its own cell empty.
+Status: done
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.
