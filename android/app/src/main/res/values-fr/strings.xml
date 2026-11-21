@@ -11,4 +11,6 @@
     <string name="welcome_glass_refused">Sans cet accès, le verre est simplement teinté.</string>
     <string name="app_work_description">%1$s, travail</string>
     <string name="app_cant_open">Impossible d’ouvrir « %1$s ».</string>
+    <string name="pill_search">Rechercher</string>
+    <string name="page_of">Page %1$d sur %2$d</string>
 </resources>

@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun GlassPlatter(
     wallpaper: ImageBitmap?,
+    /** The wallpaper's pan, 0 to 1 (WallpaperScroll), read while drawing so swiping redraws without recomposing. */
+    wallpaperX: () -> Float,
     frosted: Boolean,
     dark: Boolean,
     shape: Shape,
@@ -68,7 +70,7 @@ fun GlassPlatter(
                     },
             ) {
                 // The same crop as the full-screen wallpaper behind the pages, shifted to this platter.
-                val crop = wallpaperCrop(IntSize(wallpaper!!.width, wallpaper.height), rootSize)
+                val crop = wallpaperCrop(IntSize(wallpaper!!.width, wallpaper.height), rootSize, wallpaperX())
                 drawImage(
                     wallpaper,
                     dstOffset = IntOffset((crop.offset.x - origin.x).toInt(), (crop.offset.y - origin.y).toInt()),
@@ -85,14 +87,23 @@ fun GlassPlatter(
     }
 }
 
-/** Where a center-cropped image of [image] size lands in a [container]: ContentScale.Crop, centered. */
+/** Where the wallpaper lands on screen: scaled to cover it, centered vertically, panned by [x] (0 left, 1 right). */
 class Crop(val offset: IntOffset, val size: IntSize)
 
-fun wallpaperCrop(image: IntSize, container: IntSize): Crop {
+fun wallpaperCrop(image: IntSize, container: IntSize, x: Float = 0.5f): Crop {
     val scale = maxOf(container.width.toFloat() / image.width, container.height.toFloat() / image.height)
     val w = (image.width * scale).toInt()
     val h = (image.height * scale).toInt()
-    return Crop(IntOffset((container.width - w) / 2, (container.height - h) / 2), IntSize(w, h))
+    return Crop(IntOffset(((container.width - w) * x).toInt(), (container.height - h) / 2), IntSize(w, h))
+}
+
+/** Orchard's wallpaper copy, full screen, panned with the pages. */
+@Composable
+fun WallpaperCopy(wallpaper: ImageBitmap, wallpaperX: () -> Float, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), IntSize(size.width.toInt(), size.height.toInt()), wallpaperX())
+        drawImage(wallpaper, dstOffset = crop.offset, dstSize = crop.size, filterQuality = FilterQuality.Medium)
+    }
 }
 
 private val Saturate = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.4f) })

@@ -54,6 +54,8 @@ data class HomeState(
     /** Orchard's own copy of the wallpaper, or null when access is off: the glass is tinted then. */
     val wallpaper: ImageBitmap? = null,
     val home: HomeContent = HomeContent(),
+    /** Counts Home button presses while Orchard is showing: each one goes back to the first page, as on iOS. */
+    val homePresses: Int = 0,
     /** Battery saver: the glass turns into a tinted platter. */
     val powerSave: Boolean = false,
 )
@@ -107,7 +109,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    fun homePressed() = Unit
+    fun homePressed() = _state.update { it.copy(homePresses = it.homePresses + 1) }
 
     private fun nextStep(ctx: Application): WelcomeStep = when {
         !HomeRole.isHeld(ctx) -> WelcomeStep.Home

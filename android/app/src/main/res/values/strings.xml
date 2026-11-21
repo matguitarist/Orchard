@@ -14,4 +14,8 @@
     <string name="app_work_description">%1$s, work</string>
     <!-- Shown when an app was disabled or removed after the Home Screen last read the apps. -->
     <string name="app_cant_open">%1$s can’t be opened.</string>
+    <!-- The glass capsule above the dock. M1 has no search, so it does nothing yet. -->
+    <string name="pill_search">Search</string>
+    <!-- TalkBack, for the page dots: "Page 2 of 3". -->
+    <string name="page_of">Page %1$d of %2$d</string>
 </resources>

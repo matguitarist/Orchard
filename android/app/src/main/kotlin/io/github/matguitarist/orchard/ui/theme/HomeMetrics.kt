@@ -30,6 +30,16 @@ class HomeMetrics(screenWidthDp: Float) {
     val pillWidth: Dp = pt(104f)
     val pillHeight: Dp = pt(30f)
     val pillAboveDock: Dp = pt(28f)
+    /** From the pill's bottom to the screen's bottom edge: dock 17 + 117.3, then the 28 pt gap. */
+    val pillBottom: Dp = pt(17f + DOCK_HEIGHT + 28f)
+    val pillGlyph: Dp = pt(11.3f)
+    val pillGap: Dp = pt(4f)
+    /** Page dots: 35 pt high, measured; dot size and spacing by eye, check in S-007's edit-mode shots. */
+    val dotsHeight: Dp = pt(35f)
+    val dotSize: Dp = pt(7f)
+    val dotGap: Dp = pt(9f)
+    private val dotsPadding: Dp = pt(13f)
+    fun dotsWidth(pages: Int): Dp = dotSize * pages + dotGap * (pages - 1).coerceAtLeast(0) + dotsPadding * 2
     /** The dock platter, measured from its rim in 01-home.png: 406 × 117.3 pt, 17 pt from the sides and the bottom. */
     val dockHeight: Dp = pt(DOCK_HEIGHT)
     val dockSideInset: Dp = pt(17f)
