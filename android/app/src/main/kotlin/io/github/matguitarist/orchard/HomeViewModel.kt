@@ -619,6 +619,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         commit(current, LayoutPlanner.showInStack(current, key, index))
     }
 
+    /** True the first time Search could show contacts and Orchard can't read them yet (S-049); then never again. */
+    fun shouldAskContacts(): Boolean {
+        if (io.github.matguitarist.orchard.system.ContactsSource.hasAccess(getApplication()) || prefs.contactsAsked) return false
+        prefs.contactsAsked = true
+        return true
+    }
+
     /** Smart Rotate on or off for a stack (S-048), from its long-press menu. */
     fun setSmartRotate(key: WidgetKey, on: Boolean) {
         val current = _state.value.layout

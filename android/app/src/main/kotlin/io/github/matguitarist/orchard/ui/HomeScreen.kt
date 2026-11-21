@@ -70,6 +70,7 @@ import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.WallpaperScroll
+import io.github.matguitarist.orchard.data.Spotlight
 import io.github.matguitarist.orchard.system.NotificationShade
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
@@ -168,6 +169,7 @@ fun HomeScreen(
             c.openFolder != null -> c.closeFolder()
             c.libraryGroup != null -> c.libraryGroup = null
             c.librarySearch -> c.librarySearch = false
+            c.spotlight -> c.spotlight = false
             else -> pager.animateScrollToPage(0)
         }
     }
@@ -269,14 +271,18 @@ fun HomeScreen(
                     .swipeDown(
                         // A stack of widgets takes its own vertical swipes (S-027).
                         enabled = { at -> !c.editing && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
-                        onSwipeDown = { NotificationShade.expand(context) },
+                        // From the top-right quarter, the notification shade; anywhere else, Search (S-049).
+                        onSwipeDown = { start, page ->
+                            if (Spotlight.opensShade(start.x, start.y, page.width.toFloat(), page.height.toFloat())) NotificationShade.expand(context)
+                            else c.spotlight = true
+                        },
                     )
                     .homeGestures(c.gestures),
             ) {
               // Everything behind an open folder blurs and dims as it zooms open (S-013).
               val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
               // An App Library tile opened blurs it the same way.
-              val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch || c.pagesDraft != null || c.widgetGallery) 1f else 0f, tween(220), label = "group")
+              val groupOpen by animateFloatAsState(if (c.libraryGroup != null || c.librarySearch || c.spotlight || c.pagesDraft != null || c.widgetGallery) 1f else 0f, tween(220), label = "group")
               Box(
                   Modifier
                       .fillMaxSize()
@@ -334,6 +340,7 @@ fun HomeScreen(
                     // In edit mode the page dots replace the pill, as on iOS.
                     showDots = showDots || editing,
                     onPage = { scope.launch { pager.animateScrollToPage(it) } },
+                    onSearch = { if (!editing) c.spotlight = true },
                     wallpaper = wallpaper,
                     wallpaperX = wallpaperX,
                     frosted = frostedGlass,
@@ -402,6 +409,7 @@ fun HomeScreen(
                 FolderPanel(c, look, metrics, safeTop)
                 LibraryGroupPanel(c, look, metrics, safeTop)
                 LibrarySearch(c, look, metrics, safeTop)
+                SpotlightSearch(c, look, metrics, safeTop, launches)
                 EditPages(c, look, metrics, safeTop)
                 WidgetGallery(c, look, metrics, safeTop)
                 HomeOverlays(c, look, metrics, safeTop)

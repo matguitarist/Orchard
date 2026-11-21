@@ -98,6 +98,26 @@
         <item quantity="other">Afficher les %1$d apps de %2$s</item>
     </plurals>
     <string name="library_no_results">Aucun résultat</string>
+    <string name="search_apps">Apps</string>
+    <string name="search_contacts">Contacts</string>
+    <string name="search_settings">Paramètres du téléphone</string>
+    <string name="phone_setting_wifi">Wi‑Fi</string>
+    <string name="phone_setting_bluetooth">Bluetooth</string>
+    <string name="phone_setting_network">Réseau et Internet</string>
+    <string name="phone_setting_airplane">Mode Avion</string>
+    <string name="phone_setting_display">Affichage</string>
+    <string name="phone_setting_sound">Son et vibreur</string>
+    <string name="phone_setting_battery">Batterie</string>
+    <string name="phone_setting_apps">Applications</string>
+    <string name="phone_setting_default_apps">Applications par défaut</string>
+    <string name="phone_setting_storage">Stockage</string>
+    <string name="phone_setting_location">Localisation</string>
+    <string name="phone_setting_security">Sécurité et confidentialité</string>
+    <string name="phone_setting_accessibility">Accessibilité</string>
+    <string name="phone_setting_date">Date et heure</string>
+    <string name="phone_setting_languages">Langues</string>
+    <string name="phone_setting_wallpaper">Fond d’écran et style</string>
+    <string name="phone_setting_about">À propos du téléphone</string>
     <string name="library_hide_app">Masquer l’app</string>
     <string name="library_show_app">Ne plus masquer</string>
     <string name="library_work">Travail</string>

@@ -115,11 +115,11 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
 }
 
 /**
- * A swipe down anywhere on a page (S-010): when the first move past slop is mostly downward, [onSwipeDown]
+ * A swipe down anywhere on a page (S-010, S-049): when the first move past slop is mostly downward, [onSwipeDown]
  * runs and the rest of the gesture is eaten, so the pager and the icons never see it. Horizontal moves,
  * taps and long presses pass through untouched.
  */
-fun Modifier.swipeDown(enabled: (Offset) -> Boolean, onSwipeDown: () -> Unit): Modifier = pointerInput(Unit) {
+fun Modifier.swipeDown(enabled: (Offset) -> Boolean, onSwipeDown: (start: Offset, page: androidx.compose.ui.unit.IntSize) -> Unit): Modifier = pointerInput(Unit) {
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -130,7 +130,7 @@ fun Modifier.swipeDown(enabled: (Offset) -> Boolean, onSwipeDown: () -> Unit): M
             val move = change.position - down.position
             if (move.getDistance() <= slop) continue
             if (move.y <= 0f || move.y < 2 * kotlin.math.abs(move.x)) return@awaitEachGesture
-            onSwipeDown()
+            onSwipeDown(down.position, size)
             while (true) {
                 val rest = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
                 rest.consume()

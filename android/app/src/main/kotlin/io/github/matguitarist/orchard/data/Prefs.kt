@@ -40,6 +40,11 @@ class Prefs(context: Context) {
         get() = prefs.getFloat("glassStrength", GlassStrength.DEFAULT)
         set(value) = prefs.edit().putFloat("glassStrength", value).apply()
 
+    /** Search asked for the contacts once (S-049); Android's own answer stands after that. */
+    var contactsAsked: Boolean
+        get() = prefs.getBoolean("contactsAsked", false)
+        set(value) = prefs.edit().putBoolean("contactsAsked", value).apply()
+
     /** The wallpaper slides with the pages (S-046); off by default, as on iOS. */
     var panWallpaper: Boolean
         get() = prefs.getBoolean("panWallpaper", false)

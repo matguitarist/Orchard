@@ -173,13 +173,14 @@ private fun open(c: HomeController, app: AppEntry, bounds: Rect?) {
 }
 
 @Composable
-private fun SearchField(
+internal fun SearchField(
     query: String,
     onQuery: (String) -> Unit,
     look: GlassLook,
     metrics: HomeMetrics,
     focus: FocusRequester,
     modifier: Modifier,
+    placeholder: String = stringResource(R.string.library_title),
     onSearch: () -> Unit,
 ) {
     val s = metrics.scale
@@ -192,7 +193,7 @@ private fun SearchField(
             MagnifierGlyph(SearchInk, Modifier.size((20 * s).dp))
             Spacer(Modifier.width((10 * s).dp))
             Box(contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) Text(stringResource(R.string.library_title), maxLines = 1, style = style.copy(color = SearchInk.copy(alpha = 0.6f)))
+                if (query.isEmpty()) Text(placeholder, maxLines = 1, style = style.copy(color = SearchInk.copy(alpha = 0.6f)))
                 BasicTextField(
                     query, onQuery,
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -209,7 +210,7 @@ private fun SearchField(
 
 /** One app: its icon 52 pt at x 29, its name at x 95, a hairline under the name. */
 @Composable
-private fun AppRow(app: AppEntry, metrics: HomeMetrics, onLongPress: (androidx.compose.ui.geometry.Rect) -> Unit, onOpen: (Rect?) -> Unit) {
+internal fun AppRow(app: AppEntry, metrics: HomeMetrics, onLongPress: (androidx.compose.ui.geometry.Rect) -> Unit, onOpen: (Rect?) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val s = metrics.scale
     val fontScale = LocalDensity.current.fontScale
@@ -289,5 +290,5 @@ private fun SideIndex(metrics: HomeMetrics, modifier: Modifier, onLetter: (Strin
     }
 }
 
-private val SearchInk = Color.White.copy(alpha = 0.92f)
-private val Hairline = Color.White.copy(alpha = 0.22f)
+internal val SearchInk = Color.White.copy(alpha = 0.92f)
+internal val Hairline = Color.White.copy(alpha = 0.22f)

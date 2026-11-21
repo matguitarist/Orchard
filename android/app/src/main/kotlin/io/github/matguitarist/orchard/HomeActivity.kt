@@ -61,6 +61,9 @@ class HomeActivity : ComponentActivity() {
 
     private val calendarAccess = registerForActivityResult(RequestPermission()) { model.calendar.refresh() }
 
+    /** Search's contacts (S-049); Search reads them again when Orchard resumes. */
+    private val contactsAccess = registerForActivityResult(RequestPermission()) {}
+
     /** A tap on one of Orchard's widgets (S-025, S-026): its app, as on iOS; the calendar asks for access first. */
     private fun openBuiltIn(widget: BuiltInWidget) {
         val intent = when (widget) {
@@ -129,6 +132,7 @@ class HomeActivity : ComponentActivity() {
                 onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
                 onAddWidget = ::addWidget,
                 onOpenBuiltIn = ::openBuiltIn,
+                onAskContacts = { if (model.shouldAskContacts()) contactsAccess.launch(Manifest.permission.READ_CONTACTS) },
             )
         }
     }

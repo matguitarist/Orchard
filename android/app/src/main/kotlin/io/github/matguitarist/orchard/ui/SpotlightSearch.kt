@@ -1,0 +1,236 @@
+package io.github.matguitarist.orchard.ui
+
+import android.app.ActivityOptions
+import android.content.Intent
+import android.graphics.Rect
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
+import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.AppEntry
+import io.github.matguitarist.orchard.data.AppKey
+import io.github.matguitarist.orchard.data.ContactHit
+import io.github.matguitarist.orchard.data.LaunchStats
+import io.github.matguitarist.orchard.data.SettingsPage
+import io.github.matguitarist.orchard.data.Spotlight
+import io.github.matguitarist.orchard.system.ContactsSource
+import io.github.matguitarist.orchard.system.PhoneSettings
+import io.github.matguitarist.orchard.ui.theme.HomeMetrics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Search from any page (S-049), opened by a swipe down or the Search pill: before a query, the apps opened
+ * last; then apps (hidden ones too), contacts and the phone's settings. Same field and rows as App Library
+ * search (S-016).
+ */
+@Composable
+fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop: Dp, launches: Map<AppKey, LaunchStats>) {
+    AnimatedVisibility(c.spotlight, enter = fadeIn(tween(180)), exit = fadeOut(tween(160))) {
+        val s = metrics.scale
+        val fontScale = LocalDensity.current.fontScale
+        val context = LocalContext.current
+        var query by remember { mutableStateOf("") }
+        val close = { c.spotlight = false }
+        BackHandler(onBack = close)
+        // Read again when Orchard resumes: after the contacts permission's dialog, say.
+        var resumed by remember { mutableIntStateOf(0) }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumed++ }
+        val contacts by produceState(emptyList<ContactHit>(), resumed) {
+            value = if (ContactsSource.hasAccess(context)) withContext(Dispatchers.IO) { ContactsSource.all(context) } else emptyList()
+        }
+        val settings = remember { PhoneSettings.all(context) }
+        val settingsIcon = remember {
+            runCatching { context.packageManager.getActivityIcon(Intent(Settings.ACTION_SETTINGS)).toBitmap().asImageBitmap() }.getOrNull()
+        }
+        // The contacts are asked for on the first search that could show them, not before.
+        LaunchedEffect(query.isNotBlank()) { if (query.isNotBlank()) c.actions.askContacts() }
+        val apps = c.apps.values.toList()
+        val results = remember(query, apps, contacts, settings) { Spotlight.search(query, apps, AppEntry::label, contacts, settings) }
+        val suggestions = remember(apps, launches) { Spotlight.suggestions(apps, AppEntry::key, launches) }
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+
+        fun start(intent: Intent) {
+            close()
+            runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+        fun openApp(app: AppEntry, bounds: Rect?) {
+            close()
+            c.open(app, bounds ?: Rect(), ActivityOptions.makeBasic().toBundle())
+        }
+
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (look.dark) 0.45f else 0.22f))) {
+            Column(Modifier.fillMaxSize().padding(top = safeTop + (32 * s).dp).imePadding()) {
+                Row(Modifier.padding(start = (31 * s).dp).height((48 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                    SearchField(
+                        query, { query = it }, look, metrics, focus, Modifier.width((303 * s).dp).fillMaxHeight(),
+                        placeholder = stringResource(R.string.pill_search),
+                    ) {
+                        results.apps.firstOrNull()?.let { openApp(it, null) }
+                    }
+                    Text(
+                        stringResource(R.string.cancel),
+                        modifier = Modifier.padding(start = (16 * s).dp).clickable(role = Role.Button, onClick = close),
+                        maxLines = 1,
+                        style = TextStyle(color = SearchInk, fontSize = (17 * s / fontScale).sp),
+                    )
+                }
+                Spacer(Modifier.height((12 * s).dp))
+                if (query.isNotBlank() && results.isEmpty) {
+                    Text(
+                        stringResource(R.string.library_no_results),
+                        modifier = Modifier.fillMaxWidth().padding(top = (48 * s).dp),
+                        style = TextStyle(color = SearchInk.copy(alpha = 0.7f), fontSize = (17 * s / fontScale).sp, textAlign = TextAlign.Center),
+                    )
+                }
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(end = (24 * s).dp, bottom = (24 * s).dp)) {
+                    if (query.isBlank()) {
+                        if (suggestions.isNotEmpty()) {
+                            item("hs") { Heading(stringResource(R.string.library_suggestions), metrics) }
+                            item("suggestions") { Suggestions(suggestions, metrics) { app, bounds -> openApp(app, bounds) } }
+                        }
+                    } else {
+                        if (results.apps.isNotEmpty()) item("ha") { Heading(stringResource(R.string.search_apps), metrics) }
+                        results.apps.forEach { app ->
+                            item("a" + app.key) { AppRow(app, metrics, onLongPress = {}) { bounds -> openApp(app, bounds) } }
+                        }
+                        if (results.contacts.isNotEmpty()) item("hc") { Heading(stringResource(R.string.search_contacts), metrics) }
+                        results.contacts.forEach { contact ->
+                            item("c" + contact.id) { ContactRow(contact, metrics) { start(ContactsSource.openIntent(contact)) } }
+                        }
+                        if (results.settings.isNotEmpty()) item("hp") { Heading(stringResource(R.string.search_settings), metrics) }
+                        results.settings.forEach { page ->
+                            item("p" + page.action) { SettingRow(page, settingsIcon, metrics) { start(Intent(page.action)) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String, metrics: HomeMetrics) {
+    val s = metrics.scale
+    Text(
+        text,
+        modifier = Modifier.padding(start = (29 * s).dp, top = (14 * s).dp, bottom = (4 * s).dp).semantics { heading() },
+        style = TextStyle(color = SearchInk.copy(alpha = 0.7f), fontSize = (13 * s / LocalDensity.current.fontScale).sp, fontWeight = FontWeight.SemiBold),
+    )
+}
+
+/** The apps opened last, as icons in a row. */
+@Composable
+private fun Suggestions(apps: List<AppEntry>, metrics: HomeMetrics, onOpen: (AppEntry, Rect?) -> Unit) {
+    val s = metrics.scale
+    val fontScale = LocalDensity.current.fontScale
+    Row(Modifier.fillMaxWidth().padding(start = (24 * s).dp, top = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
+        apps.forEach { app ->
+            Column(
+                Modifier.width((84 * s).dp).clickable(role = Role.Button) { onOpen(app, null) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(app.icon, contentDescription = null, modifier = Modifier.size((60 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current))
+                Text(
+                    app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (6 * s).dp),
+                    style = TextStyle(color = SearchInk, fontSize = (12 * s / fontScale).sp, textAlign = TextAlign.Center),
+                )
+            }
+        }
+    }
+}
+
+/** A contact: a round badge with its initials where an app has its icon. */
+@Composable
+private fun ContactRow(contact: ContactHit, metrics: HomeMetrics, onOpen: () -> Unit) {
+    val s = metrics.scale
+    val fontScale = LocalDensity.current.fontScale
+    val initials = contact.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
+    ResultRow(contact.name, metrics, onOpen) {
+        Box(Modifier.size((52 * s).dp).clip(CircleShape).background(Color(0xFF8E8E93)), contentAlignment = Alignment.Center) {
+            Text(initials, maxLines = 1, style = TextStyle(color = Color.White, fontSize = (20 * s / fontScale).sp, fontWeight = FontWeight.SemiBold))
+        }
+    }
+}
+
+/** A page of the phone's Settings, under the Settings app's icon. */
+@Composable
+private fun SettingRow(page: SettingsPage, icon: ImageBitmap?, metrics: HomeMetrics, onOpen: () -> Unit) {
+    val s = metrics.scale
+    ResultRow(page.label, metrics, onOpen) {
+        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size((52 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current))
+        else Box(Modifier.size((52 * s).dp).clip(CircleShape).background(Color(0xFF8E8E93)))
+    }
+}
+
+/** A row like App Library search's: the picture at x 29, the name at x 95, a hairline under the name. */
+@Composable
+private fun ResultRow(label: String, metrics: HomeMetrics, onOpen: () -> Unit, picture: @Composable () -> Unit) {
+    val s = metrics.scale
+    val fontScale = LocalDensity.current.fontScale
+    Box(Modifier.fillMaxWidth().height((72 * s).dp).clickable(role = Role.Button, onClick = onOpen)) {
+        Box(Modifier.align(Alignment.CenterStart).offset(x = (29 * s).dp)) { picture() }
+        Text(
+            label,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = (95 * s).dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = TextStyle(color = SearchInk, fontSize = (17 * s / fontScale).sp),
+        )
+        Box(Modifier.align(Alignment.BottomStart).padding(start = (95 * s).dp).fillMaxWidth().height(0.5.dp).background(Hairline))
+    }
+}

@@ -19,7 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -42,7 +44,7 @@ import kotlin.math.roundToInt
 
 /**
  * The glass capsule above the dock (S-006): "Search" at rest, one dot per page while swiping.
- * M1 has no search, so tapping "Search" does nothing. TalkBack reads "Page 2 of 3" and moves between
+ * Tapping "Search" opens Search (S-049). TalkBack reads "Page 2 of 3" and moves between
  * pages with swipes up and down.
  */
 @Composable
@@ -58,12 +60,14 @@ fun PagePill(
     dark: Boolean,
     metrics: HomeMetrics,
     modifier: Modifier = Modifier,
+    onSearch: () -> Unit = {},
 ) {
     val search = stringResource(R.string.pill_search)
     val pageText = stringResource(R.string.page_of, currentPage + 1, pageCount)
     Box(
         modifier.clearAndSetSemantics {
             contentDescription = if (showDots) pageText else search
+            if (!showDots) onClick(label = null, action = { onSearch(); true })
             stateDescription = pageText
             progressBarRangeInfo = ProgressBarRangeInfo(
                 currentPage.toFloat(), 0f..(pageCount - 1).coerceAtLeast(0).toFloat(), steps = (pageCount - 2).coerceAtLeast(0),
@@ -78,7 +82,10 @@ fun PagePill(
     ) {
         Crossfade(showDots, animationSpec = tween(200), label = "pill") { dots ->
             val shape = RoundedCornerShape(50)
-            Box(contentAlignment = Alignment.Center) {
+            Box(
+                if (dots) Modifier else Modifier.clip(shape).clickable(onClick = onSearch),
+                contentAlignment = Alignment.Center,
+            ) {
                 val width = if (dots) metrics.dotsWidth(pageCount) else metrics.pillWidth
                 val height = if (dots) metrics.dotsHeight else metrics.pillHeight
                 GlassPlatter(wallpaper, wallpaperX, frosted, dark, shape, metrics.clearGlass, Modifier.width(width).height(height))

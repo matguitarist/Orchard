@@ -116,6 +116,27 @@
         <item quantity="other">Show all %1$d apps in %2$s</item>
     </plurals>
     <string name="library_no_results">No Results</string>
+    <!-- Search from any page (S-049): its groups, and the pages of Android's Settings it finds. -->
+    <string name="search_apps">Apps</string>
+    <string name="search_contacts">Contacts</string>
+    <string name="search_settings">Phone Settings</string>
+    <string name="phone_setting_wifi">Wi‑Fi</string>
+    <string name="phone_setting_bluetooth">Bluetooth</string>
+    <string name="phone_setting_network">Network &amp; Internet</string>
+    <string name="phone_setting_airplane">Airplane Mode</string>
+    <string name="phone_setting_display">Display</string>
+    <string name="phone_setting_sound">Sound &amp; Vibration</string>
+    <string name="phone_setting_battery">Battery</string>
+    <string name="phone_setting_apps">Apps</string>
+    <string name="phone_setting_default_apps">Default Apps</string>
+    <string name="phone_setting_storage">Storage</string>
+    <string name="phone_setting_location">Location</string>
+    <string name="phone_setting_security">Security &amp; Privacy</string>
+    <string name="phone_setting_accessibility">Accessibility</string>
+    <string name="phone_setting_date">Date &amp; Time</string>
+    <string name="phone_setting_languages">Languages</string>
+    <string name="phone_setting_wallpaper">Wallpaper &amp; Style</string>
+    <string name="phone_setting_about">About Phone</string>
     <string name="library_hide_app">Hide App</string>
     <string name="library_show_app">Show App</string>
     <string name="library_work">Work</string>

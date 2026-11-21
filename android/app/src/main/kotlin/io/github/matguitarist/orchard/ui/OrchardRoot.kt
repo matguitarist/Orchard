@@ -40,6 +40,7 @@ fun OrchardRoot(
     onHomeSettings: () -> Unit,
     onAddWidget: (WidgetChoice, WidgetSize, Int) -> Unit,
     onOpenBuiltIn: (BuiltInWidget) -> Unit,
+    onAskContacts: () -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     // Everything shaped like an icon takes the shape Customize chose (S-028).
@@ -100,6 +101,7 @@ fun OrchardRoot(
                     showInStack = model::showInStack,
                     unstack = model::unstack,
                     setSmartRotate = model::setSmartRotate,
+                    askContacts = onAskContacts,
                     openCustomize = model::openCustomize,
                     closeCustomize = model::closeCustomize,
                     setIconStyle = model::setIconStyle,

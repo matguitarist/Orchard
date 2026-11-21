@@ -500,7 +500,8 @@ Acceptance:
 - [unit] Results: apps first (App Library search rules, hidden apps included), then contacts, then settings pages, matched on any word's start, accents ignored.
 - [live] A swipe down in the middle of a page opens Search with the keyboard; a swipe down from the top-right quarter still opens the notification shade (S-010 moves there). Before a query, Suggestions shows the four apps opened last. Contacts are asked for only on the first search that would show them; refused, they're left out.
 - [live] Tapping a contact opens it in Contacts; a setting opens that Android Settings page. Light, dark and French.
-Status: todo
+Checked 2026-11-21 on the Pixel 7: a swipe down in the middle of a page opens Search with the keyboard, and so does a tap on the Search pill; a swipe down from the top-right quarter still opens the notification shade. Before a query, Suggestions shows the four apps opened last. Typing "ma" asked for contacts once (Allow); then "ma" showed Maps, the contact Marie Côté and a settings page, "cote" found Marie Côté, "bat" found Battery, "zzq" showed No Results. Tapping the contact opened it in Contacts (QuickContactActivity), Battery opened Settings' battery page. Light, dark and French ("Rechercher", "Annuler", "Paramètres du téléphone", "Langues"). Matching, order, suggestions and the shade's corner are unit-tested. A test contact (Marie Côté) was added to the Pixel 7.
+Status: done
 
 ### S-050 See the Today View
 As the user, I swipe right from the first page and see a column of widgets.
