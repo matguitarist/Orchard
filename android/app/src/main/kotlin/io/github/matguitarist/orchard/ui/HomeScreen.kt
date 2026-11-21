@@ -65,6 +65,7 @@ import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.LayoutPlanner
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.WallpaperScroll
+import io.github.matguitarist.orchard.system.NotificationShade
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.delay
@@ -310,7 +311,15 @@ fun HomeScreen(
             }
         }
 
-        Box(Modifier.fillMaxSize().homeGestures(handler)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .swipeDown(
+                    enabled = { !editingState.value && handler.enabled && dragState.value == null },
+                    onSwipeDown = { NotificationShade.expand(context) },
+                )
+                .homeGestures(handler),
+        ) {
             // Orchard's copy of the wallpaper; without it the system wallpaper shows through the window.
             wallpaper?.let { WallpaperCopy(it, wallpaperX, Modifier.fillMaxSize()) }
             HorizontalPager(

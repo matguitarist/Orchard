@@ -95,6 +95,32 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
     }
 }
 
+/**
+ * A swipe down anywhere on a page (S-010): when the first move past slop is mostly downward, [onSwipeDown]
+ * runs and the rest of the gesture is eaten, so the pager and the icons never see it. Horizontal moves,
+ * taps and long presses pass through untouched.
+ */
+fun Modifier.swipeDown(enabled: () -> Boolean, onSwipeDown: () -> Unit): Modifier = pointerInput(Unit) {
+    val slop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (!enabled()) return@awaitEachGesture
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if (!change.pressed || change.isConsumed) return@awaitEachGesture
+            val move = change.position - down.position
+            if (move.getDistance() <= slop) continue
+            if (move.y <= 0f || move.y < 2 * kotlin.math.abs(move.x)) return@awaitEachGesture
+            onSwipeDown()
+            while (true) {
+                val rest = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                rest.consume()
+                if (!rest.pressed) return@awaitEachGesture
+            }
+        }
+    }
+}
+
 private suspend fun AwaitPointerEventScope.liftedOrMoved(id: PointerId, start: Offset, slop: Float): Boolean {
     while (true) {
         val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return true

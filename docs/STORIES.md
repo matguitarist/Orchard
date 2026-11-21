@@ -132,7 +132,7 @@ Screens: home
 Depends: S-003
 Acceptance:
 - [live] A downward fling on a page expands the shade on Android 17. If the reflection call fails, a fallback hint is logged.
-Status: todo
+Status: done 2026-11-21. StatusBarManager.expandNotificationsPanel by reflection works on the Pixel 10 Pro XL with Android 17 (no hidden-API warning). A move counts as a swipe down when it's mostly vertical (dy at least twice dx); sideways swipes still turn pages. Off in edit mode.
 
 ### S-011 Open Orchard Settings
 As the user, I long-press the wallpaper, choose Settings, and see grouped settings like iOS.
