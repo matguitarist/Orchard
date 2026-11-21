@@ -80,7 +80,7 @@ internal fun ItemIcon(
                 else Box(imageModifier.background(Color.White))
             }
         }
-        is WidgetKey -> WidgetItem(c, key, metrics, live, modifier, moves?.invoke(key).orEmpty())
+        is WidgetKey -> WidgetItem(c, key, look, metrics, live, modifier, moves?.invoke(key).orEmpty())
         is FolderKey -> {
             val folder = c.shown.folders[key] ?: c.layout.folders[key] ?: return
             FolderIcon(

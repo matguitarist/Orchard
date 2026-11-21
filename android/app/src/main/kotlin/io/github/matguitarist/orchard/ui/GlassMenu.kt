@@ -48,7 +48,14 @@ import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 class MenuRow(val label: String, val checked: Boolean = false, val icon: ImageBitmap? = null, val onClick: (() -> Unit)?)
 
 /** Glass that the pages, menus and buttons share. */
-class GlassLook(val wallpaper: ImageBitmap?, val wallpaperX: () -> Float, val frosted: Boolean, val dark: Boolean)
+class GlassLook(
+    val wallpaper: ImageBitmap?,
+    val wallpaperX: () -> Float,
+    val frosted: Boolean,
+    val dark: Boolean,
+    /** The Clear look (S-032): widgets turn see-through over their glass (S-024). */
+    val clear: Boolean = false,
+)
 
 /** A full-screen layer that closes a menu when tapped outside it. */
 @Composable

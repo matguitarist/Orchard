@@ -265,7 +265,7 @@ Screens: home
 Depends: S-021
 Acceptance:
 - [snap] The frame clips the widget to the squircle. In the Clear look, it is glass behind a transparent widget.
-Status: todo
+Status: done
 
 ### S-025 Use the built-in Clock widget
 As the user, I add Orchard's clock in S or M.

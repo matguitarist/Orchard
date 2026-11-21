@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
+import io.github.matguitarist.orchard.ui.theme.ContinuousCornerShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
+import androidx.compose.ui.graphics.asComposeRenderEffect
 
 /**
  * An Android widget on a page (S-021): its live view, clipped to the widget's corners, with its app's name
@@ -48,6 +49,7 @@ import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 fun WidgetItem(
     c: HomeController,
     key: WidgetKey,
+    look: GlassLook,
     metrics: HomeMetrics,
     live: Boolean,
     modifier: Modifier,
@@ -84,10 +86,14 @@ fun WidgetItem(
                     customActions = actions + resizeActions
                 },
         ) {
-            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(metrics.widgetCorner))) {
+            // The frame (S-024): glass in the widget's continuous-corner shape, the widget clipped to it on top.
+            // A widget without a background of its own shows the glass; in the Clear look, every widget does.
+            val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
+            Box(Modifier.fillMaxSize().clip(shape)) {
+                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
                 AndroidView(
                     factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().graphicsLayer { if (look.clear) renderEffect = ClearWidget },
                     update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
                 )
             }
@@ -124,6 +130,18 @@ private fun ResizeHandle(metrics: HomeMetrics, modifier: Modifier) {
         drawArc(Color.White, 0f, 90f, useCenter = false, topLeft = arc.topLeft, size = arc.size, style = Stroke(stroke, cap = StrokeCap.Round))
     }
 }
+
+/** The Clear look on a widget: its colors drained and two-thirds opaque, so the glass shows through. */
+private val ClearWidget = android.graphics.RenderEffect.createColorFilterEffect(
+    android.graphics.ColorMatrixColorFilter(
+        android.graphics.ColorMatrix().apply {
+            setSaturation(0f)
+            postConcat(android.graphics.ColorMatrix().apply { setScale(1f, 1f, 1f, CLEAR_ALPHA) })
+        },
+    ),
+).asComposeRenderEffect()
+
+private const val CLEAR_ALPHA = 0.62f
 
 fun widgetSizeName(size: WidgetSize) = when (size) {
     WidgetSize.Small -> R.string.widget_size_small

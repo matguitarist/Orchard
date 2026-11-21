@@ -67,6 +67,7 @@ import io.github.matguitarist.orchard.data.AppSearch
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.system.WidgetApp
 import io.github.matguitarist.orchard.system.WidgetChoice
+import io.github.matguitarist.orchard.ui.theme.ContinuousCornerShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -142,32 +143,35 @@ private fun AppList(apps: List<WidgetApp>?, ink: Color, metrics: HomeMetrics, on
         apps.orEmpty().filter { app -> AppSearch.matches(app.label, query) || app.widgets.any { AppSearch.matches(it.label, query) } }
     }
     Column(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
+        val style = TextStyle(color = ink, fontSize = (19 * s / fontScale).sp)
+        BasicTextField(
+            query, { query = it },
+            singleLine = true,
+            textStyle = style,
+            cursorBrush = SolidColor(ink),
+            modifier = Modifier
                 .padding(horizontal = (31 * s).dp)
                 .fillMaxWidth()
                 .height((44 * s).dp)
                 .clip(CircleShape)
                 .background(ink.copy(alpha = 0.05f))
                 .border(1.dp, ink.copy(alpha = 0.10f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            val style = TextStyle(color = ink, fontSize = (19 * s / fontScale).sp, textAlign = TextAlign.Center)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = (16 * s).dp)) {
-                MagnifierGlyph(ink.copy(alpha = 0.5f), Modifier.size((19 * s).dp))
-                Spacer(Modifier.width((8 * s).dp))
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text(stringResource(R.string.widget_search), maxLines = 1, style = style.copy(color = ink.copy(alpha = 0.45f)))
-                    BasicTextField(
-                        query, { query = it },
-                        singleLine = true,
-                        textStyle = style.copy(textAlign = TextAlign.Start),
-                        cursorBrush = SolidColor(ink),
-                        modifier = Modifier.width(if (query.isEmpty()) 2.dp else (260 * s).dp),
-                    )
+            decorationBox = { field ->
+                // Centered while empty, as on iOS; the whole capsule takes the tap.
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = (16 * s).dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (query.isEmpty()) Arrangement.Center else Arrangement.Start,
+                ) {
+                    MagnifierGlyph(ink.copy(alpha = 0.5f), Modifier.size((19 * s).dp))
+                    Spacer(Modifier.width((8 * s).dp))
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) Text(stringResource(R.string.widget_search), maxLines = 1, style = style.copy(color = ink.copy(alpha = 0.45f)))
+                        field()
+                    }
                 }
-            }
-        }
+            },
+        )
         Spacer(Modifier.height((20 * s).dp))
         if (apps != null && found.isEmpty()) {
             Text(
@@ -268,7 +272,7 @@ private fun WidgetCard(c: HomeController, choice: WidgetChoice, ink: Color, metr
         Box(
             Modifier
                 .size(metrics.widgetWidth(size.columns), metrics.widgetHeight(size.rows).coerceAtMost((360 * s).dp))
-                .clip(RoundedCornerShape(metrics.widgetCorner))
+                .clip(ContinuousCornerShape(metrics.widgetCorner))
                 .background(ink.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center,
         ) {

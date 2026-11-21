@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.min
 
@@ -23,6 +24,12 @@ class ContinuousRoundedShape(private val radiusFraction: Float) : Shape {
         /** The dock platter: 30 pt corners on a 117.3 pt height. */
         val Dock = ContinuousRoundedShape(HomeMetrics.DOCK_CORNER / HomeMetrics.DOCK_HEIGHT)
     }
+}
+
+/** Continuous corners of one radius at any size: widgets (S-024), whose corners stay the same as they grow. */
+class ContinuousCornerShape(private val radius: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Generic(continuousPath(size.width, size.height, with(density) { radius.toPx() }))
 }
 
 /** The continuous rounded rect as a Path, with corner radius [radius], limited so corners never overlap. */
