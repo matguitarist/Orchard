@@ -279,7 +279,7 @@ private fun WidgetCard(c: HomeController, choice: WidgetChoice, ink: Color, metr
         ) {
             // Orchard's own widgets preview live, at the size picked.
             val builtIn = choice.builtIn
-            if (builtIn != null) BuiltInWidgetContent(builtIn, size, dark = ink == Color.White, clear = false, metrics, Modifier.fillMaxSize())
+            if (builtIn != null) BuiltInWidgetContent(builtIn, size, dark = ink == Color.White, clear = false, metrics, c.actions, Modifier.fillMaxSize())
             else preview?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((8 * s).dp)) }
         }
         Spacer(Modifier.height((14 * s).dp))

@@ -36,6 +36,7 @@ import io.github.matguitarist.orchard.data.ClockHands
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.cos
@@ -44,9 +45,13 @@ import kotlin.math.sin
 
 /** What one of Orchard's own widgets draws inside its frame (S-025). [clear]: no background, white ink. */
 @Composable
-fun BuiltInWidgetContent(widget: BuiltInWidget, size: WidgetSize, dark: Boolean, clear: Boolean, metrics: HomeMetrics, modifier: Modifier) {
+fun BuiltInWidgetContent(widget: BuiltInWidget, size: WidgetSize, dark: Boolean, clear: Boolean, metrics: HomeMetrics, actions: HomeActions, modifier: Modifier) {
     when (widget) {
         BuiltInWidget.Clock -> ClockWidget(size, dark, clear, metrics, modifier)
+        BuiltInWidget.Calendar -> {
+            val today by actions.calendar.collectAsStateWithLifecycle()
+            CalendarWidget(size, today, dark, clear, metrics, modifier)
+        }
     }
 }
 

@@ -53,6 +53,7 @@ import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.WidgetCleanup
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.system.WidgetChoice
+import io.github.matguitarist.orchard.system.CalendarSource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import android.appwidget.AppWidgetProviderInfo
@@ -131,6 +132,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refresh() {
+        calendar.refresh()
         val ctx = getApplication<Application>()
         val access = WallpaperSource.hasAccess()
         val accessChanged = access != _state.value.wallpaperAccess
@@ -415,7 +417,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         val icon = runCatching { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap().asImageBitmap() }.getOrNull()
         val clock = WidgetChoice(null, ctx.getString(R.string.widget_clock), ctx.getString(R.string.widget_clock_description), BuiltInWidget.Clock.sizes, BuiltInWidget.Clock)
-        return WidgetApp(ctx.packageName, android.os.Process.myUserHandle(), ctx.getString(R.string.app_name), icon, listOf(clock))
+        val calendar = WidgetChoice(null, ctx.getString(R.string.widget_calendar), ctx.getString(R.string.widget_calendar_description), BuiltInWidget.Calendar.sizes, BuiltInWidget.Calendar)
+        return WidgetApp(ctx.packageName, android.os.Process.myUserHandle(), ctx.getString(R.string.app_name), icon, listOf(clock, calendar))
     }
 
     /** One of Orchard's own widgets goes on [page] like any other; it needs no binding. */
@@ -423,6 +426,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val current = _state.value.layout
         commit(current, LayoutPlanner.addWidget(current, widget.widget(size), page))
     }
+
+    /** Today's events for the Calendar widget (S-026); reads nothing until the person allows it. */
+    val calendar = CalendarSource(app, viewModelScope)
 
     /** A widget bound (and configured) from the gallery goes on [page], top-left first; edit mode goes on. */
     fun placeWidget(id: Int, info: AppWidgetProviderInfo, size: WidgetSize, page: Int) {
@@ -458,5 +464,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         apps.close()
         PinInbox.listener = null
         store.close()
+        calendar.close()
     }
 }

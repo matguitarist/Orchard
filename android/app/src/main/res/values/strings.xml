@@ -117,4 +117,15 @@
     <!-- Orchard's own widgets (S-025), in the gallery and under the widget. -->
     <string name="widget_clock">Clock</string>
     <string name="widget_clock_description">The time on a dial, or in numbers with the date.</string>
+    <!-- The Calendar widget (S-026). -->
+    <string name="widget_calendar">Calendar</string>
+    <string name="widget_calendar_description">Today’s date and the events you have left.</string>
+    <string name="calendar_no_events">No more events today</string>
+    <!-- Shown until the person allows calendar access; a tap asks. -->
+    <string name="calendar_allow">Tap to show your events</string>
+    <string name="calendar_all_day">All day</string>
+    <plurals name="calendar_more">
+        <item quantity="one">%1$d more event</item>
+        <item quantity="other">%1$d more events</item>
+    </plurals>
 </resources>

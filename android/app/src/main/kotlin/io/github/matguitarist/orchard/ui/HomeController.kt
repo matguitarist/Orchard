@@ -1,6 +1,10 @@
 package io.github.matguitarist.orchard.ui
 
 import android.appwidget.AppWidgetHostView
+import io.github.matguitarist.orchard.data.BuiltInWidget
+import io.github.matguitarist.orchard.data.CalendarToday
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.graphics.Rect
@@ -79,6 +83,10 @@ class HomeActions(
     val setWidgetSize: (WidgetKey, WidgetSize) -> Boolean = { _, _ -> false },
     /** The remove alert's Remove, for a widget (S-023). */
     val removeWidget: (WidgetKey) -> Unit = {},
+    /** Today's events for the Calendar widget (S-026). */
+    val calendar: StateFlow<CalendarToday> = MutableStateFlow(CalendarToday.NoAccess),
+    /** A tap on one of Orchard's widgets: opens its app, or asks for calendar access. */
+    val openBuiltIn: (BuiltInWidget) -> Unit = {},
 )
 
 /** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */

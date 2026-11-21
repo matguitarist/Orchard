@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.orchard.HomeViewModel
 import io.github.matguitarist.orchard.WelcomeStep
 import io.github.matguitarist.orchard.data.WidgetSize
+import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.system.WidgetChoice
 
 @Composable
@@ -27,6 +28,7 @@ fun OrchardRoot(
     onAllowWallpaper: () -> Unit,
     onHomeSettings: () -> Unit,
     onAddWidget: (WidgetChoice, WidgetSize, Int) -> Unit,
+    onOpenBuiltIn: (BuiltInWidget) -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
@@ -62,6 +64,8 @@ fun OrchardRoot(
                     widgetSizes = model.widgets::sizesOf,
                     setWidgetSize = model::resizeWidget,
                     removeWidget = model::removeWidget,
+                    calendar = model.calendar.today,
+                    openBuiltIn = onOpenBuiltIn,
                 )
             },
             modifier = Modifier.fillMaxSize(),

@@ -95,7 +95,11 @@ fun WidgetItem(
             Box(Modifier.fillMaxSize().clip(shape)) {
                 GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
                 if (builtIn != null) {
-                    BuiltInWidgetContent(builtIn, widget.size, look.dark, look.clear, metrics, Modifier.fillMaxSize())
+                    BuiltInWidgetContent(
+                        builtIn, widget.size, look.dark, look.clear, metrics, c.actions,
+                        // A tap opens the widget's app, or asks for calendar access; edit mode keeps taps.
+                        Modifier.fillMaxSize().then(if (c.editing) Modifier else Modifier.clickable { c.actions.openBuiltIn(builtIn) }),
+                    )
                 } else {
                     AndroidView(
                         factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
@@ -152,6 +156,7 @@ private const val CLEAR_ALPHA = 0.62f
 
 fun builtInName(widget: BuiltInWidget) = when (widget) {
     BuiltInWidget.Clock -> R.string.widget_clock
+    BuiltInWidget.Calendar -> R.string.widget_calendar
 }
 
 fun widgetSizeName(size: WidgetSize) = when (size) {

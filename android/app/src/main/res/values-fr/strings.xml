@@ -88,4 +88,13 @@
     <string name="widget_remove_button">Supprimer</string>
     <string name="widget_clock">Horloge</string>
     <string name="widget_clock_description">L’heure sur un cadran, ou en chiffres avec la date.</string>
+    <string name="widget_calendar">Calendrier</string>
+    <string name="widget_calendar_description">La date du jour et les événements qu’il vous reste.</string>
+    <string name="calendar_no_events">Plus d’événements aujourd’hui</string>
+    <string name="calendar_allow">Touchez pour afficher vos événements</string>
+    <string name="calendar_all_day">Toute la journée</string>
+    <plurals name="calendar_more">
+        <item quantity="one">%1$d autre événement</item>
+        <item quantity="other">%1$d autres événements</item>
+    </plurals>
 </resources>

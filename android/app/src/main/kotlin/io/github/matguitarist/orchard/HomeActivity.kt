@@ -10,6 +10,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import android.Manifest
+import android.content.ContentUris
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import io.github.matguitarist.orchard.data.BuiltInWidget
 import androidx.activity.viewModels
 import androidx.activity.OnBackPressedCallback
 import io.github.matguitarist.orchard.system.GestureNavContract
@@ -44,6 +50,25 @@ class HomeActivity : ComponentActivity() {
         val p = PendingWidget(model.widgets.allocate(), info, size, page)
         pendingWidget = p
         if (model.widgets.bind(p.id, p.info)) configureWidget(p) else bindWidget.launch(model.widgets.bindIntent(p.id, p.info))
+    }
+
+    private val calendarAccess = registerForActivityResult(RequestPermission()) { model.calendar.refresh() }
+
+    /** A tap on one of Orchard's widgets (S-025, S-026): its app, as on iOS; the calendar asks for access first. */
+    private fun openBuiltIn(widget: BuiltInWidget) {
+        val intent = when (widget) {
+            BuiltInWidget.Clock -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
+            BuiltInWidget.Calendar -> {
+                if (!model.calendar.hasAccess()) return calendarAccess.launch(Manifest.permission.READ_CALENDAR)
+                val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
+                Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(uri, System.currentTimeMillis()))
+            }
+        }
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            // No clock or calendar app: the widget stays as it is.
+        }
     }
 
     private fun configureWidget(p: PendingWidget) {
@@ -93,6 +118,7 @@ class HomeActivity : ComponentActivity() {
                 onAllowWallpaper = { wallpaperAccessRequest.launch(WallpaperSource.accessIntent(this)) },
                 onHomeSettings = { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
                 onAddWidget = ::addWidget,
+                onOpenBuiltIn = ::openBuiltIn,
             )
         }
     }

@@ -38,6 +38,7 @@ enum class WidgetSize(val id: String, val columns: Int, val rows: Int) {
 /** Orchard's own widgets (S-025, S-026), drawn by Orchard itself: no app, no host id. */
 enum class BuiltInWidget(val id: String, val sizes: List<WidgetSize>) {
     Clock("clock", listOf(WidgetSize.Small, WidgetSize.Medium)),
+    Calendar("calendar", listOf(WidgetSize.Small, WidgetSize.Medium)),
     ;
 
     /** How layout.db and the gallery name its provider. */

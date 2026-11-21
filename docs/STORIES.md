@@ -282,7 +282,7 @@ Depends: S-021
 Acceptance:
 - [live] Reads CalendarContract after the person grants calendar access. Updates on changes.
 - [snap] Matches the day/date/events layout of the reference in light and dark.
-Status: todo
+Status: done
 
 ### S-027 Stack widgets
 As the user, I drop a widget on another of the same size and swipe through them.
