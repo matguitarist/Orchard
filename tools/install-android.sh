@@ -17,7 +17,10 @@ BUILD=$(cd "$ROOT/android" && ./gradlew -q :app:$TASK 2>&1) || { print -r -- "$B
 print -r -- "$BUILD" | grep -v "SDK XML" || true
 WAS_HOME=$(adb shell cmd role get-role-holders --user 0 android.app.role.HOME | tr -d '\r')
 adb install -r "$ROOT/android/app/build/outputs/apk/$APK" >/dev/null
-# Compile it now, as the Play Store would, instead of running slow until the phone is idle.
+# Compile it now with the baseline profile, as the Play Store would, instead of running slow until the phone is idle.
+# adb install leaves the profile inside the APK; profileinstaller's receiver hands it to ART first, or the compile
+# finds no profile and stops at "verify" (interpreted code).
+adb shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE "$PKG/androidx.profileinstaller.ProfileInstallReceiver" >/dev/null
 adb shell cmd package compile -m speed-profile -f "$PKG" >/dev/null
 if [[ "$WAS_HOME" == "$PKG" ]]; then
   adb shell cmd role add-role-holder --user 0 android.app.role.HOME "$PKG" 0
