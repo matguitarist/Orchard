@@ -1,0 +1,44 @@
+package io.github.matguitarist.orchard.system
+
+import android.app.WallpaperManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.provider.Settings
+import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+
+/**
+ * Orchard's own copy of the wallpaper, which the glass blurs and bends.
+ * From Android 14, WallpaperManager.getDrawable throws unless the app has All files access.
+ */
+object WallpaperSource {
+    private const val TAG = "Orchard.Wallpaper"
+
+    fun hasAccess(): Boolean = Environment.isExternalStorageManager()
+
+    fun accessIntent(context: Context): Intent =
+        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + context.packageName))
+
+    /** The home wallpaper scaled to the screen's height, or null (no access, or a live wallpaper). */
+    fun read(context: Context): ImageBitmap? {
+        if (!hasAccess()) return null
+        return try {
+            val manager = WallpaperManager.getInstance(context)
+            val drawable = manager.getDrawable(WallpaperManager.FLAG_SYSTEM) ?: return null
+            val screenH = context.resources.displayMetrics.heightPixels
+            val w = drawable.intrinsicWidth.coerceAtLeast(1)
+            val h = drawable.intrinsicHeight.coerceAtLeast(1)
+            val scale = screenH.toFloat() / h
+            val bitmap = drawable.toBitmap((w * scale).toInt().coerceAtLeast(1), screenH)
+            Log.i(TAG, "wallpaper read: ${bitmap.width}x${bitmap.height}")
+            bitmap.asImageBitmap()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "wallpaper refused", e)
+            null
+        }
+    }
+}

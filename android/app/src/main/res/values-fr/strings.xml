@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_home_title">Utiliser Orchard comme écran d’accueil</string>
+    <string name="welcome_home_body">Orchard remplace le lanceur Pixel. Vous pourrez revenir en arrière à tout moment dans Paramètres › Applications › Applications par défaut.</string>
+    <string name="welcome_home_button">Définir comme app d’accueil</string>
+    <string name="welcome_home_refused">Orchard n’est pas encore votre app d’accueil.</string>
+    <string name="welcome_glass_title">Afficher votre fond d’écran à travers le verre</string>
+    <string name="welcome_glass_body">Pour dessiner le verre, Orchard doit lire votre fond d’écran. Android ne le permet qu’avec l’accès à tous les fichiers. Orchard ne lit rien d’autre.</string>
+    <string name="welcome_glass_allow">Autoriser</string>
+    <string name="welcome_not_now">Plus tard</string>
+    <string name="welcome_glass_refused">Sans cet accès, le verre est simplement teinté.</string>
+</resources>

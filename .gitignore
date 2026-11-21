@@ -1,0 +1,10 @@
+.DS_Store
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/.kotlin/
+dist/
+# Reference screenshots of iOS stay local (docs/screens/INDEX.md).
+docs/screens/*.png

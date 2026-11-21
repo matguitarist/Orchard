@@ -1,0 +1,462 @@
+# Orchard stories
+
+The source for the "Orchard Roadmap" project in Thimble. Format: one action per story. Every acceptance line names how it's checked:
+- [unit] unit test
+- [self] in-app self-test
+- [snap] screenshot compared with the reference
+- [live] on the Pixel
+- [manual] checked by hand
+
+Reference screens: docs/screens/INDEX.md. Research: docs/research/launcher.md.
+
+## M1 Home (0.1)
+A Home Screen that can replace the Pixel Launcher for a day.
+
+### S-001 Make Orchard the home app
+As the user, I install Orchard, open it once, and it asks to become my home app.
+Screens: onboarding, home
+Depends: none
+Acceptance:
+- [live] The system dialog for the home role appears. After I accept, the Home button opens Orchard.
+- [live] A probe reads the wallpaper with "All files access" granted and draws it behind the grid. When access is refused, a tinted fallback shows instead.
+- [unit] The manifest declares the HOME and DEFAULT categories, singleTask, and EXPAND_STATUS_BAR.
+UX:
+- Flow: First launch → one welcome card "Use Orchard as your Home Screen" → Set as Home app opens the system role dialog → Home Screen. A second card "Show your wallpaper through the glass" leads to Allow, then Not now.
+- Surface: full-screen welcome, shown once (a long, self-contained first-run task)
+- States: role refused: the card stays, with "Orchard is not your Home app yet." Glass refused: tinted glass and a row in Settings to allow it later.
+- Words: "Set as Home app" / « Définir comme app d'accueil »; "Allow" / « Autoriser »; "Not now" / « Plus tard »
+- Access: TalkBack reads each card's title and button. Buttons are at least 48 dp.
+Status: in progress (refused path and tinted fallback wait on S-005)
+
+### S-002 Match the iOS 27 metrics
+As the user, I see a grid with the same proportions as iOS 27 on my 6.8" screen.
+Screens: home
+Depends: none
+Acceptance:
+- [snap] The spacing tokens (icon, column and row pitch, top inset, pill and dock position) are measured from simulator screenshots and kept in docs/METRICS.md.
+- [snap] The Orchard home and the iOS reference, scaled to the same width, line up within 2 dp per cell.
+- [manual] The missing reference screens (edit mode, folder, App Library, Customize) are captured into docs/screens.
+Status: todo
+
+### S-003 See my apps on Home pages
+As the user, I see every app in a 4×6 grid of squircle icons with labels, spread over pages.
+Screens: home
+Depends: S-001, S-002
+Acceptance:
+- [unit] The first launch puts the Pixel Launcher's dock apps in the dock and fills the pages in label order. A new install goes to the first free cell.
+- [unit] An uninstalled app disappears. An app from a work profile shows the briefcase badge.
+- [snap] Labels are one line with an ellipsis, white with a soft shadow, in light and dark, in English and French.
+UX:
+- Flow: Home → pages are already filled → nothing to set up
+- States: no apps on a page: the page is removed when edit mode ends
+- Words: labels are the apps' own names
+- Access: TalkBack reads the label and "work" for work apps; a double-tap opens the app
+Status: todo
+
+### S-004 Open an app from its icon
+As the user, I tap an icon and the app grows out of it.
+Screens: home
+Depends: S-003
+Acceptance:
+- [live] The app opens with a scale-up from the icon's bounds within 350 ms. The icon dims while pressed.
+- [live] An app that is disabled or suspended shows the system message and doesn't crash.
+Status: todo
+
+### S-005 Use the glass dock
+As the user, I keep up to 4 apps in a glass dock that stays still while pages slide.
+Screens: home
+Depends: S-001, S-003
+Acceptance:
+- [snap] The dock platter matches the reference size, inset and corner. It is frosted from Orchard's own wallpaper copy, which moves with the page offset.
+- [live] Frame time stays under 8.3 ms while swiping pages with the glass on (macrobenchmark on the Pixel).
+- [snap] With battery saver or without wallpaper access, the dock is a tinted platter.
+Status: todo
+
+### S-006 Swipe between pages
+As the user, I swipe sideways to change the page, and the pill above the dock turns into page dots while I swipe.
+Screens: home
+Depends: S-003
+Acceptance:
+- [live] Pages follow the finger and settle with an iOS-like spring. Swiping past the first page bounces back.
+- [snap] At rest the pill shows "Search"; while swiping it shows one dot per page. M1 has no search, so tapping the pill is a no-op.
+- [unit] The wallpaper offset steps match the page count.
+UX:
+- Flow: Swipe → page follows → release settles; tap the dots to jump a page
+- Surface: inline
+- Words: pill "Search" / « Rechercher »; TalkBack "Page 2 of 3" / « Page 2 sur 3 »
+- Access: page dots are adjustable with TalkBack swipes up and down
+Status: todo
+
+### S-007 Move apps in edit mode
+As the user, I long-press an icon, choose Edit Home Screen, and drag apps between cells, pages and the dock.
+Screens: home-edit
+Depends: S-003, S-005
+Acceptance:
+- [snap] In edit mode, icons jiggle, a "–" badge shows on each, and Edit and Done appear at the top.
+- [live] Dragging past a screen edge for 600 ms moves to the next page, adding a new page if needed. Other icons slide aside with a spring.
+- [unit] The layout is saved after every drop and survives a force-stop and a reboot.
+UX:
+- Flow: Long-press an icon → menu → Edit Home Screen (or keep holding for 1 s) → drag → Done, or tap the wallpaper
+- Surface: inline mode on the Home Screen; the long-press menu is a glass context menu
+- States: a full page pushes the last item to the next page; a full dock refuses the drop with a bounce
+- Words: "Edit Home Screen" / « Modifier l'écran d'accueil »; "Done" / « OK »
+- Access: TalkBack custom actions "Move to page…" and "Move to dock"; Reduce Motion stops the jiggle
+Status: todo
+
+### S-008 Remove an app from the Home Screen
+As the user, I tap the "–" on an app and choose to take it off the page or uninstall it.
+Screens: home-edit, remove-dialog
+Depends: S-007
+Acceptance:
+- [snap] The glass alert offers "Remove from Home Screen", "Uninstall", and "Cancel".
+- [unit] Remove from Home Screen keeps the app in the App Library. Uninstall opens the system uninstall dialog.
+UX:
+- Flow: Edit mode → "–" → alert → Remove from Home Screen / Uninstall / Cancel
+- Surface: dialog naming the action (Uninstall can't be undone)
+- Words: "Remove “Maps”?" / « Retirer « Plans » ? »; "Remove from Home Screen" / « Retirer de l'écran d'accueil »; "Uninstall" / « Désinstaller »; "Cancel" / « Annuler »
+- Access: the "–" badge has a 48 dp touch target and reads "Remove Maps"
+Status: todo
+
+### S-009 Swipe home into the icon
+As the user, I swipe up in an app and the app window shrinks back into its icon.
+Screens: home
+Depends: S-004
+Acceptance:
+- [live] With gesture navigation, the GestureNavContract callback lands the window on the icon's bounds on Android 17. If it doesn't, the result is written in the research file.
+- [live] Tested with Notification Access on and off, with no stutter over 16 ms.
+Status: todo
+
+### S-010 Open notifications with a swipe down
+As the user, I swipe down anywhere on a page and the notification shade opens.
+Screens: home
+Depends: S-003
+Acceptance:
+- [live] A downward fling on a page expands the shade on Android 17. If the reflection call fails, a fallback hint is logged.
+Status: todo
+
+### S-011 Open Orchard Settings
+As the user, I long-press the wallpaper, choose Settings, and see grouped settings like iOS.
+Screens: home-menu, settings
+Depends: S-001
+Acceptance:
+- [snap] The long-press menu shows Add Widget, Customize, Edit Pages and Settings (greyed until each exists).
+- [snap] Settings has grouped inset lists (Home app, Wallpaper access, Language, About) in light and dark, in English and French.
+- [unit] Language offers System, English, Français.
+UX:
+- Flow: Long-press the wallpaper → glass menu → Settings → back gesture returns home
+- Surface: screen (a place people come back to)
+- States: not the home app: a top row "Set Orchard as Home app"
+- Words: "Settings" / « Réglages »; "Language" / « Langue »; "Wallpaper access" / « Accès au fond d'écran »
+- Access: every row is 48 dp or more and reads its value
+Status: todo
+
+## M2 Organize (0.2)
+Folders, the App Library, and app shortcuts.
+
+### S-012 Make a folder by dropping one app on another
+As the user, in edit mode I hold an app over another and a folder forms.
+Screens: home-edit, folder
+Depends: S-007
+Acceptance:
+- [live] Hovering for 400 ms grows the target into a folder outline. Dropping makes a folder named after the shared category.
+- [snap] The folder icon shows a 3×3 preview on glass.
+- [unit] A folder left with one app turns back into that app.
+Status: todo
+
+### S-013 Open a folder
+As the user, I tap a folder and it zooms open into a glass panel with its apps.
+Screens: folder
+Depends: S-012
+Acceptance:
+- [snap] The panel matches the reference size and 3×3 grid, with pages of 9 and a title above.
+- [live] Opening and closing spring from the folder icon. Tapping outside closes it.
+Status: todo
+
+### S-014 Rename a folder
+As the user, in edit mode I tap a folder's title and type a new name.
+Screens: folder
+Depends: S-013
+Acceptance:
+- [unit] An empty name falls back to the category name. The name is saved.
+Status: todo
+
+### S-015 Browse the App Library
+As the user, I swipe past the last page and see every app in category tiles.
+Screens: app-library
+Depends: S-003
+Acceptance:
+- [snap] Suggestions and Recently Added come first. Each tile has 3 large icons and a 2×2 mini grid, on glass.
+- [unit] Categories come from ApplicationInfo.category plus a package map in shared/categories.json.
+Status: todo
+
+### S-016 Search the App Library
+As the user, I tap the search field and get every app A–Z, filtered as I type.
+Screens: app-library-search
+Depends: S-015
+Acceptance:
+- [unit] Matching ignores accents and case, and also matches the start of each word.
+- [snap] The list has letter sections and a side index in English and French.
+Status: todo
+
+### S-017 Change an app's category
+As the user, I long-press an app in the App Library and choose another category.
+Screens: app-library
+Depends: S-015
+Acceptance:
+- [unit] The choice survives an app update and a reboot.
+Status: todo
+
+### S-018 Use app shortcuts from the long-press menu
+As the user, I long-press an app and pick one of its shortcuts.
+Screens: home-menu
+Depends: S-007
+Acceptance:
+- [live] Static and dynamic shortcuts appear above the system actions, with their icons.
+- [unit] Pinned shortcuts dropped on a page are saved as items.
+Status: todo
+
+### S-019 Choose where new apps go
+As the user, I choose whether new apps go to the Home Screen or only to the App Library.
+Screens: settings
+Depends: S-011, S-015
+Acceptance:
+- [unit] "App Library only" keeps new apps off the pages.
+Status: todo
+
+### S-020 Edit pages
+As the user, I hide or reorder Home pages from a page overview.
+Screens: edit-pages
+Depends: S-007
+Acceptance:
+- [snap] Page thumbnails with checkmarks. Hidden pages keep their layout and come back when checked.
+Status: todo
+
+## M3 Widgets (0.3)
+Android widgets and Orchard's own, in iOS sizes.
+
+### S-021 Add an Android widget from the gallery
+As the user, I tap Add Widget and pick a widget and a size.
+Screens: widget-gallery
+Depends: S-011
+Acceptance:
+- [live] The gallery lists the widget providers with previews. Adding binds the widget, opens its configure screen when it has one, then places it.
+- [unit] Spans snap to S 2×2, M 4×2, L 4×4 and XL 4×6.
+Status: todo
+
+### S-022 Resize a widget
+As the user, in edit mode I drag a widget's corner and it snaps to the next iOS size.
+Screens: home-edit
+Depends: S-021
+Acceptance:
+- [live] Neighbors move aside. The new size is saved and sent to the widget.
+Status: todo
+
+### S-023 Remove a widget
+As the user, I tap the "–" on a widget and it goes away.
+Screens: home-edit
+Depends: S-021
+Acceptance:
+- [unit] The appWidgetId is deleted from the host.
+Status: todo
+
+### S-024 Glass frame for widgets
+As the user, I see widgets in a continuous-corner frame, and in the Clear look they turn see-through.
+Screens: home
+Depends: S-021
+Acceptance:
+- [snap] The frame clips the widget to the squircle. In the Clear look, it is glass behind a transparent widget.
+Status: todo
+
+### S-025 Use the built-in Clock widget
+As the user, I add Orchard's clock in S or M.
+Screens: home
+Depends: S-021
+Acceptance:
+- [snap] An analog face (S) and a digital time with date (M) follow the reference layout.
+Status: todo
+
+### S-026 Use the built-in Calendar widget
+As the user, I add Orchard's calendar in S or M and see today's events.
+Screens: home
+Depends: S-021
+Acceptance:
+- [live] Reads CalendarContract after the person grants calendar access. Updates on changes.
+- [snap] Matches the day/date/events layout of the reference in light and dark.
+Status: todo
+
+### S-027 Stack widgets
+As the user, I drop a widget on another of the same size and swipe through them.
+Screens: home
+Depends: S-021
+Acceptance:
+- [live] Vertical swipe with dots on the side. The stack is saved.
+Status: todo
+
+## M4 Icons (0.4)
+Shapes, icon packs and looks, in one pipeline.
+
+### S-028 Choose an icon shape
+As the user, I pick Squircle, Circle, Rounded square or Teardrop and every icon changes.
+Screens: customize
+Depends: S-003
+Acceptance:
+- [unit] The squircle is the continuous-corner superellipse measured from the reference (docs/METRICS.md).
+- [snap] All four shapes on the same set of apps, light and dark.
+Status: todo
+
+### S-029 Put old icons on a plate
+As the user, I see icons without an adaptive layer shrunk onto a plate in the chosen shape.
+Screens: home
+Depends: S-028
+Acceptance:
+- [unit] The plate color comes from the icon's edge pixels. No white border shows around icons (a clone complaint).
+Status: todo
+
+### S-030 Apply an icon pack
+As the user, I pick an installed icon pack and the apps it covers switch to its icons.
+Screens: customize, icon-packs
+Depends: S-028
+Acceptance:
+- [unit] Reads appfilter.xml from res/xml, res/raw or assets. Finds packs through org.adw.launcher.THEMES and com.novalauncher.THEME.
+- [unit] Apps the pack doesn't cover get iconback, iconmask, iconupon and scale, or keep their own icon on the shape (a setting).
+Status: todo
+
+### S-031 Change one app's icon
+As the user, I long-press an app, choose Edit Icon, and pick an icon from any pack.
+Screens: icon-picker
+Depends: S-030
+Acceptance:
+- [unit] The per-app choice beats the pack and survives a pack change.
+Status: todo
+
+### S-032 Choose a look
+As the user, I open Customize and choose Default, Dark, Clear or Tinted, with Light, Dark or Auto.
+Screens: customize
+Depends: S-028
+Acceptance:
+- [unit] Dark darkens the plate and keeps the glyph. Tinted uses the monochrome layer, or a generated one, times the tint. Clear puts a white glyph on glass.
+- [snap] Each look on the same page, compared with the reference Customize screens.
+Status: todo
+
+### S-033 Set the tint color
+As the user, in Tinted I drag hue and saturation sliders, or take the color from the wallpaper.
+Screens: customize
+Depends: S-032
+Acceptance:
+- [live] The icons update live while dragging, at 60 fps or more.
+Status: todo
+
+### S-034 Choose the icon size
+As the user, I choose Small or Large. Large hides the labels.
+Screens: customize
+Depends: S-032
+Acceptance:
+- [snap] Both sizes match the reference.
+Status: todo
+
+### S-035 Use the icon pipeline everywhere
+As the user, I see the same icon on the Home Screen, dock, folders, App Library, shortcuts and search.
+Screens: home, folder, app-library
+Depends: S-030, S-032
+Acceptance:
+- [unit] One IconRepository renders source → shape → look → cache. Changing a setting refreshes every surface without a restart.
+Status: todo
+
+## M5 Glass and motion (0.5)
+The parts that make it feel like iOS.
+
+### S-036 See Liquid Glass lensing
+As the user, I see the dock, pill, folders and menus bend the wallpaper at their edges, with a highlight.
+Screens: home, folder
+Depends: S-005
+Acceptance:
+- [snap] An AGSL shader (or Kyant Backdrop) gives edge refraction and a specular rim, compared with the reference dock.
+- [live] The highlight follows the phone's tilt. Frame time stays under 8.3 ms.
+Status: todo
+
+### S-037 Set the glass strength
+As the user, I slide from Clear to Tinted in Settings, like iOS 27.
+Screens: settings
+Depends: S-036
+Acceptance:
+- [snap] Both ends and the middle, light and dark.
+Status: todo
+
+### S-038 Feel iOS springs
+As the user, I see app open, close, folder open and page settle move with iOS timing.
+Screens: home
+Depends: S-004, S-013
+Acceptance:
+- [manual] Timings measured from simulator recordings (simctl io recordVideo), then frame-compared with Pixel recordings (adb screenrecord).
+Status: todo
+
+### S-039 Respect Remove animations
+As the user, with "Remove animations" on, I get fades instead of zooms and no jiggle.
+Screens: home
+Depends: S-038
+Acceptance:
+- [live] The system setting is read, and the jiggle and springs turn off.
+Status: todo
+
+### S-040 See the wallpaper zoom
+As the user, I see the wallpaper zoom slightly when an app opens and settle when I return.
+Screens: home
+Depends: S-038
+Acceptance:
+- [live] The in-app wallpaper copy scales 1.0→1.08 in sync with the launch.
+Status: todo
+
+## M6 System (0.6)
+The Android parts that make it a daily driver.
+
+### S-041 See notification badges
+As the user, I see a red count on apps with notifications, once I allow notification access.
+Screens: home, settings
+Depends: S-003
+Acceptance:
+- [live] Counts update within a second. Swipe-home has no stutter with access on (see S-009).
+Status: todo
+
+### S-042 See work and private apps in the App Library
+As the user, I see the work profile and private space as their own App Library tiles.
+Screens: app-library
+Depends: S-015
+Acceptance:
+- [live] Private space locks and unlocks from its tile. Its apps hide when it's locked.
+Status: todo
+
+### S-043 Hide an app
+As the user, I hide an app so it shows only in App Library search.
+Screens: app-library
+Depends: S-015
+Acceptance:
+- [unit] Hidden apps are left out of tiles and pages.
+Status: todo
+
+### S-044 Back up and restore my layout
+As the user, I export my layout to a file and import it on a reset phone.
+Screens: settings
+Depends: S-011
+Acceptance:
+- [unit] A JSON round trip keeps pages, the dock, folders, widget kinds and appearance. Missing apps are skipped and reported.
+Status: todo
+
+### S-045 Use Orchard in French
+As the user, I set the phone to French and every word in Orchard is French.
+Screens: all
+Depends: S-011
+Acceptance:
+- [snap] French snapshots of every screen, with no cut-off text.
+Status: todo
+
+## Later
+- Spotlight search: swipe down for apps, contacts and settings (then S-010 moves to a top-right swipe).
+- Today View to the left of page 1.
+- Smart Rotate for stacks.
+- XL widgets for Orchard's own widgets (weather, photos).
+
+## Dropped
+- Fake lock screen: reviewers say it fights the real one.
+- Fake Control Center: same reason. Android keeps its quick settings.
+- Fake Recents: needs root and breaks on Android 16 and later.
+- Ads, analytics, accounts: personal app.

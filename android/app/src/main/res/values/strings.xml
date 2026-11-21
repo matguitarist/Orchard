@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orchard</string>
+    <string name="welcome_home_title">Use Orchard as your Home Screen</string>
+    <string name="welcome_home_body">Orchard replaces the Pixel Launcher. You can switch back any time in Settings › Apps › Default apps.</string>
+    <string name="welcome_home_button">Set as Home app</string>
+    <string name="welcome_home_refused">Orchard is not your Home app yet.</string>
+    <string name="welcome_glass_title">Show your wallpaper through the glass</string>
+    <string name="welcome_glass_body">To draw the glass, Orchard needs to read your wallpaper. Android only allows that with All files access. Orchard reads nothing else.</string>
+    <string name="welcome_glass_allow">Allow</string>
+    <string name="welcome_not_now">Not now</string>
+    <string name="welcome_glass_refused">Without this, the glass is tinted instead.</string>
+</resources>
