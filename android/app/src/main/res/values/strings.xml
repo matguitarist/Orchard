@@ -107,4 +107,6 @@
     <string name="widget_size_medium">Medium</string>
     <string name="widget_size_large">Large</string>
     <string name="widget_size_xl">Extra Large</string>
+    <!-- TalkBack action on a widget in edit mode (S-022): "Resize to Medium". -->
+    <string name="widget_resize">Resize to %1$s</string>
 </resources>

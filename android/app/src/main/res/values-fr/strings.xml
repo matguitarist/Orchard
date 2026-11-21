@@ -81,4 +81,5 @@
     <string name="widget_size_medium">Moyen</string>
     <string name="widget_size_large">Grand</string>
     <string name="widget_size_xl">Très grand</string>
+    <string name="widget_resize">Redimensionner : %1$s</string>
 </resources>

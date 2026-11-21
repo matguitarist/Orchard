@@ -38,6 +38,7 @@ import io.github.matguitarist.orchard.data.ShortcutKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 
 /** What the Home Screen can ask of the rest of the app. */
@@ -72,7 +73,16 @@ class HomeActions(
     val widgetView: (Context, Int) -> AppWidgetHostView? = { _, _ -> null },
     /** Tells a widget's view its size in dp. */
     val resizeWidget: (AppWidgetHostView, Float, Float) -> Unit = { _, _, _ -> },
+    /** The sizes a widget can take (S-022), by its appWidgetId, for a cell pitch in pixels. */
+    val widgetSizes: (Int, Float, Float) -> List<WidgetSize> = { _, _, _ -> emptyList() },
+    /** Resizes a widget on its page; false when it would cover another widget. */
+    val setWidgetSize: (WidgetKey, WidgetSize) -> Boolean = { _, _ -> false },
 )
+
+/** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */
+class Resizing(val key: WidgetKey, val sizes: List<WidgetSize>, val start: WidgetSize, val startWidth: Float, val startHeight: Float) {
+    var size by mutableStateOf(start)
+}
 
 /** The App Library's category menu (S-017): the app long-pressed, and its icon's bounds in window pixels. */
 class CategoryMenu(val app: AppEntry, val anchor: androidx.compose.ui.geometry.Rect)
@@ -128,6 +138,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var librarySearch by mutableStateOf(false)
     /** The category menu of an app long-pressed in the App Library (S-017). */
     var categoryMenu by mutableStateOf<CategoryMenu?>(null)
+    /** A widget's handle, held (S-022). */
+    var resizing by mutableStateOf<Resizing?>(null)
     /** The widget gallery, open (S-021). */
     var widgetGallery by mutableStateOf(false)
     /** Edit Pages, open (S-020). */
@@ -189,9 +201,34 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
 
     /** While dragging, the pages show where everything would go if the item were dropped here. */
     val shown: HomeLayout by derivedStateOf {
+        val r = resizing
         val d = drag
         val t = d?.target
-        if (d == null || t == null) layout else LayoutPlanner.move(layout, d.key, t) ?: layout
+        when {
+            r != null -> LayoutPlanner.resizeWidget(layout, r.key, r.size) ?: layout
+            d == null || t == null -> layout
+            else -> LayoutPlanner.move(layout, d.key, t) ?: layout
+        }
+    }
+
+    /** The widget sizes [key] can take, for TalkBack's resize actions and the handle. */
+    fun sizesOf(key: WidgetKey): List<WidgetSize> {
+        val widget = layout.widgets[key] ?: return emptyList()
+        val g = geometry
+        return actions.widgetSizes(widget.appWidgetId, g.columnPitch, g.rowPitch).ifEmpty { listOf(widget.size) }
+    }
+
+    /** The finger moved a resize handle by [moved] since it touched it: the nearest size wins. */
+    fun resizeBy(moved: Offset) {
+        val r = resizing ?: return
+        val g = geometry
+        val width = r.startWidth + moved.x
+        val height = r.startHeight + moved.y
+        val best = r.sizes.minBy { abs(g.widgetWidth(it.columns) - width) + abs(g.widgetHeight(it.rows) - height) }
+        if (best != r.size) {
+            r.size = best
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
     }
 
     val pageCount: Int get() = shown.pageCount + if (extraPage && drag != null && shown.pageCount == layout.pageCount) 1 else 0
@@ -370,6 +407,26 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         override fun onDrag(finger: Offset) = dragTo(finger)
         override fun onDragEnd() = drop()
         override fun onTapWallpaper() = actions.finishEditing()
+        override fun resizeHandleAt(point: Offset): Boolean {
+            if (!this@HomeController.editing || pager.currentPageOffsetFraction != 0f) return false
+            val l = layout
+            val item = l.page(pager.currentPage).firstOrNull { item ->
+                val key = item.key as? WidgetKey ?: return@firstOrNull false
+                val cell = item.place as Place.Cell
+                val (columns, rows) = l.spanOf(key)
+                geometry.nearHandle(point, geometry.itemRect(geometry.cellIcon(cell.x, cell.y), columns, rows))
+            } ?: return false
+            val key = item.key as WidgetKey
+            val widget = l.widgets[key] ?: return false
+            resizing = Resizing(key, sizesOf(key), widget.size, geometry.widgetWidth(widget.size.columns), geometry.widgetHeight(widget.size.rows))
+            return true
+        }
+        override fun onResize(moved: Offset) = resizeBy(moved)
+        override fun onResizeEnd() {
+            val r = resizing ?: return
+            resizing = null
+            if (r.size != r.start && !actions.setWidgetSize(r.key, r.size)) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        }
         override fun onTapIcon(hit: IconHit) {
             // Folders open in edit mode too, as on iOS; apps don't.
             (hit.key as? FolderKey)?.let { openFolder(it, hit.topLeft) }

@@ -39,6 +39,17 @@ class HomeGeometry(
 
     fun iconRect(topLeft: Offset) = Rect(topLeft, Size(icon, icon))
 
+    val columnPitch = metrics.columnPitch.px()
+    val rowPitch = metrics.rowPitch.px()
+    fun widgetWidth(columns: Int) = metrics.widgetWidth(columns).px()
+    fun widgetHeight(rows: Int) = metrics.widgetHeight(rows).px()
+
+    /** A widget's resize handle (S-022): its bottom-right corner, a finger wide. */
+    fun nearHandle(point: Offset, widget: Rect): Boolean {
+        val corner = widget.bottomRight - Offset(metrics.widgetCorner.px() * 0.3f, metrics.widgetCorner.px() * 0.3f)
+        return abs(point.x - corner.x) <= badgeReach && abs(point.y - corner.y) <= badgeReach
+    }
+
     /** What a long press or a drag can grab: an icon's image, or a widget's whole frame (S-021). */
     fun itemRect(topLeft: Offset, columns: Int, rows: Int): Rect {
         if (columns == 1 && rows == 1) return iconRect(topLeft)

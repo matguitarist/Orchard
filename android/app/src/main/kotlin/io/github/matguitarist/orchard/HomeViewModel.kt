@@ -49,6 +49,7 @@ import io.github.matguitarist.orchard.system.WidgetApp
 import io.github.matguitarist.orchard.system.WidgetHost
 import io.github.matguitarist.orchard.data.Widget
 import io.github.matguitarist.orchard.data.WidgetSize
+import io.github.matguitarist.orchard.data.WidgetKey
 import android.appwidget.AppWidgetProviderInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -406,6 +407,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val current = _state.value.layout
         val widget = Widget(id, info.provider.flattenToString(), widgets.serialOf(info.profile), size)
         commit(current, LayoutPlanner.addWidget(current, widget, page))
+    }
+
+    /** Resizes a widget (S-022) and saves. False when it would cover another widget. */
+    fun resizeWidget(key: WidgetKey, size: WidgetSize): Boolean {
+        val current = _state.value.layout
+        val resized = LayoutPlanner.resizeWidget(current, key, size) ?: return false
+        commit(current, resized)
+        return true
     }
 
     /** The "–" on a pinned shortcut (S-018): off the page, and Orchard stops pinning it. */

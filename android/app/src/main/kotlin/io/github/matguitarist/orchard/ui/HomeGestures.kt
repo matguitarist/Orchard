@@ -30,6 +30,11 @@ interface HomeGestureHandler {
     fun onTapWallpaper()
     /** A tap on an item in edit mode, where the item itself doesn't get it. */
     fun onTapIcon(hit: IconHit)
+    /** In edit mode, a widget's resize handle under [point] (S-022): true starts resizing it. */
+    fun resizeHandleAt(point: Offset): Boolean = false
+    /** The finger moved [moved] from where it touched the handle. */
+    fun onResize(moved: Offset) = Unit
+    fun onResizeEnd() = Unit
 }
 
 /**
@@ -46,6 +51,20 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
         val hit = handler.iconAt(down.position)
         val id = down.id
 
+        if (handler.editing && handler.resizeHandleAt(down.position)) {
+            down.consume()
+            try {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: break
+                    change.consume()
+                    if (!change.pressed) break
+                    handler.onResize(change.position - down.position)
+                }
+            } finally {
+                handler.onResizeEnd()
+            }
+            return@awaitEachGesture
+        }
         if (handler.editing) {
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@awaitEachGesture

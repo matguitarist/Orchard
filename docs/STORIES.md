@@ -249,7 +249,7 @@ Screens: home-edit
 Depends: S-021
 Acceptance:
 - [live] Neighbors move aside. The new size is saved and sent to the widget.
-Status: todo
+Status: done
 
 ### S-023 Remove a widget
 As the user, I tap the "–" on a widget and it goes away.

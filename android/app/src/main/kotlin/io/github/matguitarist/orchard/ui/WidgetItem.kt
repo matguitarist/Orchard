@@ -19,6 +19,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.unit.dp
+import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
@@ -28,13 +42,29 @@ import io.github.matguitarist.orchard.ui.theme.HomeMetrics
  * [live] false draws it for the drag layer.
  */
 @Composable
-fun WidgetItem(c: HomeController, key: WidgetKey, metrics: HomeMetrics, live: Boolean, modifier: Modifier) {
-    val widget = c.layout.widgets[key] ?: c.shown.widgets[key] ?: return
+fun WidgetItem(
+    c: HomeController,
+    key: WidgetKey,
+    metrics: HomeMetrics,
+    live: Boolean,
+    modifier: Modifier,
+    actions: List<CustomAccessibilityAction> = emptyList(),
+) {
+    // While its handle is held, it shows at the size the finger is at (S-022).
+    val widget = c.shown.widgets[key] ?: c.layout.widgets[key] ?: return
     val width = metrics.widgetWidth(widget.size.columns)
     val height = metrics.widgetHeight(widget.size.rows)
     val packageName = widget.provider.substringBefore('/')
     val label = c.apps.values.firstOrNull { it.component.packageName == packageName && it.key.userSerial == widget.userSerial }?.label.orEmpty()
-    val jiggle = if (live) c.jiggleOf(key) else null
+    val resizing = c.resizing?.key == key
+    val jiggle = if (live && !resizing) c.jiggleOf(key) else null
+    val resizeTo = stringResource(R.string.widget_resize, "%s")
+    val sizeNames = WidgetSize.entries.associateWith { stringResource(widgetSizeName(it)) }
+    val resizeActions = if (c.editing && live) {
+        remember(widget.appWidgetId, widget.size, c.layout) { c.sizesOf(key) }.filter { it != widget.size }.map { size ->
+            CustomAccessibilityAction(resizeTo.replace("%s", sizeNames.getValue(size))) { c.actions.setWidgetSize(key, size) }
+        }
+    } else emptyList()
     Column(
         modifier
             .offset(x = (metrics.columnPitch - metrics.iconSize) / 2 - metrics.widgetOutset, y = -metrics.widgetOutset)
@@ -46,15 +76,40 @@ fun WidgetItem(c: HomeController, key: WidgetKey, metrics: HomeMetrics, live: Bo
         Box(
             Modifier
                 .size(width, height)
-                .clip(RoundedCornerShape(metrics.widgetCorner))
-                .semantics { contentDescription = label },
+                .semantics {
+                    contentDescription = label
+                    customActions = actions + resizeActions
+                },
         ) {
-            AndroidView(
-                factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
-                modifier = Modifier.fillMaxSize(),
-                update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
-            )
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(metrics.widgetCorner))) {
+                AndroidView(
+                    factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
+                    modifier = Modifier.fillMaxSize(),
+                    update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
+                )
+            }
+            // The resize handle (S-022): a white arc hugging the bottom-right corner, in edit mode.
+            if (c.editing && live && c.drag == null) ResizeHandle(metrics, Modifier.matchParentSize())
         }
         if (label.isNotEmpty()) IconLabel(label, metrics, Modifier.fillMaxWidth().padding(top = metrics.labelGap))
     }
+}
+
+@Composable
+private fun ResizeHandle(metrics: HomeMetrics, modifier: Modifier) {
+    Canvas(modifier) {
+        val stroke = (5 * metrics.scale).dp.toPx()
+        val r = metrics.widgetCorner.toPx() - stroke / 2
+        val arc = Rect(Offset(size.width - stroke / 2 - 2 * r, size.height - stroke / 2 - 2 * r), Size(2 * r, 2 * r))
+        // A soft dark edge keeps it visible on a light widget.
+        drawArc(Color.Black.copy(alpha = 0.3f), 0f, 90f, useCenter = false, topLeft = arc.topLeft + Offset(0f, stroke * 0.35f), size = arc.size, style = Stroke(stroke * 1.5f, cap = StrokeCap.Round))
+        drawArc(Color.White, 0f, 90f, useCenter = false, topLeft = arc.topLeft, size = arc.size, style = Stroke(stroke, cap = StrokeCap.Round))
+    }
+}
+
+fun widgetSizeName(size: WidgetSize) = when (size) {
+    WidgetSize.Small -> R.string.widget_size_small
+    WidgetSize.Medium -> R.string.widget_size_medium
+    WidgetSize.Large -> R.string.widget_size_large
+    WidgetSize.ExtraLarge -> R.string.widget_size_xl
 }

@@ -319,6 +319,18 @@ object LayoutPlanner {
         (page.coerceIn(0, with.pageCount - 1) until with.pageCount + 1).firstNotNullOf { placeWidget(with, key, it, null) }
     }!!
 
+    /**
+     * Resizes widget [key] to [size] where it sits (S-022): a size four columns wide moves to the first
+     * column, one that would pass the page's bottom moves up. The icons it now covers move on. Null when it
+     * would cover another widget.
+     */
+    fun resizeWidget(layout: HomeLayout, key: WidgetKey, size: WidgetSize): HomeLayout? = onShown(layout) { l ->
+        val widget = l.widgets[key] ?: return@onShown null
+        val cell = l.placeOf(key) as? Place.Cell ?: return@onShown null
+        if (widget.size == size) return@onShown l
+        placeWidget(l.copy(widgets = l.widgets + (key to widget.copy(size = size))), key, cell.page, cell)
+    }
+
     /** Takes a widget off its page and forgets it (S-023). */
     fun removeWidget(layout: HomeLayout, key: WidgetKey): HomeLayout = remove(layout, key).copy(widgets = layout.widgets - key)
 

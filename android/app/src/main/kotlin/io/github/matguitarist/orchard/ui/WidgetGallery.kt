@@ -288,7 +288,7 @@ private fun WidgetCard(c: HomeController, choice: WidgetChoice, ink: Color, metr
                 choice.sizes.forEach { option ->
                     val picked = option == size
                     Text(
-                        stringResource(sizeName(option)),
+                        stringResource(widgetSizeName(option)),
                         maxLines = 1,
                         modifier = Modifier
                             .clip(CircleShape)
@@ -315,11 +315,5 @@ private fun WidgetCard(c: HomeController, choice: WidgetChoice, ink: Color, metr
     }
 }
 
-private fun sizeName(size: WidgetSize) = when (size) {
-    WidgetSize.Small -> R.string.widget_size_small
-    WidgetSize.Medium -> R.string.widget_size_medium
-    WidgetSize.Large -> R.string.widget_size_large
-    WidgetSize.ExtraLarge -> R.string.widget_size_xl
-}
 
 private val AddBlue = Color(0xFF0A7AFF)

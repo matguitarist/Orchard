@@ -92,6 +92,30 @@ class WidgetLayoutTest {
         assertNull(LayoutPlanner.mergeIntoFolder(two, app(0).also { }, b) { Category.Other })
     }
 
+    @Test fun resizingPushesTheIconsItNowCovers() {
+        val layout = LayoutPlanner.addWidget(HomeLayout(1, apps(6)), widget(WidgetSize.Small), 0)
+        val key = layout.widgets.keys.single()
+        // Apps at 2, 3, 6, 7, 8, 9; Medium covers 0–7, so all six move on, in order.
+        val medium = LayoutPlanner.resizeWidget(layout, key, WidgetSize.Medium)!!
+        assertEquals(WidgetSize.Medium, medium.widgets.getValue(key).size)
+        assertEquals((8 until 14).map { cell(it) }, (0 until 6).map { medium.placeOf(app(it)) })
+        // Shrinking leaves the icons where they are.
+        val small = LayoutPlanner.resizeWidget(medium, key, WidgetSize.Small)!!
+        assertEquals((8 until 14).map { cell(it) }, (0 until 6).map { small.placeOf(app(it)) })
+    }
+
+    @Test fun resizingMovesInsideThePageAndNeverOntoAnotherWidget() {
+        val one = LayoutPlanner.addWidget(HomeLayout(1, emptyList()), widget(WidgetSize.Small), 0)
+        val two = LayoutPlanner.addWidget(one, widget(WidgetSize.Small), 0)
+        val (a, b) = two.widgets.keys.sortedBy { it.id }
+        // b sits at column 2, beside a: growing to Medium would cover a.
+        assertNull(LayoutPlanner.resizeWidget(two, b, WidgetSize.Medium))
+        // Moved to the bottom rows, a Large grows up from there and starts at column 0.
+        val low = LayoutPlanner.move(two, b, Place.Cell(0, 2, 4))!!
+        assertEquals(Place.Cell(0, 0, 2), LayoutPlanner.resizeWidget(low, b, WidgetSize.Large)?.placeOf(b))
+        assertEquals(two, LayoutPlanner.resizeWidget(two, a, WidgetSize.Small))
+    }
+
     @Test fun reconcileAndRemoveKeepOrDropTheRecord() {
         val layout = LayoutPlanner.addWidget(HomeLayout(1, apps(2)), widget(WidgetSize.Small), 0)
         val key = layout.widgets.keys.single()

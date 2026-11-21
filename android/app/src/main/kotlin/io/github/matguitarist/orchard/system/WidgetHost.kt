@@ -63,6 +63,12 @@ class WidgetHost(private val context: Context) {
         return WidgetChoice(info, info.loadLabel(context.packageManager), description, sizes)
     }
 
+    /** The sizes widget [id] can take (S-022), for a Home cell pitch in pixels; its own size alone when its app is gone. */
+    fun sizesOf(id: Int, cellWidth: Float, cellHeight: Float): List<WidgetSize> {
+        val info = manager.getAppWidgetInfo(id) ?: return emptyList()
+        return choice(info, cellWidth, cellHeight).sizes
+    }
+
     /** The picture the widget's app gives for the gallery, or its icon. Off the main thread. */
     fun preview(info: AppWidgetProviderInfo): ImageBitmap? = runCatching {
         val drawable = info.loadPreviewImage(context, 0) ?: info.loadIcon(context, context.resources.displayMetrics.densityDpi)

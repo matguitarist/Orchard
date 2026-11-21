@@ -59,6 +59,8 @@ fun OrchardRoot(
                     addWidget = onAddWidget,
                     widgetView = model.widgets::view,
                     resizeWidget = model.widgets::resize,
+                    widgetSizes = model.widgets::sizesOf,
+                    setWidgetSize = model::resizeWidget,
                 )
             },
             modifier = Modifier.fillMaxSize(),
