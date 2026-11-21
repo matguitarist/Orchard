@@ -66,6 +66,9 @@ fun OrchardRoot(
                     removeWidget = model::removeWidget,
                     calendar = model.calendar.today,
                     openBuiltIn = onOpenBuiltIn,
+                    stackWidget = model::stackWidget,
+                    showInStack = model::showInStack,
+                    unstack = model::unstack,
                 )
             },
             modifier = Modifier.fillMaxSize(),

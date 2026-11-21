@@ -290,7 +290,7 @@ Screens: home
 Depends: S-021
 Acceptance:
 - [live] Vertical swipe with dots on the side. The stack is saved.
-Status: todo
+Status: done
 
 ## M4 Icons (0.4)
 Shapes, icon packs and looks, in one pipeline.

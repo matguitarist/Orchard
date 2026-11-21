@@ -65,7 +65,17 @@ data class Widget(
     val userSerial: Long,
     val size: WidgetSize,
     val builtIn: BuiltInWidget? = null,
-)
+    /** A stack (S-027): the widgets under this one, in order, all of its size. */
+    val stack: List<Widget> = emptyList(),
+    /** Which of [members] shows. */
+    val shown: Int = 0,
+) {
+    /** Every widget in the stack, this one first; just this one when it isn't a stack. */
+    val members: List<Widget> get() = listOf(copy(stack = emptyList(), shown = 0)) + stack
+
+    /** The widget showing on top of the stack. */
+    val front: Widget get() = members[shown.coerceIn(0, stack.size)]
+}
 
 /** What the layout needs of Orchard's AppWidgetHost: giving a bound id back. */
 fun interface WidgetIds {
@@ -76,13 +86,13 @@ object WidgetCleanup {
     /** The "–" on a widget (S-023): off its page, and its id deleted from the host so its app stops updating it. */
     fun remove(layout: HomeLayout, key: WidgetKey, ids: WidgetIds): HomeLayout {
         val widget = layout.widgets[key] ?: return layout
-        if (widget.builtIn == null) ids.delete(widget.appWidgetId)
+        widget.members.filter { it.builtIn == null }.forEach { ids.delete(it.appWidgetId) }
         return LayoutPlanner.removeWidget(layout, key)
     }
 
     /** Ids the host still holds that no widget on the pages uses: left by a crash mid-add, or a restored layout. */
     fun stale(hostIds: IntArray, layout: HomeLayout): List<Int> {
-        val used = layout.widgets.values.mapTo(HashSet()) { it.appWidgetId }
+        val used = layout.widgets.values.flatMap { it.members }.mapTo(HashSet()) { it.appWidgetId }
         return hostIds.filter { it !in used }
     }
 }

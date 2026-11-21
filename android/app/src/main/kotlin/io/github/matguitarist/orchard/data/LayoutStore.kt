@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 7) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 8) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0)")
         // page is -1 for the dock; x is then the dock slot.
@@ -19,6 +19,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         createFolders(db)
         createShortcuts(db)
         createWidgets(db)
+        createStacks(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -27,9 +28,25 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         if (oldVersion < 4) createShortcuts(db)
         // Pages hidden in Edit Pages (S-020), version 5.
         if (oldVersion < 5) db.execSQL("ALTER TABLE meta ADD COLUMN hidden_pages INTEGER NOT NULL DEFAULT 0")
-        if (oldVersion < 6) createWidgets(db)
+        if (oldVersion < 6) {
+            createWidgets(db)
+            createStacks(db)
+        }
         // Orchard's own widgets (S-025), version 7.
         if (oldVersion in 6 until 7) db.execSQL("ALTER TABLE widgets ADD COLUMN built_in TEXT")
+        // Widget stacks (S-027), version 8.
+        if (oldVersion in 6 until 8) {
+            db.execSQL("ALTER TABLE widgets ADD COLUMN shown INTEGER NOT NULL DEFAULT 0")
+            createStacks(db)
+        }
+    }
+
+    /** The widgets stacked under a widget (S-027), in order: [host] is the widget's id. */
+    private fun createStacks(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE widget_stack (host INTEGER NOT NULL, ord INTEGER NOT NULL, app_widget_id INTEGER NOT NULL, " +
+                "provider TEXT NOT NULL, user_serial INTEGER NOT NULL, built_in TEXT, PRIMARY KEY (host, ord))",
+        )
     }
 
     /** Widgets (S-021), version 6: the host's id, the provider and profile, the size, and the top-left cell. */
@@ -37,7 +54,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         db.execSQL(
             "CREATE TABLE widgets (id INTEGER PRIMARY KEY, app_widget_id INTEGER NOT NULL, provider TEXT NOT NULL, " +
                 "user_serial INTEGER NOT NULL, size TEXT NOT NULL, page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, " +
-                "built_in TEXT)",
+                "built_in TEXT, shown INTEGER NOT NULL DEFAULT 0)",
         )
     }
 
@@ -103,14 +120,22 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             }
         }
         val widgets = HashMap<WidgetKey, Widget>()
-        val widgetItems = rawQuery("SELECT id, app_widget_id, provider, user_serial, size, page, x, y, built_in FROM widgets", null).use { c ->
+        val widgetItems = rawQuery("SELECT id, app_widget_id, provider, user_serial, size, page, x, y, built_in, shown FROM widgets", null).use { c ->
             buildList {
                 while (c.moveToNext()) {
                     val size = WidgetSize.fromId(c.getString(4)) ?: continue
                     val key = WidgetKey(c.getLong(0))
-                    widgets[key] = Widget(c.getInt(1), c.getString(2), c.getLong(3), size, BuiltInWidget.fromId(c.getString(8)))
+                    widgets[key] = Widget(c.getInt(1), c.getString(2), c.getLong(3), size, BuiltInWidget.fromId(c.getString(8)), shown = c.getInt(9))
                     add(HomeItem(key, Place.Cell(c.getInt(5), c.getInt(6), c.getInt(7))))
                 }
+            }
+        }
+        rawQuery("SELECT host, app_widget_id, provider, user_serial, built_in FROM widget_stack ORDER BY host, ord", null).use { c ->
+            while (c.moveToNext()) {
+                val key = WidgetKey(c.getLong(0))
+                val host = widgets[key] ?: continue
+                val member = Widget(c.getInt(1), c.getString(2), c.getLong(3), host.size, BuiltInWidget.fromId(c.getString(4)))
+                widgets[key] = host.copy(stack = host.stack + member)
             }
         }
         HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets)
@@ -126,6 +151,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             delete("folder_apps", null, null)
             delete("shortcuts", null, null)
             delete("widgets", null, null)
+            delete("widget_stack", null, null)
             insertOrThrow("meta", null, ContentValues().apply { put("id", 0); put("page_count", layout.pageCount); put("hidden_pages", layout.hiddenPages) })
             for (item in layout.items) {
                 val (page, x, y) = when (val p = item.place) {
@@ -153,8 +179,19 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                             put("user_serial", widget.userSerial)
                             put("size", widget.size.id)
                             put("built_in", widget.builtIn?.id)
+                            put("shown", widget.shown)
                             put("page", page); put("x", x); put("y", y)
                         })
+                        widget.stack.forEachIndexed { i, member ->
+                            insertOrThrow("widget_stack", null, ContentValues().apply {
+                                put("host", key.id)
+                                put("ord", i)
+                                put("app_widget_id", member.appWidgetId)
+                                put("provider", member.provider)
+                                put("user_serial", member.userSerial)
+                                put("built_in", member.builtIn?.id)
+                            })
+                        }
                     }
                     is FolderKey -> {
                         val folder = layout.folders[key] ?: continue

@@ -153,6 +153,48 @@ class WidgetLayoutTest {
         assertTrue(deleted.isEmpty())
     }
 
+    @Test fun aWidgetStacksOnlyOnOneOfItsSize() {
+        val one = LayoutPlanner.addWidget(HomeLayout(1, emptyList()), Widget(1, "a/.P", 0, WidgetSize.Small), 0)
+        val two = LayoutPlanner.addWidget(one, Widget(2, "b/.P", 0, WidgetSize.Small), 0)
+        val three = LayoutPlanner.addWidget(two, Widget(3, "c/.P", 0, WidgetSize.Medium), 0)
+        val (a, b, c) = three.widgets.keys.sortedBy { it.id }
+        assertNull(LayoutPlanner.stackWidget(three, c, a))
+        assertNull(LayoutPlanner.stackWidget(three, a, a))
+        val stacked = LayoutPlanner.stackWidget(three, b, a)!!
+        // The dropped one joins the stack and shows; its cells are free again.
+        assertEquals(listOf(1, 2), stacked.widgets.getValue(a).members.map { it.appWidgetId })
+        assertEquals(2, stacked.widgets.getValue(a).front.appWidgetId)
+        assertNull(stacked.placeOf(b))
+        assertTrue(b !in stacked.widgets)
+        assertEquals(1, LayoutPlanner.showInStack(stacked, a, 0).widgets.getValue(a).front.appWidgetId)
+    }
+
+    @Test fun removeFromStackPutsTheShownWidgetOnThePage() {
+        val one = LayoutPlanner.addWidget(HomeLayout(1, emptyList()), Widget(1, "a/.P", 0, WidgetSize.Small), 0)
+        val two = LayoutPlanner.addWidget(one, Widget(2, "b/.P", 0, WidgetSize.Small), 0)
+        val (a, b) = two.widgets.keys.sortedBy { it.id }
+        val stacked = LayoutPlanner.showInStack(LayoutPlanner.stackWidget(two, b, a)!!, a, 0)
+        val apart = LayoutPlanner.unstack(stacked, a)!!
+        // Widget 1 showed: it leaves, and widget 2 stays where the stack was, alone.
+        assertEquals(listOf(2), apart.widgets.getValue(a).members.map { it.appWidgetId })
+        val out = apart.widgets.entries.single { it.key != a }
+        assertEquals(1, out.value.appWidgetId)
+        assertEquals(Place.Cell(0, 2, 0), apart.placeOf(out.key))
+        assertNull(LayoutPlanner.unstack(apart, a))
+    }
+
+    @Test fun removingAStackFreesEveryIdItHolds() {
+        val one = LayoutPlanner.addWidget(HomeLayout(1, emptyList()), Widget(1, "a/.P", 0, WidgetSize.Small), 0)
+        val two = LayoutPlanner.addWidget(one, BuiltInWidget.Clock.widget(WidgetSize.Small), 0)
+        val three = LayoutPlanner.addWidget(two, Widget(3, "c/.P", 0, WidgetSize.Small), 0)
+        val (a, b, c) = three.widgets.keys.sortedBy { it.id }
+        val stack = LayoutPlanner.stackWidget(LayoutPlanner.stackWidget(three, b, a)!!, c, a)!!
+        assertEquals(listOf(9), WidgetCleanup.stale(intArrayOf(1, 3, 9), stack))
+        val deleted = mutableListOf<Int>()
+        assertTrue(WidgetCleanup.remove(stack, a, WidgetIds { deleted += it }).widgets.isEmpty())
+        assertEquals(listOf(1, 3), deleted)
+    }
+
     @Test fun reconcileAndRemoveKeepOrDropTheRecord() {
         val layout = LayoutPlanner.addWidget(HomeLayout(1, apps(2)), widget(WidgetSize.Small), 0)
         val key = layout.widgets.keys.single()

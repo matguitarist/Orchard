@@ -97,4 +97,5 @@
         <item quantity="one">%1$d autre événement</item>
         <item quantity="other">%1$d autres événements</item>
     </plurals>
+    <string name="widget_unstack">Retirer de la pile</string>
 </resources>

@@ -128,4 +128,6 @@
         <item quantity="one">%1$d more event</item>
         <item quantity="other">%1$d more events</item>
     </plurals>
+    <!-- Widget stacks (S-027): the long-press menu's row that takes the showing widget out of its stack. -->
+    <string name="widget_unstack">Remove from Stack</string>
 </resources>

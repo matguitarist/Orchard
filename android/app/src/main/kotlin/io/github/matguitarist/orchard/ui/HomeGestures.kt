@@ -119,11 +119,11 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
  * runs and the rest of the gesture is eaten, so the pager and the icons never see it. Horizontal moves,
  * taps and long presses pass through untouched.
  */
-fun Modifier.swipeDown(enabled: () -> Boolean, onSwipeDown: () -> Unit): Modifier = pointerInput(Unit) {
+fun Modifier.swipeDown(enabled: (Offset) -> Boolean, onSwipeDown: () -> Unit): Modifier = pointerInput(Unit) {
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        if (!enabled()) return@awaitEachGesture
+        if (!enabled(down.position)) return@awaitEachGesture
         while (true) {
             val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
             if (!change.pressed || change.isConsumed) return@awaitEachGesture

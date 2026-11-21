@@ -37,6 +37,21 @@ import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
+import io.github.matguitarist.orchard.data.Widget
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import io.github.matguitarist.orchard.ui.theme.ContinuousCornerShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -60,10 +75,8 @@ fun WidgetItem(
     val widget = c.shown.widgets[key] ?: c.layout.widgets[key] ?: return
     val width = metrics.widgetWidth(widget.size.columns)
     val height = metrics.widgetHeight(widget.size.rows)
-    val packageName = widget.provider.substringBefore('/')
-    val builtIn = widget.builtIn
-    val label = if (builtIn != null) stringResource(builtInName(builtIn))
-    else c.apps.values.firstOrNull { it.component.packageName == packageName && it.key.userSerial == widget.userSerial }?.label.orEmpty()
+    val label = widgetLabel(c, widget.front)
+    val stack = if (widget.stack.isEmpty()) null else key(key) { rememberPagerState(initialPage = widget.shown) { widget.members.size } }
     val resizing = c.resizing?.key == key
     val jiggle = if (live && !resizing) c.jiggleOf(key) else null
     val resizeTo = stringResource(R.string.widget_resize, "%s")
@@ -94,22 +107,31 @@ fun WidgetItem(
             val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
             Box(Modifier.fillMaxSize().clip(shape)) {
                 GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
-                if (builtIn != null) {
-                    BuiltInWidgetContent(
-                        builtIn, widget.size, look.dark, look.clear, metrics, c.actions,
-                        // A tap opens the widget's app, or asks for calendar access; edit mode keeps taps.
-                        Modifier.fillMaxSize().then(if (c.editing) Modifier else Modifier.clickable { c.actions.openBuiltIn(builtIn) }),
-                    )
-                } else {
-                    AndroidView(
-                        factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
-                        modifier = Modifier.fillMaxSize().graphicsLayer { if (look.clear) renderEffect = ClearWidget },
-                        update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
-                    )
+                @Composable
+                fun Member(member: Widget) = key(member.appWidgetId, member.builtIn) {
+                    val builtIn = member.builtIn
+                    if (builtIn != null) {
+                        BuiltInWidgetContent(
+                            builtIn, widget.size, look.dark, look.clear, metrics, c.actions,
+                            // A tap opens the widget's app, or asks for calendar access; edit mode keeps taps.
+                            Modifier.fillMaxSize().then(if (c.editing) Modifier else Modifier.clickable { c.actions.openBuiltIn(builtIn) }),
+                        )
+                    } else {
+                        AndroidView(
+                            factory = { context -> c.actions.widgetView(context, member.appWidgetId) ?: View(context) },
+                            modifier = Modifier.fillMaxSize().graphicsLayer { if (look.clear) renderEffect = ClearWidget },
+                            update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
+                        )
+                    }
                 }
+                if (stack == null) Member(widget) else WidgetStack(c, key, widget, live, stack) { Member(it) }
+            }
+            // A stack's dots stand just outside its right edge, as on iOS.
+            if (stack != null) {
+                StackDots(widget.members.size, stack, c.editing, look.dark, metrics, Modifier.align(Alignment.CenterEnd).offset(x = (11 * metrics.scale).dp))
             }
             // The resize handle (S-022): a white arc hugging the bottom-right corner, in edit mode.
-            if (c.editing && live && c.drag == null) ResizeHandle(metrics, Modifier.matchParentSize())
+            if (c.editing && live && c.drag == null && stack == null) ResizeHandle(metrics, Modifier.matchParentSize())
             // The "–" (S-023), just inside the top-left corner, with a finger-sized target.
             if (c.editing && live) {
                 val inset = metrics.widgetCorner * HomeGeometry.WIDGET_BADGE_INSET
@@ -127,6 +149,52 @@ fun WidgetItem(
             }
         }
         if (label.isNotEmpty()) IconLabel(label, metrics, Modifier.fillMaxWidth().padding(top = metrics.labelGap))
+    }
+}
+
+/** The name under a widget: its app's, or Orchard's own widget's. */
+@Composable
+private fun widgetLabel(c: HomeController, widget: Widget): String {
+    widget.builtIn?.let { return stringResource(builtInName(it)) }
+    val packageName = widget.provider.substringBefore('/')
+    return c.apps.values.firstOrNull { it.component.packageName == packageName && it.key.userSerial == widget.userSerial }?.label.orEmpty()
+}
+
+/**
+ * A stack of widgets (S-027): one at a time, flipped by a vertical swipe outside edit mode, with a column of dots
+ * at its right edge while it moves. The widget it settles on is saved.
+ */
+@Composable
+private fun WidgetStack(c: HomeController, key: WidgetKey, widget: Widget, live: Boolean, pager: PagerState, member: @Composable (Widget) -> Unit) {
+    val members = widget.members
+    LaunchedEffect(pager.settledPage) {
+        if (live && pager.settledPage != widget.shown) c.actions.showInStack(key, pager.settledPage)
+    }
+    LaunchedEffect(widget.shown) {
+        if (pager.settledPage != widget.shown && !pager.isScrollInProgress) pager.scrollToPage(widget.shown)
+    }
+    VerticalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = live && !c.editing, beyondViewportPageCount = 1) { member(members[it]) }
+}
+
+/** A stack's dots, one per widget, the one showing brighter: while it moves and a moment after, and in edit mode. */
+@Composable
+private fun StackDots(count: Int, pager: PagerState, editing: Boolean, dark: Boolean, metrics: HomeMetrics, modifier: Modifier) {
+    var moving by remember { mutableStateOf(false) }
+    LaunchedEffect(pager.isScrollInProgress) {
+        if (pager.isScrollInProgress) moving = true else { delay(1200); moving = false }
+    }
+    val alpha by animateFloatAsState(if (moving || editing) 1f else 0f, tween(250), label = "stackDots")
+    Column(modifier.graphicsLayer { this.alpha = alpha }, verticalArrangement = Arrangement.spacedBy((4 * metrics.scale).dp)) {
+        repeat(count) { i ->
+            val on = i == pager.currentPage
+            // White with a thin dark ring: seen on any wallpaper.
+            Box(
+                Modifier.size((6 * metrics.scale).dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = if (dark) 0.15f else 0.3f))
+                    .padding((0.75f * metrics.scale).dp).clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (on) 1f else 0.5f)),
+            )
+        }
     }
 }
 

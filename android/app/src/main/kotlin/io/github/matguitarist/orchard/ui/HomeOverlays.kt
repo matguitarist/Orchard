@@ -50,6 +50,9 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
                 c.actions.openShortcut(s, bounds, options.toBundle())
             }
         } + listOfNotNull(
+            (hit.key as? WidgetKey)?.takeIf { c.layout.widgets[it]?.stack?.isNotEmpty() == true }?.let { key ->
+                MenuRow(stringResource(R.string.widget_unstack)) { c.iconMenu = null; c.actions.unstack(key) }
+            },
             (hit.key as? WidgetKey)?.let { key -> MenuRow(stringResource(R.string.widget_remove)) { c.iconMenu = null; c.removingWidget = key } },
             MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() },
         )
@@ -70,7 +73,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
     }
     c.removingWidget?.let { key ->
         Scrim { }
-        val widget = c.layout.widgets[key]
+        val widget = c.layout.widgets[key]?.front
         val pkg = widget?.provider?.substringBefore('/')
         val label = c.apps.values.firstOrNull { it.component.packageName == pkg && it.key.userSerial == widget?.userSerial }?.label.orEmpty()
         RemoveWidgetAlert(

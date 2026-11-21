@@ -223,7 +223,8 @@ fun HomeScreen(
             Modifier
                 .fillMaxSize()
                 .swipeDown(
-                    enabled = { !c.editing && c.gestures.enabled && c.drag == null && libraryShare() == 0f },
+                    // A stack of widgets takes its own vertical swipes (S-027).
+                    enabled = { at -> !c.editing && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
                     onSwipeDown = { NotificationShade.expand(context) },
                 )
                 .homeGestures(c.gestures),

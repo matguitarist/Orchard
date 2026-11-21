@@ -445,6 +445,23 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** A widget dropped on one of its size (S-027): they stack. Saved at once. */
+    fun stackWidget(key: WidgetKey, onto: WidgetKey): Boolean {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.stackWidget(current, key, onto) ?: return false)
+        return true
+    }
+
+    fun showInStack(key: WidgetKey, index: Int) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.showInStack(current, key, index))
+    }
+
+    fun unstack(key: WidgetKey) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.unstack(current, key) ?: return)
+    }
+
     /** The "–" on a widget (S-023): off its page, and its id back to the host. Saved at once. */
     fun removeWidget(key: WidgetKey) {
         val current = _state.value.layout

@@ -87,6 +87,12 @@ class HomeActions(
     val calendar: StateFlow<CalendarToday> = MutableStateFlow(CalendarToday.NoAccess),
     /** A tap on one of Orchard's widgets: opens its app, or asks for calendar access. */
     val openBuiltIn: (BuiltInWidget) -> Unit = {},
+    /** Drops a widget on one of its size (S-027); false when they can't stack. */
+    val stackWidget: (WidgetKey, WidgetKey) -> Boolean = { _, _ -> false },
+    /** A stack settled on another of its widgets. */
+    val showInStack: (WidgetKey, Int) -> Unit = { _, _ -> },
+    /** The menu's "Remove from Stack". */
+    val unstack: (WidgetKey) -> Unit = {},
 )
 
 /** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */
@@ -226,6 +232,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The widget sizes [key] can take, for TalkBack's resize actions and the handle. */
     fun sizesOf(key: WidgetKey): List<WidgetSize> {
         val widget = layout.widgets[key] ?: return emptyList()
+        // A stack keeps its size: its widgets may not share another.
+        if (widget.stack.isNotEmpty()) return listOf(widget.size)
         widget.builtIn?.let { return it.sizes }
         val g = geometry
         return actions.widgetSizes(widget.appWidgetId, g.columnPitch, g.rowPitch).ifEmpty { listOf(widget.size) }
@@ -288,6 +296,13 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
             d.pending = null
             return
         }
+        // A widget held over another of its size stacks on it (S-027).
+        val onto = (d.key as? WidgetKey)?.let { widgetUnder(d.finger - d.grab, it) }
+        if (onto != null) {
+            d.hover = onto
+            d.pending = null
+            return
+        }
         d.hover = null
         // Near an item but not on its middle: maybe on the way there, so nothing moves yet.
         if (d.key !is WidgetKey && itemUnder(center, shown, exclude = d.key, NEUTRAL_REACH) != null) {
@@ -310,6 +325,30 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         if (d.pending == place) {
             d.target = place
             d.pending = null
+        }
+    }
+
+    /** A widget of [key]'s size whose top-left is near [topLeft], on this page (S-027). */
+    private fun widgetUnder(topLeft: Offset, key: WidgetKey): WidgetKey? {
+        val l = layout
+        val size = l.widgets[key]?.size ?: return null
+        val reach = geometry.icon * MERGE_REACH * 2
+        return l.page(pager.currentPage).firstNotNullOfOrNull { item ->
+            val other = item.key as? WidgetKey ?: return@firstNotNullOfOrNull null
+            val cell = item.place as Place.Cell
+            other.takeIf { it != key && l.widgets[it]?.size == size && (geometry.cellIcon(cell.x, cell.y) - topLeft).getDistance() < reach }
+        }
+    }
+
+    /** True over a stack of widgets on this page, outside edit mode: its own vertical swipe flips it (S-027). */
+    fun stackAt(point: Offset): Boolean {
+        if (editing || pager.currentPageOffsetFraction != 0f) return false
+        val l = layout
+        return l.page(pager.currentPage).any { item ->
+            val key = item.key as? WidgetKey ?: return@any false
+            val widget = l.widgets[key] ?: return@any false
+            val cell = item.place as Place.Cell
+            widget.stack.isNotEmpty() && geometry.itemRect(geometry.cellIcon(cell.x, cell.y), widget.size.columns, widget.size.rows).contains(point)
         }
     }
 
@@ -349,6 +388,14 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         val hover = d.hover
         drag = null
         extraPage = false
+        if (d.armed && hover is WidgetKey && d.key is WidgetKey) {
+            val dest = topLeftOf(hover, before)
+            if (actions.stackWidget(d.key, hover)) {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                dest?.let { fly(d, it, accepted = true) }
+                return
+            }
+        }
         if (d.armed && hover != null && d.key is AppKey) {
             val dest = topLeftOf(hover, before)
             if (actions.merge(d.key, hover)) {

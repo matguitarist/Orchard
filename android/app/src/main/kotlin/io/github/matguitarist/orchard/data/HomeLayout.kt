@@ -331,6 +331,41 @@ object LayoutPlanner {
         placeWidget(l.copy(widgets = l.widgets + (key to widget.copy(size = size))), key, cell.page, cell)
     }
 
+    /**
+     * Drops widget [key] on widget [onto] (S-027): same size only. Its widgets join the stack at the end and
+     * the dropped one shows; its cells are left free. Null when they can't stack.
+     */
+    fun stackWidget(layout: HomeLayout, key: WidgetKey, onto: WidgetKey): HomeLayout? {
+        if (key == onto) return null
+        val dropped = layout.widgets[key] ?: return null
+        val target = layout.widgets[onto] ?: return null
+        if (dropped.size != target.size || layout.placeOf(onto) !is Place.Cell) return null
+        val joined = target.copy(stack = target.stack + dropped.members, shown = target.members.size)
+        return remove(layout, key).copy(widgets = layout.widgets - key + (onto to joined))
+    }
+
+    /** The stack [key] shows its widget at [index] (S-027). */
+    fun showInStack(layout: HomeLayout, key: WidgetKey, index: Int): HomeLayout {
+        val widget = layout.widgets[key] ?: return layout
+        val shown = index.coerceIn(0, widget.stack.size)
+        return if (shown == widget.shown) layout else layout.copy(widgets = layout.widgets + (key to widget.copy(shown = shown)))
+    }
+
+    /**
+     * "Remove from Stack" (S-027): the widget showing leaves stack [key] and goes on the same page as a widget
+     * of its own, at the first spot it fits. Null when [key] isn't a stack.
+     */
+    fun unstack(layout: HomeLayout, key: WidgetKey): HomeLayout? {
+        val widget = layout.widgets[key] ?: return null
+        if (widget.stack.isEmpty()) return null
+        val page = (layout.placeOf(key) as? Place.Cell)?.page ?: return null
+        val members = widget.members
+        val out = members[widget.shown.coerceIn(members.indices)]
+        val rest = members.filterIndexed { i, _ -> i != widget.shown.coerceIn(members.indices) }
+        val left = rest.first().copy(size = widget.size, stack = rest.drop(1), shown = widget.shown.coerceAtMost(rest.size - 1))
+        return addWidget(layout.copy(widgets = layout.widgets + (key to left)), out.copy(size = widget.size), page)
+    }
+
     /** Takes a widget off its page and forgets it (S-023). */
     fun removeWidget(layout: HomeLayout, key: WidgetKey): HomeLayout = remove(layout, key).copy(widgets = layout.widgets - key)
 
