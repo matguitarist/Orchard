@@ -45,6 +45,8 @@ Measured on 2026-11-21 from the iOS 27.0 simulator, iPhone 18 Pro Max (440×956 
 | platter | inset 18 left and right, about 116 high, bottom about 18.6 above the screen edge | pixels of 01-home.png |
 | dock icon | 68 image in a 72 frame, no label | element tree |
 | 2 apps | centers 172 and 268 (pitch 96), centered | element tree |
+| 3 or 4 apps | the same 96 pitch, centered (4 apps: centers 76 to 364), inferred: check in S-005 | |
+| dock icon bottom | 41.65 above the screen edge: icon centered in the dock frame | element tree |
 
 ## Edit mode
 | Token | iOS pt |

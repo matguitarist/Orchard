@@ -15,14 +15,17 @@ import androidx.core.graphics.drawable.toBitmap
 import java.text.Collator
 
 data class AppEntry(
+    val key: AppKey,
     val component: ComponentName,
     val user: UserHandle,
     val label: String,
+    /** Badged by Android: an app from the work profile carries the briefcase. */
     val icon: ImageBitmap,
     val isWork: Boolean,
-) {
-    val key: String get() = component.flattenToShortString() + "#" + user.hashCode()
-}
+)
+
+/** What one read of LauncherApps found, and which profiles it covered. */
+class InstalledApps(val apps: List<AppEntry>, val readSerials: Set<Long>, val personalSerial: Long)
 
 /** Every app that can be opened, in every profile, from LauncherApps. */
 class AppsRepository(private val context: Context) {
@@ -42,16 +45,18 @@ class AppsRepository(private val context: Context) {
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
     }
 
-    fun load(): List<AppEntry> {
+    fun load(): InstalledApps {
         val me = android.os.Process.myUserHandle()
         val density = context.resources.displayMetrics.densityDpi
         val iconPx = (context.resources.displayMetrics.density * 64).toInt()
         val collator = Collator.getInstance()
-        return launcherApps.profiles
-            .filter { users.isUserRunning(it) && !users.isQuietModeEnabled(it) }
+        val profiles = launcherApps.profiles.filter { users.isUserRunning(it) && !users.isQuietModeEnabled(it) }
+        val apps = profiles
             .flatMap { user ->
+                val serial = users.getSerialNumberForUser(user)
                 launcherApps.getActivityList(null, user).map { info ->
                     AppEntry(
+                        key = AppKey(info.componentName.flattenToString(), serial),
                         component = info.componentName,
                         user = user,
                         label = info.label.toString(),
@@ -62,6 +67,7 @@ class AppsRepository(private val context: Context) {
             }
             .filter { it.component.packageName != context.packageName }
             .sortedWith(compareBy(collator) { it.label })
+        return InstalledApps(apps, profiles.mapTo(HashSet()) { users.getSerialNumberForUser(it) }, users.getSerialNumberForUser(me))
     }
 
     fun launch(app: AppEntry, bounds: Rect?, options: Bundle?) {

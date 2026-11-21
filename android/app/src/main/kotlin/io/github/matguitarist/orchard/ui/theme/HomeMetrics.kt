@@ -34,6 +34,14 @@ class HomeMetrics(screenWidthDp: Float) {
     val dockSideInset: Dp = pt(18f)
     val dockBottomInset: Dp = pt(18.6f)
     val deleteBadge: Dp = pt(26f)
+    /** Dock icons: 68 pt images 96 pt apart, centered, vertically centered in the 117.3 pt dock frame. */
+    val dockIconPitch: Dp = pt(96f)
+    /** From the dock icon's bottom to the screen's bottom edge: 956 − (821.7 + (117.3 + 68) ÷ 2). */
+    val dockIconBottom: Dp = pt(41.65f)
+
+    /** Left edge of the dock icon in [slot] when the dock holds [count] apps. */
+    fun dockIconLeft(slot: Int, count: Int): Dp =
+        pt(IOS_WIDTH / 2) + dockIconPitch * (slot - (count - 1) / 2f) - iconSize / 2
 
     /** Left edge of a cell's icon image, from the screen's left edge. */
     fun iconLeft(column: Int): Dp = sideMargin + columnPitch * column

@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -37,46 +36,65 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
+import android.os.Bundle
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import io.github.matguitarist.orchard.HomeContent
+import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppEntry
-import io.github.matguitarist.orchard.data.AppsRepository
-import io.github.matguitarist.orchard.data.COLUMNS
-import io.github.matguitarist.orchard.data.paginate
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
 /**
- * The Home pages, laid out with the iOS 27 measurements (docs/METRICS.md) scaled to this screen.
- * Every app A to Z for now; the saved layout (S-003, S-007) and the dock (S-005) come next.
+ * The Home pages and the dock, laid out with the iOS 27 measurements (docs/METRICS.md) scaled to this
+ * screen. What sits where comes from the saved layout (S-003). The dock's glass platter is S-005.
  */
 @Composable
-fun HomeScreen(apps: List<AppEntry>, modifier: Modifier = Modifier) {
-    val pages = remember(apps) { paginate(apps) }
-    val pager = rememberPagerState { pages.size }
+fun HomeScreen(home: HomeContent, onOpen: (AppEntry, Rect, Bundle) -> Unit, modifier: Modifier = Modifier) {
+    val pager = rememberPagerState { home.pages.size }
     BoxWithConstraints(modifier) {
         val metrics = remember(maxWidth) { HomeMetrics(maxWidth.value) }
         val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         HorizontalPager(pager, Modifier.fillMaxSize()) { index ->
             Box(Modifier.fillMaxSize().padding(top = safeTop + metrics.gridTopBelowSafeArea)) {
-                pages[index].forEachIndexed { i, app ->
+                home.pages.getOrNull(index).orEmpty().forEach { placed ->
                     AppIcon(
-                        app, metrics,
-                        Modifier.offset(
-                            x = metrics.iconLeft(i % COLUMNS) - (metrics.columnPitch - metrics.iconSize) / 2,
-                            y = metrics.iconTop(i / COLUMNS),
+                        placed.app, metrics, onOpen, showLabel = true,
+                        modifier = Modifier.offset(
+                            x = metrics.iconLeft(placed.x) - (metrics.columnPitch - metrics.iconSize) / 2,
+                            y = metrics.iconTop(placed.y),
                         ),
                     )
                 }
             }
+        }
+        // The dock stays still while the pages slide.
+        home.dock.forEachIndexed { slot, app ->
+            AppIcon(
+                app, metrics, onOpen, showLabel = false,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .offset(
+                        x = metrics.dockIconLeft(slot, home.dock.size) - (metrics.columnPitch - metrics.iconSize) / 2,
+                        y = -metrics.dockIconBottom,
+                    ),
+            )
         }
     }
 }
 
 /** One app: the icon image in the continuous shape, and its label under it, centered in a column-wide cell. */
 @Composable
-private fun AppIcon(app: AppEntry, metrics: HomeMetrics, modifier: Modifier) {
-    val context = LocalContext.current
+private fun AppIcon(
+    app: AppEntry,
+    metrics: HomeMetrics,
+    onOpen: (AppEntry, Rect, Bundle) -> Unit,
+    showLabel: Boolean,
+    modifier: Modifier,
+) {
     val view = LocalView.current
-    val repo = remember { AppsRepository(context.applicationContext) }
+    // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
+    val description = if (app.isWork) stringResource(R.string.app_work_description, app.label) else app.label
     val bounds = remember { Rect() }
     Column(
         modifier.width(metrics.columnPitch),
@@ -84,7 +102,7 @@ private fun AppIcon(app: AppEntry, metrics: HomeMetrics, modifier: Modifier) {
     ) {
         Image(
             app.icon,
-            contentDescription = app.label,
+            contentDescription = description,
             modifier = Modifier
                 .size(metrics.iconSize)
                 .onGloballyPositioned { c ->
@@ -94,10 +112,10 @@ private fun AppIcon(app: AppEntry, metrics: HomeMetrics, modifier: Modifier) {
                 .clip(ContinuousRoundedShape.Icon)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
-                    repo.launch(app, Rect(bounds), options.toBundle())
+                    onOpen(app, Rect(bounds), options.toBundle())
                 },
         )
-        Text(
+        if (showLabel) Text(
             app.label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -108,7 +126,7 @@ private fun AppIcon(app: AppEntry, metrics: HomeMetrics, modifier: Modifier) {
                 fontSize = (metrics.labelFont.value / LocalDensity.current.fontScale).sp,
                 shadow = Shadow(Color(0x59000000), blurRadius = 3f),
             ),
-            modifier = Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp),
+            modifier = Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp).clearAndSetSemantics {},
         )
     }
 }

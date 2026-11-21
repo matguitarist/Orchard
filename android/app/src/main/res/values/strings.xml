@@ -10,4 +10,6 @@
     <string name="welcome_glass_allow">Allow</string>
     <string name="welcome_not_now">Not now</string>
     <string name="welcome_glass_refused">Without this, the glass is tinted instead.</string>
+    <!-- TalkBack, for an app of the work profile: "Gmail, work". -->
+    <string name="app_work_description">%1$s, work</string>
 </resources>

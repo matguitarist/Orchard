@@ -51,7 +51,7 @@ UX:
 - States: no apps on a page: the page is removed when edit mode ends
 - Words: labels are the apps' own names
 - Access: TalkBack reads the label and "work" for work apps; a double-tap opens the app
-Status: todo
+Status: done 2026-11-21. Orchard can't read the Pixel Launcher's database, so the first dock is built from the same defaults the Pixel dock comes from: phone, messages, browser, camera (DockDefaults). On the owner's Pixel it gives Phone, Messages, Firefox, Camera, the same as the Pixel Launcher's hotseat in `dumpsys`. Pages left empty by an uninstall are removed at once, since there's no edit mode yet.
 
 ### S-004 Open an app from its icon
 As the user, I tap an icon and the app grows out of it.
