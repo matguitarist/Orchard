@@ -26,7 +26,7 @@ UX:
 - States: role refused: the card stays, with "Orchard is not your Home app yet." Glass refused: tinted glass and a row in Settings to allow it later.
 - Words: "Set as Home app" / « Définir comme app d'accueil »; "Allow" / « Autoriser »; "Not now" / « Plus tard »
 - Access: TalkBack reads each card's title and button. Buttons are at least 48 dp.
-Status: in progress (refused path and tinted fallback wait on S-005)
+Status: in progress. The tinted fallback is checked on the Pixel (2026-11-21): with All files access off, the dock and pill turn into tinted platters in light and dark, and the frost comes back when access returns. Left: the refused path on the phone. It means taking the Home role away from the copy the owner uses as Home, so the owner does it.
 
 ### S-002 Match the iOS 27 metrics
 As the user, I see a grid with the same proportions as iOS 27 on my 6.8" screen.
