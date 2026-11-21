@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import android.app.ActivityOptions
 import android.graphics.Rect
 import android.os.Bundle
@@ -147,7 +148,7 @@ private fun LibraryTileView(
     val rest = shown.drop(large.size)
     Column(Modifier.width((TILE * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((TILE * s).dp)) {
-            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, ContinuousRoundedShape.Icon, metrics.glassBlur, Modifier.matchParentSize())
+            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
             repeat(SLOTS) { slot ->
                 val x = ((TILE_PADDING + (slot % 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp
                 val y = ((TILE_PADDING + (slot / 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp
@@ -194,7 +195,7 @@ fun LibraryIcon(
         modifier = modifier
             .onGloballyPositioned { placed[0] = it }
             .graphicsLayer { alpha = if (pressed) 0.6f else 1f }
-            .clip(ContinuousRoundedShape.Icon)
+            .clip(LocalIconShape.current)
             .combinedClickable(
                 interaction,
                 indication = null,
@@ -232,7 +233,7 @@ private fun MiniCluster(apps: List<AppEntry>, metrics: HomeMetrics, description:
                 modifier = Modifier
                     .offset(((i % 2) * (MINI + MINI_GAP) * s).dp, ((i / 2) * (MINI + MINI_GAP) * s).dp)
                     .size((MINI * s).dp)
-                    .clip(ContinuousRoundedShape.Icon),
+                    .clip(LocalIconShape.current),
             )
         }
     }

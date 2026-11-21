@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -222,7 +223,7 @@ private fun PageThumbnail(
             val at = Modifier
                 .offset(metrics.iconLeft(cell.x) * f, (safeTop + metrics.gridTopBelowSafeArea + metrics.iconTop(cell.y)) * f)
                 .size(icon)
-                .clip(ContinuousRoundedShape.Icon)
+                .clip(LocalIconShape.current)
             when (val k = item.key) {
                 is AppKey -> c.apps[k]?.let { Image(it.icon, contentDescription = null, modifier = at) }
                 is ShortcutKey -> c.shortcuts[k]?.icon?.let { Image(it, contentDescription = null, modifier = at) }
@@ -245,7 +246,7 @@ private fun PageThumbnail(
                                 modifier = Modifier
                                     .offset(icon * (0.12f + 0.42f * (i % 2)), icon * (0.12f + 0.42f * (i / 2)))
                                     .size(icon * 0.34f)
-                                    .clip(ContinuousRoundedShape.Icon),
+                                    .clip(LocalIconShape.current),
                             )
                         }
                     }

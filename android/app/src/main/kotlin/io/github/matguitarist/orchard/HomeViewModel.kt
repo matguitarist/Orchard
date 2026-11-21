@@ -51,6 +51,7 @@ import io.github.matguitarist.orchard.data.Widget
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.WidgetCleanup
+import io.github.matguitarist.orchard.data.IconStyle
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.system.WidgetChoice
 import io.github.matguitarist.orchard.system.CalendarSource
@@ -96,6 +97,10 @@ data class HomeState(
     val launches: Map<AppKey, LaunchStats> = emptyMap(),
     /** The shortcuts pinned to the pages, as their apps describe them now (S-018). */
     val shortcuts: Map<ShortcutKey, ShortcutEntry> = emptyMap(),
+    /** How icons are drawn (M4). */
+    val iconStyle: IconStyle = IconStyle(),
+    /** The Customize sheet is open (S-028). */
+    val customizing: Boolean = false,
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -124,7 +129,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     init {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
-        _state.update { it.copy(powerSave = power.isPowerSaveMode) }
+        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle) }
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
         PinInbox.listener = { Handler(Looper.getMainLooper()).post { takePins() } }
@@ -334,7 +339,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadApps() {
         viewModelScope.launch {
             loading.withLock {
-                val installed = withContext(disk) { apps.load(categoryChoices.read()) }
+                val installed = withContext(disk) { apps.load(categoryChoices.read(), _state.value.iconStyle) }
                 val launches = withContext(disk) { launchLog.read() }
                 val keys = installed.apps.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.
@@ -358,6 +363,19 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             }
             takePins()
         }
+    }
+
+    /** Customize (S-028): opens on the Home Screen, out of edit mode. */
+    fun openCustomize() = _state.update { it.copy(customizing = true, editing = false) }
+
+    fun closeCustomize() = _state.update { it.copy(customizing = false) }
+
+    /** A new icon style: saved, and every icon drawn again (S-035 keeps them in step everywhere). */
+    fun setIconStyle(style: IconStyle) {
+        if (style == _state.value.iconStyle) return
+        prefs.iconStyle = style
+        _state.update { it.copy(iconStyle = style) }
+        loadApps()
     }
 
     /** Fills in the pinned shortcuts; one its app took back (removed or disabled) leaves the page. */

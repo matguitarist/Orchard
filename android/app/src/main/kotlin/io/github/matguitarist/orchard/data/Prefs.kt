@@ -14,6 +14,11 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("glassAsked", false)
         set(value) = prefs.edit().putBoolean("glassAsked", value).apply()
 
+    /** How icons are drawn (M4). */
+    var iconStyle: IconStyle
+        get() = IconStyle(shape = IconShape.fromId(prefs.getString("iconShape", null)))
+        set(value) = prefs.edit().putString("iconShape", value.shape.id).apply()
+
     /** Where a newly installed app goes (S-019). */
     var newApps: NewApps
         get() = NewApps.entries.firstOrNull { it.id == prefs.getString("newApps", null) } ?: NewApps.HomeScreen

@@ -10,6 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.matguitarist.orchard.ui.theme.LocalIconShape
+import io.github.matguitarist.orchard.ui.theme.composeShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,6 +34,8 @@ fun OrchardRoot(
     onOpenBuiltIn: (BuiltInWidget) -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    // Everything shaped like an icon takes the shape Customize chose (S-028).
+    CompositionLocalProvider(LocalIconShape provides state.iconStyle.shape.composeShape()) {
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
             layout = state.layout,
@@ -69,12 +74,17 @@ fun OrchardRoot(
                     stackWidget = model::stackWidget,
                     showInStack = model::showInStack,
                     unstack = model::unstack,
+                    openCustomize = model::openCustomize,
+                    closeCustomize = model::closeCustomize,
+                    setIconStyle = model::setIconStyle,
                 )
             },
             modifier = Modifier.fillMaxSize(),
             launches = state.launches,
             shortcuts = state.shortcuts,
             icons = model.icons,
+            iconStyle = state.iconStyle,
+            customizing = state.customizing,
         )
         AnimatedVisibility(
             state.settings,
@@ -105,5 +115,6 @@ fun OrchardRoot(
             }
             WelcomeStep.Done -> Unit
         }
+    }
     }
 }

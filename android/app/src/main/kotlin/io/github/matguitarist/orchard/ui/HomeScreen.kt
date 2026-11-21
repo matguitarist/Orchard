@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
 import android.graphics.RectF
+import io.github.matguitarist.orchard.data.IconStyle
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -93,6 +94,9 @@ fun HomeScreen(
     shortcuts: Map<ShortcutKey, ShortcutEntry> = emptyMap(),
     /** Filled in with where each icon is, for swiping home into it (S-009). */
     icons: IconLocator? = null,
+    /** How icons are drawn, and whether Customize is open (M4). */
+    iconStyle: IconStyle = IconStyle(),
+    customizing: Boolean = false,
 ) {
     val dark = isSystemInDarkTheme()
     val density = LocalDensity.current
@@ -109,6 +113,7 @@ fun HomeScreen(
     c.shortcuts = shortcuts
     c.editing = editing
     c.actions = actions
+    c.customizing = customizing
     // The App Library is the page past the last one, out of reach in edit mode (S-015).
     val pager = rememberPagerState { c.pageCount + if (c.editing) 0 else 1 }
     c.pager = pager
@@ -359,6 +364,7 @@ fun HomeScreen(
             EditPages(c, look, metrics, safeTop)
             WidgetGallery(c, look, metrics, safeTop)
             HomeOverlays(c, look, metrics, safeTop)
+            CustomizeSheet(c, iconStyle, look, metrics)
         }
     }
 }

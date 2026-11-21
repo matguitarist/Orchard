@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import android.graphics.Rect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,7 @@ fun FolderIcon(
         highlighted = highlighted,
     ) { imageModifier ->
         Box(imageModifier) {
-            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, ContinuousRoundedShape.Icon, metrics.glassBlur, Modifier.matchParentSize())
+            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
             FolderPreview(shown.take(FOLDER_PREVIEW), metrics)
         }
     }
@@ -68,7 +69,7 @@ private fun FolderPreview(apps: List<AppEntry>, metrics: HomeMetrics) {
     Column(Modifier.padding(inset), verticalArrangement = Arrangement.spacedBy(gap)) {
         apps.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                row.forEach { Image(it.icon, contentDescription = null, modifier = Modifier.size(mini).clip(ContinuousRoundedShape.Icon)) }
+                row.forEach { Image(it.icon, contentDescription = null, modifier = Modifier.size(mini).clip(LocalIconShape.current)) }
             }
         }
         if (apps.isEmpty()) Spacer(Modifier.size(mini))

@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.data
 
+import io.github.matguitarist.orchard.system.IconRenderer
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherApps
@@ -63,7 +65,9 @@ class AppsRepository(private val context: Context) {
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
     }
 
-    fun load(chosen: Map<String, Category> = emptyMap()): InstalledApps {
+    private val renderer = IconRenderer(context)
+
+    fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle()): InstalledApps {
         val me = android.os.Process.myUserHandle()
         val density = context.resources.displayMetrics.densityDpi
         val iconPx = (context.resources.displayMetrics.density * 64).toInt()
@@ -78,7 +82,7 @@ class AppsRepository(private val context: Context) {
                         component = info.componentName,
                         user = user,
                         label = info.label.toString(),
-                        icon = info.getBadgedIcon(density).toBitmap(iconPx, iconPx).asImageBitmap(),
+                        icon = renderer.render(info.getIcon(density), user, style, iconPx).asImageBitmap(),
                         isWork = user != me,
                         canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
                         category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),

@@ -98,4 +98,9 @@
         <item quantity="other">%1$d autres événements</item>
     </plurals>
     <string name="widget_unstack">Retirer de la pile</string>
+    <string name="customize_shape">Forme des icônes</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_circle">Cercle</string>
+    <string name="shape_rounded">Carré arrondi</string>
+    <string name="shape_teardrop">Goutte</string>
 </resources>

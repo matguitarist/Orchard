@@ -3,6 +3,7 @@ package io.github.matguitarist.orchard.ui
 import android.appwidget.AppWidgetHostView
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.CalendarToday
+import io.github.matguitarist.orchard.data.IconStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import android.appwidget.AppWidgetProviderInfo
@@ -93,6 +94,10 @@ class HomeActions(
     val showInStack: (WidgetKey, Int) -> Unit = { _, _ -> },
     /** The menu's "Remove from Stack". */
     val unstack: (WidgetKey) -> Unit = {},
+    /** Customize (M4). */
+    val openCustomize: () -> Unit = {},
+    val closeCustomize: () -> Unit = {},
+    val setIconStyle: (IconStyle) -> Unit = {},
 )
 
 /** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */
@@ -160,6 +165,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var resizing by mutableStateOf<Resizing?>(null)
     /** The widget gallery, open (S-021). */
     var widgetGallery by mutableStateOf(false)
+    /** The Customize sheet is open (M4); the screen sets it from the model. */
+    var customizing by mutableStateOf(false)
     /** Edit Pages, open (S-020). */
     var pagesDraft by mutableStateOf<PagesDraft?>(null)
     /** How far the App Library has slid in: 0 on the Home pages, 1 on it. Set by the screen. */
@@ -426,7 +433,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The Home Screen's own gestures (HomeGestures), answered with this state. */
     val gestures = object : HomeGestureHandler {
         override val enabled get() = iconMenu == null && !editMenu && removing == null && removingWidget == null && openFolder == null &&
-            libraryGroup == null && !librarySearch && categoryMenu == null && pagesDraft == null && !widgetGallery && libraryShare() < 0.02f
+            libraryGroup == null && !librarySearch && categoryMenu == null && pagesDraft == null && !widgetGallery && !customizing && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
         override fun iconAt(point: Offset): IconHit? {
             val l = layout

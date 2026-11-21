@@ -302,7 +302,7 @@ Depends: S-003
 Acceptance:
 - [unit] The squircle is the continuous-corner superellipse measured from the reference (docs/METRICS.md).
 - [snap] All four shapes on the same set of apps, light and dark.
-Status: todo
+Status: done
 
 ### S-029 Put old icons on a plate
 As the user, I see icons without an adaptive layer shrunk onto a plate in the chosen shape.
