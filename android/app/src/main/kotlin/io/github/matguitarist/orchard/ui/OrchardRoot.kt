@@ -29,7 +29,8 @@ fun OrchardRoot(model: HomeViewModel, onSetHome: () -> Unit, onAllowWallpaper: (
                     move = model::move,
                     startEditing = model::startEditing,
                     finishEditing = model::finishEditing,
-                    remove = { },
+                    removeFromHome = model::removeFromHome,
+                    uninstall = model::uninstall,
                     openSettings = null,
                 )
             },

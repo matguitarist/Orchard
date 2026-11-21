@@ -24,4 +24,9 @@
     <string name="move_to_dock">Déplacer dans le Dock</string>
     <string name="move_to_page">Déplacer vers la page %1$d</string>
     <string name="move_to_new_page">Déplacer vers une nouvelle page</string>
+    <string name="remove_title">Retirer « %1$s » ?</string>
+    <string name="remove_message">Le retirer de l’écran d’accueil ne désinstalle pas l’app.</string>
+    <string name="remove_from_home">Retirer de l’écran d’accueil</string>
+    <string name="uninstall">Désinstaller</string>
+    <string name="cancel">Annuler</string>
 </resources>

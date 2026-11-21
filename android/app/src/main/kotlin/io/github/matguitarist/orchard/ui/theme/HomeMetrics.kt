@@ -58,6 +58,9 @@ class HomeMetrics(screenWidthDp: Float) {
     val menuWidth: Dp = pt(250f)
     val menuRow: Dp = pt(44f)
     val menuCorner: Dp = pt(26f)
+    /** Alerts: 300 pt wide with 34 pt corners (by eye). */
+    val alertWidth: Dp = pt(300f)
+    val alertCorner: Dp = pt(34f)
     /** Dock icons: 68 pt images 96 pt apart, centered, vertically centered in the 117.3 pt dock frame. */
     val dockIconPitch: Dp = pt(96f)
     /** From the dock icon's bottom to the screen's bottom edge: 956 − (821.7 + (117.3 + 68) ÷ 2). */

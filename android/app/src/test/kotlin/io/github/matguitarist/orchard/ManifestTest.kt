@@ -28,4 +28,9 @@ class ManifestTest {
         assertTrue("android.permission.EXPAND_STATUS_BAR" in permissions)
         assertTrue("android.permission.MANAGE_EXTERNAL_STORAGE" in permissions)
     }
+
+    @Test fun canAskToUninstallApps() {
+        val permissions = elements("uses-permission").map { it.getAttributeNS(ns, "name") }
+        assertTrue("android.permission.REQUEST_DELETE_PACKAGES" in permissions)
+    }
 }

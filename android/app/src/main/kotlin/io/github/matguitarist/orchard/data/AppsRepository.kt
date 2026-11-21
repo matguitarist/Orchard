@@ -22,6 +22,8 @@ data class AppEntry(
     /** Badged by Android: an app from the work profile carries the briefcase. */
     val icon: ImageBitmap,
     val isWork: Boolean,
+    /** False for apps built into the phone: they can't be uninstalled, so the alert offers only Remove. */
+    val canUninstall: Boolean = true,
 )
 
 /** What one read of LauncherApps found, and which profiles it covered. */
@@ -62,6 +64,7 @@ class AppsRepository(private val context: Context) {
                         label = info.label.toString(),
                         icon = info.getBadgedIcon(density).toBitmap(iconPx, iconPx).asImageBitmap(),
                         isWork = user != me,
+                        canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
                     )
                 }
             }

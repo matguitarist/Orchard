@@ -80,8 +80,9 @@ class HomeActions(
     val move: (AppKey, Place) -> Boolean,
     val startEditing: () -> Unit,
     val finishEditing: () -> Unit,
-    /** The "–" badge (S-008). */
-    val remove: (AppEntry) -> Unit,
+    /** The remove alert (S-008). */
+    val removeFromHome: (AppKey) -> Unit,
+    val uninstall: (AppEntry) -> Unit,
     /** The edit menu's Settings row (S-011); null greys it. */
     val openSettings: (() -> Unit)?,
 )
@@ -121,6 +122,8 @@ fun HomeScreen(
     var iconMenu by iconMenuState
     val editMenuState = remember { mutableStateOf(false) }
     var editMenu by editMenuState
+    val removingState = remember { mutableStateOf<AppEntry?>(null) }
+    var removing by removingState
     val layoutState = rememberUpdatedState(layout)
     val appsState = rememberUpdatedState(apps)
     val editingState = rememberUpdatedState(editing)
@@ -249,7 +252,7 @@ fun HomeScreen(
 
         val handler = remember(geometry) {
             object : HomeGestureHandler {
-                override val enabled get() = iconMenuState.value == null && !editMenuState.value
+                override val enabled get() = iconMenuState.value == null && !editMenuState.value && removingState.value == null
                 override val editing get() = editingState.value
                 override fun iconAt(point: Offset): IconHit? {
                     val l = layoutState.value
@@ -338,7 +341,7 @@ fun HomeScreen(
                                 showLabel = true,
                                 modifier = Modifier.offset { position },
                                 jiggle = jiggleOf(item.app),
-                                onRemove = if (editing) ({ actions.remove(app) }) else null,
+                                onRemove = if (editing) ({ removing = app }) else null,
                                 actions = accessibilityMoves(item.app),
                             )
                         }
@@ -386,7 +389,7 @@ fun HomeScreen(
                         showLabel = false,
                         modifier = Modifier.offset { position },
                         jiggle = jiggleOf(item.app),
-                        onRemove = if (editing) ({ actions.remove(app) }) else null,
+                        onRemove = if (editing) ({ removing = app }) else null,
                         actions = accessibilityMoves(item.app),
                     )
                 }
@@ -433,6 +436,17 @@ fun HomeScreen(
                     listOf(MenuRow(stringResource(R.string.edit_home_screen)) { iconMenu = null; actions.startEditing() }),
                     look, metrics,
                     Modifier.offset { IntOffset(x.toInt(), y.toInt()) },
+                )
+            }
+            removing?.let { app ->
+                // An alert waits for an answer: tapping outside it does nothing, as on iOS.
+                Scrim { }
+                RemoveAlert(
+                    app, look, metrics,
+                    onRemoveFromHome = { removing = null; actions.removeFromHome(app.key) },
+                    onUninstall = { removing = null; actions.uninstall(app) },
+                    onCancel = { removing = null },
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
             if (editMenu) {

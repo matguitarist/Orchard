@@ -12,6 +12,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.PowerManager
 import android.graphics.Rect
 import android.util.Log
@@ -134,6 +135,21 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             save(moved)
         }
         return true
+    }
+
+    /** "Remove from Home Screen" (S-008): off the pages, still installed. Saved at once. */
+    fun removeFromHome(app: AppKey) {
+        val layout = LayoutPlanner.removeFromHome(_state.value.layout, app)
+        _state.update { it.copy(layout = layout) }
+        save(layout)
+    }
+
+    /** "Uninstall" (S-008): Android's own uninstall dialog. When the app goes, the reload takes it off. */
+    fun uninstall(app: AppEntry) {
+        val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null))
+            .putExtra(Intent.EXTRA_USER, app.user)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        getApplication<Application>().startActivity(intent)
     }
 
     private fun save(layout: HomeLayout) {

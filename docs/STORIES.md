@@ -115,7 +115,7 @@ UX:
 - Surface: dialog naming the action (Uninstall can't be undone)
 - Words: "Remove “Maps”?" / « Retirer « Plans » ? »; "Remove from Home Screen" / « Retirer de l'écran d'accueil »; "Uninstall" / « Désinstaller »; "Cancel" / « Annuler »
 - Access: the "–" badge has a 48 dp touch target and reads "Remove Maps"
-Status: todo
+Status: done 2026-11-21. Apps built into the phone (FLAG_SYSTEM) get no Uninstall row. Apps taken off are kept in layout.db (off_home, schema 2) so reloads don't put them back, until the App Library (S-014) shows them. Checked on the Pixel: remove, force-stop and reload, and the system uninstall dialog (cancelled).
 
 ### S-009 Swipe home into the icon
 As the user, I swipe up in an app and the app window shrinks back into its icon.

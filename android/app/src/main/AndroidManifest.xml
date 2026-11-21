@@ -8,6 +8,8 @@
         tools:ignore="ScopedStorage" />
     <!-- Swipe down on a page opens the notification shade (S-010). -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Uninstall in the remove alert opens Android's uninstall dialog (S-008). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
         <intent>

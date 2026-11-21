@@ -101,6 +101,28 @@ class MoveTest {
         assertEquals(listOf(listOf("A", "B"), emptyList()), done.picture())
     }
 
+    @Test fun removeFromHomeKeepsTheAppOffThePages() {
+        val start = layout(listOf("A", "B", "C"))
+        val removed = LayoutPlanner.removeFromHome(start, app("B"))
+        assertEquals(listOf(listOf("A", "C"), emptyList()), removed.picture())
+        // Still installed: the next load must not put it back.
+        val reloaded = LayoutPlanner.reconcile(removed, listOf(app("A"), app("B"), app("C")), setOf(0L))
+        assertEquals(removed, reloaded)
+        assertEquals(setOf(app("B")), reloaded.offHome)
+    }
+
+    @Test fun uninstallingARemovedAppForgetsIt() {
+        val removed = LayoutPlanner.removeFromHome(layout(listOf("A", "B")), app("B"))
+        val reloaded = LayoutPlanner.reconcile(removed, listOf(app("A")), setOf(0L))
+        assertEquals(emptySet<AppKey>(), reloaded.offHome)
+    }
+
+    @Test fun editsKeepTheRemovedApps() {
+        val removed = LayoutPlanner.removeFromHome(layout(listOf("A", "B", "C")), app("B"))
+        val moved = LayoutPlanner.move(removed, app("C"), cell(0, 0))!!
+        assertEquals(setOf(app("B")), LayoutPlanner.compact(moved).offHome)
+    }
+
     @Test fun droppingInPlaceChangesNothing() {
         val start = layout(listOf("A", "B"))
         assertEquals(start, LayoutPlanner.move(start, app("B"), cell(0, 1)))

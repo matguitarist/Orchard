@@ -32,4 +32,10 @@
     <string name="move_to_dock">Move to Dock</string>
     <string name="move_to_page">Move to page %1$d</string>
     <string name="move_to_new_page">Move to a new page</string>
+    <!-- The remove alert (S-008). -->
+    <string name="remove_title">Remove “%1$s”?</string>
+    <string name="remove_message">Removing it from the Home Screen keeps the app installed.</string>
+    <string name="remove_from_home">Remove from Home Screen</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="cancel">Cancel</string>
 </resources>

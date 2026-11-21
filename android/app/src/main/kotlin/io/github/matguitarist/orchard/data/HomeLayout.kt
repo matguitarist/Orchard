@@ -13,8 +13,12 @@ sealed interface Place {
 
 data class HomeItem(val app: AppKey, val place: Place)
 
-/** The saved Home Screen: how many pages there are and what sits where. */
-data class HomeLayout(val pageCount: Int, val items: List<HomeItem>) {
+/**
+ * The saved Home Screen: how many pages there are and what sits where.
+ * [offHome] holds apps taken off the Home Screen (S-008): they stay installed, for the App Library, and new
+ * loads don't put them back.
+ */
+data class HomeLayout(val pageCount: Int, val items: List<HomeItem>, val offHome: Set<AppKey> = emptySet()) {
     val dock: List<HomeItem> get() = items.filter { it.place is Place.Dock }.sortedBy { (it.place as Place.Dock).slot }
     fun page(index: Int): List<HomeItem> = items.filter { (it.place as? Place.Cell)?.page == index }
 
@@ -49,11 +53,10 @@ object LayoutPlanner {
      */
     fun reconcile(layout: HomeLayout, installed: List<AppKey>, readSerials: Set<Long>): HomeLayout {
         val present = installed.toSet()
-        val kept = layout.items
-            .filter { it.app.userSerial !in readSerials || it.app in present }
-            .distinctBy { it.app }
-        val compacted = compact(HomeLayout(layout.pageCount, kept))
-        val placed = compacted.items.mapTo(HashSet()) { it.app }
+        fun stays(app: AppKey) = app.userSerial !in readSerials || app in present
+        val kept = layout.items.filter { stays(it.app) }.distinctBy { it.app }
+        val compacted = compact(layout.copy(items = kept, offHome = layout.offHome.filterTo(HashSet()) { stays(it) }))
+        val placed = compacted.items.mapTo(HashSet()) { it.app } + compacted.offHome
         val occupied = compacted.items.mapNotNullTo(HashSet()) { it.place as? Place.Cell }
         var pageCount = compacted.pageCount
         val added = mutableListOf<HomeItem>()
@@ -66,8 +69,12 @@ object LayoutPlanner {
             pageCount = maxOf(pageCount, cell.page + 1)
             added += HomeItem(app, cell)
         }
-        return HomeLayout(pageCount, compacted.items + added)
+        return compacted.copy(pageCount = pageCount, items = compacted.items + added)
     }
+
+    /** "Remove from Home Screen" (S-008): the app leaves its place and stays off the pages. */
+    fun removeFromHome(layout: HomeLayout, app: AppKey): HomeLayout =
+        remove(layout, app).let { it.copy(offHome = it.offHome + app) }
 
     /**
      * Edit mode (S-007): moves [app] to [target], iOS style.
@@ -86,9 +93,8 @@ object LayoutPlanner {
                 val dock = without.dock.map { it.app }
                 if (dock.size >= DOCK_SLOTS) return null
                 val order = dock.toMutableList().apply { add(target.slot.coerceIn(0, dock.size), app) }
-                HomeLayout(
-                    without.pageCount,
-                    without.items.filter { it.place !is Place.Dock } + order.mapIndexed { slot, a -> HomeItem(a, Place.Dock(slot)) },
+                without.copy(
+                    items = without.items.filter { it.place !is Place.Dock } + order.mapIndexed { slot, a -> HomeItem(a, Place.Dock(slot)) },
                 )
             }
             is Place.Cell -> insert(without, app, target)
@@ -100,9 +106,8 @@ object LayoutPlanner {
         val item = layout.items.firstOrNull { it.app == app } ?: return layout
         val rest = layout.items - item
         return when (val place = item.place) {
-            is Place.Dock -> HomeLayout(
-                layout.pageCount,
-                rest.filter { it.place !is Place.Dock } +
+            is Place.Dock -> layout.copy(
+                items = rest.filter { it.place !is Place.Dock } +
                     rest.filter { it.place is Place.Dock }.sortedBy { (it.place as Place.Dock).slot }
                         .mapIndexed { slot, it -> it.copy(place = Place.Dock(slot)) },
             )
@@ -115,7 +120,7 @@ object LayoutPlanner {
                     moved[next.app] = cellAt(place.page, k - 1)
                     k++
                 }
-                HomeLayout(layout.pageCount, rest.map { moved[it.app]?.let { p -> it.copy(place = p) } ?: it })
+                layout.copy(items = rest.map { moved[it.app]?.let { p -> it.copy(place = p) } ?: it })
             }
         }
     }
@@ -135,7 +140,7 @@ object LayoutPlanner {
         }
         val items = layout.items.filter { it.app != overflow?.app }.map { moved[it.app]?.let { p -> it.copy(place = p) } ?: it } +
             HomeItem(app, cellAt(cell.page, start))
-        val placed = HomeLayout(pageCount, items)
+        val placed = layout.copy(pageCount = pageCount, items = items)
         return if (overflow == null) placed else insert(placed, overflow.app, Place.Cell(cell.page + 1, 0, 0))
     }
 
@@ -164,6 +169,6 @@ object LayoutPlanner {
             val cell = item.place as? Place.Cell ?: return@map item
             item.copy(place = cell.copy(page = renumber.getValue(cell.page)))
         }
-        return HomeLayout(maxOf(1, used.size), items)
+        return layout.copy(pageCount = maxOf(1, used.size), items = items)
     }
 }
