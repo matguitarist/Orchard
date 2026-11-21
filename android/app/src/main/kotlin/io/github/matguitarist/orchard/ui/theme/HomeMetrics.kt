@@ -32,7 +32,8 @@ class HomeMetrics(
     /** Whatever the columns leave, split evenly: 34.85 pt on iOS. */
     val sideMargin: Dp = pt((IOS_WIDTH - (grid.columns - 1) * pitchPt - iconPt) / 2)
     val gridTopBelowSafeArea: Dp = pt(32f)
-    val labelGap: Dp = pt(3f)
+    /** 3 pt on iOS; 7 pt here, where the names sat too close under the icons. */
+    val labelGap: Dp = pt(7f)
     val labelHeight: Dp = pt(19.7f)
     val labelFont: TextUnit = (if (grid.columns > 4) 11f else 12f).let { (it * scale).sp }
 
