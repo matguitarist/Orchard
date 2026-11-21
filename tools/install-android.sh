@@ -6,7 +6,8 @@ set -euo pipefail
 ROOT="${0:A:h:h}"
 COPY=${1:-test}
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH
-export ANDROID_SERIAL=$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')
+# The phone given in ANDROID_SERIAL, else the first Pixel adb lists.
+export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')}
 [[ -n "$ANDROID_SERIAL" ]] || { echo "Connect the Pixel and unlock it."; exit 1; }
 PKG=io.github.matguitarist.orchard.$COPY
 FLAG=""; [[ $COPY == test ]] && FLAG="-PtestCopy"
