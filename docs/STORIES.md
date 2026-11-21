@@ -493,14 +493,16 @@ Checked 2026-11-21 on the Pixel 7: a stack of the Medium Clock and Chrome's book
 Status: done
 
 ### S-049 Search from any page (Spotlight)
-As the user, I swipe down on a page and search my apps, contacts and the phone's settings.
+As the user, I swipe up on a page and search my apps, contacts and the phone's settings.
 Screens: home, search
 Depends: S-016, S-010
 Acceptance:
 - [unit] Results: apps first (App Library search rules, hidden apps included), then contacts, then settings pages, matched on any word's start, accents ignored.
-- [live] A swipe down in the middle of a page opens Search with the keyboard; a swipe down from the top-right quarter still opens the notification shade (S-010 moves there). Before a query, Suggestions shows the four apps opened last. Contacts are asked for only on the first search that would show them; refused, they're left out.
+- [live] A swipe up on a page opens Search with the keyboard; a swipe down anywhere still opens the notification shade (S-010). Before a query, Suggestions shows the four apps opened last. Contacts are asked for only on the first search that would show them; refused, they're left out.
 - [live] Tapping a contact opens it in Contacts; a setting opens that Android Settings page. Light, dark and French.
 Checked 2026-11-21 on the Pixel 7: a swipe down in the middle of a page opens Search with the keyboard, and so does a tap on the Search pill; a swipe down from the top-right quarter still opens the notification shade. Before a query, Suggestions shows the four apps opened last. Typing "ma" asked for contacts once (Allow); then "ma" showed Maps, the contact Marie Côté and a settings page, "cote" found Marie Côté, "bat" found Battery, "zzq" showed No Results. Tapping the contact opened it in Contacts (QuickContactActivity), Battery opened Settings' battery page. Light, dark and French ("Rechercher", "Annuler", "Paramètres du téléphone", "Langues"). Matching, order, suggestions and the shade's corner are unit-tested. A test contact (Marie Côté) was added to the Pixel 7.
+
+Changed 2026-11-21 at the owner's request: Search moved to a swipe up, and a swipe down anywhere opens the notification shade again (no more top-right corner). Checked on the Pixel 7: a swipe up mid-page opened Search with the keyboard, a swipe down mid-left opened the shade. A swipe up that starts at the page dots, the dock or below is left to Android's gesture bar (home, recent apps); checked on the Pixel 7 that one from the dock doesn't open Search.
 Status: done
 
 ### S-050 See the Today View

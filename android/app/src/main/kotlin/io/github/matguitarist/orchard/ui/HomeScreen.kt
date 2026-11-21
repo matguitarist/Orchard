@@ -69,7 +69,6 @@ import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.WallpaperScroll
-import io.github.matguitarist.orchard.data.Spotlight
 import io.github.matguitarist.orchard.system.NotificationShade
 import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
@@ -257,14 +256,13 @@ fun HomeScreen(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .swipeDown(
+                    .verticalSwipe(
                         // A stack of widgets takes its own vertical swipes (S-027).
                         enabled = { at -> !c.editing && !c.today.isOpen && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
-                        // From the top-right quarter, the notification shade; anywhere else, Search (S-049).
-                        onSwipeDown = { start, page ->
-                            if (Spotlight.opensShade(start.x, start.y, page.width.toFloat(), page.height.toFloat())) NotificationShade.expand(context)
-                            else c.spotlight = true
-                        },
+                        // Up from the page dots, the dock or below belongs to Android's gesture bar, not to Search.
+                        takesUp = { at -> at.y < geometry.pillTop },
+                        // Up opens Search (S-049); down, from anywhere, the notification shade (S-010).
+                        onSwipe = { up -> if (up) c.spotlight = true else NotificationShade.expand(context) },
                     )
                     .homeGestures(c.gestures),
             ) {

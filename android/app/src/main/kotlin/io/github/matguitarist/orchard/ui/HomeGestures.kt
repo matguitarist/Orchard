@@ -115,11 +115,12 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
 }
 
 /**
- * A swipe down anywhere on a page (S-010, S-049): when the first move past slop is mostly downward, [onSwipeDown]
- * runs and the rest of the gesture is eaten, so the pager and the icons never see it. Horizontal moves,
- * taps and long presses pass through untouched.
+ * A swipe up or down anywhere on a page (S-010, S-049): when the first move past slop is mostly vertical,
+ * [onSwipe] runs with whether it went up, and the rest of the gesture is eaten, so the pager and the icons
+ * never see it. Horizontal moves, taps and long presses pass through untouched, and so does a swipe up that
+ * [takesUp] refuses, so Android's own swipe up from the bottom (home, recent apps) isn't caught early.
  */
-fun Modifier.swipeDown(enabled: (Offset) -> Boolean, onSwipeDown: (start: Offset, page: androidx.compose.ui.unit.IntSize) -> Unit): Modifier = pointerInput(Unit) {
+fun Modifier.verticalSwipe(enabled: (Offset) -> Boolean, takesUp: (Offset) -> Boolean, onSwipe: (up: Boolean) -> Unit): Modifier = pointerInput(Unit) {
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -129,8 +130,9 @@ fun Modifier.swipeDown(enabled: (Offset) -> Boolean, onSwipeDown: (start: Offset
             if (!change.pressed || change.isConsumed) return@awaitEachGesture
             val move = change.position - down.position
             if (move.getDistance() <= slop) continue
-            if (move.y <= 0f || move.y < 2 * kotlin.math.abs(move.x)) return@awaitEachGesture
-            onSwipeDown(down.position, size)
+            if (kotlin.math.abs(move.y) < 2 * kotlin.math.abs(move.x)) return@awaitEachGesture
+            if (move.y < 0f && !takesUp(down.position)) return@awaitEachGesture
+            onSwipe(move.y < 0f)
             while (true) {
                 val rest = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
                 rest.consume()

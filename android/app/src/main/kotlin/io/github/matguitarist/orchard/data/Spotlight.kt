@@ -33,11 +33,4 @@ object Spotlight {
 
     /** Before a query: the apps opened last, most recent first. */
     fun <A> suggestions(apps: List<A>, key: (A) -> AppKey, launches: Map<AppKey, LaunchStats>): List<A> =
-        apps.filter { launches[key(it)] != null }.sortedByDescending { launches.getValue(key(it)).last }.take(SUGGESTIONS)
-
-    /**
-     * Whether a swipe down that starts at ([x], [y]) on a [width] × [height] page opens the notification shade:
-     * from the top-right quarter, as Control Center opens on iOS. Anywhere else it opens Search.
-     */
-    fun opensShade(x: Float, y: Float, width: Float, height: Float): Boolean = x >= width / 2 && y < height / 4
-}
+        apps.filter { launches[key(it)] != null }.sortedByDescending { launches.getValue(key(it)).last }.take(SUGGESTIONS)}

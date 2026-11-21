@@ -1,7 +1,6 @@
 package io.github.matguitarist.orchard.data
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,11 +32,4 @@ class SpotlightTest {
         val keys = (1..6).map { AppKey("p$it/.A", 0) }
         val launches = keys.mapIndexed { i, k -> k to LaunchStats(1, i * 10L) }.toMap() - keys[0]
         assertEquals(listOf(keys[5], keys[4], keys[3], keys[2]), Spotlight.suggestions(keys, { it }, launches))
-    }
-
-    @Test fun onlyTheTopRightQuarterOpensTheShade() {
-        assertTrue(Spotlight.opensShade(900f, 100f, 1000f, 2000f))
-        assertFalse(Spotlight.opensShade(100f, 100f, 1000f, 2000f))
-        assertFalse(Spotlight.opensShade(900f, 1000f, 1000f, 2000f))
-    }
-}
+    }}
