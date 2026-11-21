@@ -114,4 +114,7 @@
     <string name="widget_remove_title">Remove “%1$s” Widget?</string>
     <string name="widget_remove_message">Removing this widget doesn’t delete any of its app’s data.</string>
     <string name="widget_remove_button">Remove</string>
+    <!-- Orchard's own widgets (S-025), in the gallery and under the widget. -->
+    <string name="widget_clock">Clock</string>
+    <string name="widget_clock_description">The time on a dial, or in numbers with the date.</string>
 </resources>

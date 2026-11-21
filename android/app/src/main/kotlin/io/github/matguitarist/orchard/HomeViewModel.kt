@@ -51,6 +51,10 @@ import io.github.matguitarist.orchard.data.Widget
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.WidgetCleanup
+import io.github.matguitarist.orchard.data.BuiltInWidget
+import io.github.matguitarist.orchard.system.WidgetChoice
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import android.appwidget.AppWidgetProviderInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -401,9 +405,23 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** The widget gallery's apps (S-021), with the Home Screen's labels and icons. Off the main thread. */
     fun widgetGallery(cellWidth: Float, cellHeight: Float): List<WidgetApp> {
         val apps = _state.value.apps.values
-        return widgets.gallery(cellWidth, cellHeight) { pkg, user ->
+        return listOf(orchardWidgets()) + widgets.gallery(cellWidth, cellHeight) { pkg, user ->
             apps.firstOrNull { it.component.packageName == pkg && it.user == user }?.let { it.label to it.icon }
         }
+    }
+
+    /** Orchard's own widgets come first in the gallery (S-025). */
+    private fun orchardWidgets(): WidgetApp {
+        val ctx = getApplication<Application>()
+        val icon = runCatching { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap().asImageBitmap() }.getOrNull()
+        val clock = WidgetChoice(null, ctx.getString(R.string.widget_clock), ctx.getString(R.string.widget_clock_description), BuiltInWidget.Clock.sizes, BuiltInWidget.Clock)
+        return WidgetApp(ctx.packageName, android.os.Process.myUserHandle(), ctx.getString(R.string.app_name), icon, listOf(clock))
+    }
+
+    /** One of Orchard's own widgets goes on [page] like any other; it needs no binding. */
+    fun placeBuiltIn(widget: BuiltInWidget, size: WidgetSize, page: Int) {
+        val current = _state.value.layout
+        commit(current, LayoutPlanner.addWidget(current, widget.widget(size), page))
     }
 
     /** A widget bound (and configured) from the gallery goes on [page], top-left first; edit mode goes on. */

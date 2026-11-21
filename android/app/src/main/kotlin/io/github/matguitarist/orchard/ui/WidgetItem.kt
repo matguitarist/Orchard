@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.dp
 import io.github.matguitarist.orchard.R
+import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.ui.theme.ContinuousCornerShape
@@ -60,7 +61,9 @@ fun WidgetItem(
     val width = metrics.widgetWidth(widget.size.columns)
     val height = metrics.widgetHeight(widget.size.rows)
     val packageName = widget.provider.substringBefore('/')
-    val label = c.apps.values.firstOrNull { it.component.packageName == packageName && it.key.userSerial == widget.userSerial }?.label.orEmpty()
+    val builtIn = widget.builtIn
+    val label = if (builtIn != null) stringResource(builtInName(builtIn))
+    else c.apps.values.firstOrNull { it.component.packageName == packageName && it.key.userSerial == widget.userSerial }?.label.orEmpty()
     val resizing = c.resizing?.key == key
     val jiggle = if (live && !resizing) c.jiggleOf(key) else null
     val resizeTo = stringResource(R.string.widget_resize, "%s")
@@ -91,11 +94,15 @@ fun WidgetItem(
             val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
             Box(Modifier.fillMaxSize().clip(shape)) {
                 GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
-                AndroidView(
-                    factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
-                    modifier = Modifier.fillMaxSize().graphicsLayer { if (look.clear) renderEffect = ClearWidget },
-                    update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
-                )
+                if (builtIn != null) {
+                    BuiltInWidgetContent(builtIn, widget.size, look.dark, look.clear, metrics, Modifier.fillMaxSize())
+                } else {
+                    AndroidView(
+                        factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
+                        modifier = Modifier.fillMaxSize().graphicsLayer { if (look.clear) renderEffect = ClearWidget },
+                        update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
+                    )
+                }
             }
             // The resize handle (S-022): a white arc hugging the bottom-right corner, in edit mode.
             if (c.editing && live && c.drag == null) ResizeHandle(metrics, Modifier.matchParentSize())
@@ -142,6 +149,10 @@ private val ClearWidget = android.graphics.RenderEffect.createColorFilterEffect(
 ).asComposeRenderEffect()
 
 private const val CLEAR_ALPHA = 0.62f
+
+fun builtInName(widget: BuiltInWidget) = when (widget) {
+    BuiltInWidget.Clock -> R.string.widget_clock
+}
 
 fun widgetSizeName(size: WidgetSize) = when (size) {
     WidgetSize.Small -> R.string.widget_size_small

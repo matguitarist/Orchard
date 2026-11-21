@@ -86,4 +86,6 @@
     <string name="widget_remove_title">Supprimer le widget « %1$s » ?</string>
     <string name="widget_remove_message">Supprimer ce widget n’efface aucune donnée de son app.</string>
     <string name="widget_remove_button">Supprimer</string>
+    <string name="widget_clock">Horloge</string>
+    <string name="widget_clock_description">L’heure sur un cadran, ou en chiffres avec la date.</string>
 </resources>

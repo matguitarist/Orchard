@@ -273,7 +273,7 @@ Screens: home
 Depends: S-021
 Acceptance:
 - [snap] An analog face (S) and a digital time with date (M) follow the reference layout.
-Status: todo
+Status: done
 
 ### S-026 Use the built-in Calendar widget
 As the user, I add Orchard's calendar in S or M and see today's events.

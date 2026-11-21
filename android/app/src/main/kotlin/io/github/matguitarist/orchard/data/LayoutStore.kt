@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 6) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 7) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0)")
         // page is -1 for the dock; x is then the dock slot.
@@ -28,13 +28,16 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         // Pages hidden in Edit Pages (S-020), version 5.
         if (oldVersion < 5) db.execSQL("ALTER TABLE meta ADD COLUMN hidden_pages INTEGER NOT NULL DEFAULT 0")
         if (oldVersion < 6) createWidgets(db)
+        // Orchard's own widgets (S-025), version 7.
+        if (oldVersion in 6 until 7) db.execSQL("ALTER TABLE widgets ADD COLUMN built_in TEXT")
     }
 
     /** Widgets (S-021), version 6: the host's id, the provider and profile, the size, and the top-left cell. */
     private fun createWidgets(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE widgets (id INTEGER PRIMARY KEY, app_widget_id INTEGER NOT NULL, provider TEXT NOT NULL, " +
-                "user_serial INTEGER NOT NULL, size TEXT NOT NULL, page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL)",
+                "user_serial INTEGER NOT NULL, size TEXT NOT NULL, page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, " +
+                "built_in TEXT)",
         )
     }
 
@@ -100,12 +103,12 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             }
         }
         val widgets = HashMap<WidgetKey, Widget>()
-        val widgetItems = rawQuery("SELECT id, app_widget_id, provider, user_serial, size, page, x, y FROM widgets", null).use { c ->
+        val widgetItems = rawQuery("SELECT id, app_widget_id, provider, user_serial, size, page, x, y, built_in FROM widgets", null).use { c ->
             buildList {
                 while (c.moveToNext()) {
                     val size = WidgetSize.fromId(c.getString(4)) ?: continue
                     val key = WidgetKey(c.getLong(0))
-                    widgets[key] = Widget(c.getInt(1), c.getString(2), c.getLong(3), size)
+                    widgets[key] = Widget(c.getInt(1), c.getString(2), c.getLong(3), size, BuiltInWidget.fromId(c.getString(8)))
                     add(HomeItem(key, Place.Cell(c.getInt(5), c.getInt(6), c.getInt(7))))
                 }
             }
@@ -149,6 +152,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                             put("provider", widget.provider)
                             put("user_serial", widget.userSerial)
                             put("size", widget.size.id)
+                            put("built_in", widget.builtIn?.id)
                             put("page", page); put("x", x); put("y", y)
                         })
                     }

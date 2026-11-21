@@ -134,6 +134,25 @@ class WidgetLayoutTest {
         assertEquals(listOf(3, 9), WidgetCleanup.stale(intArrayOf(3, 7, 9), layout))
     }
 
+    @Test fun theClockHandsPointAtTheTime() {
+        assertEquals(ClockHands(0f, 0f, 0f), ClockHands.at(0, 0, 0))
+        assertEquals(ClockHands(90f, 0f, 0f), ClockHands.at(15, 0, 0))
+        // 10:30: the hour hand halfway from 10 to 11, the minute hand on 6.
+        assertEquals(315f, ClockHands.at(10, 30, 0).hour, 0.001f)
+        assertEquals(180f, ClockHands.at(10, 30, 0).minute, 0.001f)
+        assertEquals(270f, ClockHands.at(23, 59, 45).second, 0.001f)
+    }
+
+    @Test fun aBuiltInWidgetPlacesLikeAnyOtherAndFreesNoId() {
+        val layout = LayoutPlanner.addWidget(HomeLayout(1, apps(1)), BuiltInWidget.Clock.widget(WidgetSize.Medium), 0)
+        val key = layout.widgets.keys.single()
+        assertEquals(Place.Cell(0, 0, 0), layout.placeOf(key))
+        assertEquals(cell(8), layout.placeOf(app(0)))
+        val deleted = mutableListOf<Int>()
+        assertTrue(WidgetCleanup.remove(layout, key, WidgetIds { deleted += it }).widgets.isEmpty())
+        assertTrue(deleted.isEmpty())
+    }
+
     @Test fun reconcileAndRemoveKeepOrDropTheRecord() {
         val layout = LayoutPlanner.addWidget(HomeLayout(1, apps(2)), widget(WidgetSize.Small), 0)
         val key = layout.widgets.keys.single()

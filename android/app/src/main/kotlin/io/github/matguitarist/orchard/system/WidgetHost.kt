@@ -15,11 +15,23 @@ import android.util.SizeF
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.WidgetIds
 import io.github.matguitarist.orchard.data.WidgetSize
 
-/** One widget the gallery offers (S-021): its provider, its name and description, and the sizes it takes. */
-class WidgetChoice(val info: AppWidgetProviderInfo, val label: String, val description: String?, val sizes: List<WidgetSize>)
+/**
+ * One widget the gallery offers (S-021): an Android provider ([info]) or one of Orchard's own ([builtIn]),
+ * its name and description, and the sizes it takes.
+ */
+class WidgetChoice(
+    val info: AppWidgetProviderInfo?,
+    val label: String,
+    val description: String?,
+    val sizes: List<WidgetSize>,
+    val builtIn: BuiltInWidget? = null,
+) {
+    val key: String get() = builtIn?.provider ?: info?.provider?.flattenToString().orEmpty()
+}
 
 /** An app that offers widgets, as the gallery lists it. */
 class WidgetApp(val packageName: String, val user: UserHandle, val label: String, val icon: ImageBitmap?, val widgets: List<WidgetChoice>)

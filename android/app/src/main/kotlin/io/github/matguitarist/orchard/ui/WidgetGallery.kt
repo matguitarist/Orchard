@@ -254,7 +254,7 @@ private fun AppWidgets(
             contentPadding = PaddingValues(start = (31 * s).dp, end = (31 * s).dp, top = (16 * s).dp, bottom = (32 * s).dp),
             verticalArrangement = Arrangement.spacedBy((36 * s).dp),
         ) {
-            items(app.widgets, key = { it.info.provider.flattenToString() }) { choice -> WidgetCard(c, choice, ink, metrics, onAdd) }
+            items(app.widgets, key = { it.key }) { choice -> WidgetCard(c, choice, ink, metrics, onAdd) }
         }
     }
 }
@@ -265,7 +265,8 @@ private fun WidgetCard(c: HomeController, choice: WidgetChoice, ink: Color, metr
     val fontScale = LocalDensity.current.fontScale
     var size by remember(choice) { mutableStateOf(choice.sizes.first()) }
     val preview by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, choice) {
-        value = withContext(Dispatchers.IO) { c.actions.widgetPreview(choice.info) }
+        val info = choice.info ?: return@produceState
+        value = withContext(Dispatchers.IO) { c.actions.widgetPreview(info) }
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // The preview at the size picked, as large as it shows on the page.
@@ -276,7 +277,10 @@ private fun WidgetCard(c: HomeController, choice: WidgetChoice, ink: Color, metr
                 .background(ink.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center,
         ) {
-            preview?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((8 * s).dp)) }
+            // Orchard's own widgets preview live, at the size picked.
+            val builtIn = choice.builtIn
+            if (builtIn != null) BuiltInWidgetContent(builtIn, size, dark = ink == Color.White, clear = false, metrics, Modifier.fillMaxSize())
+            else preview?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((8 * s).dp)) }
         }
         Spacer(Modifier.height((14 * s).dp))
         Text(choice.label, maxLines = 2, textAlign = TextAlign.Center, style = TextStyle(color = ink, fontSize = (19 * s / fontScale).sp, fontWeight = FontWeight.SemiBold))

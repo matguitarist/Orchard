@@ -35,8 +35,36 @@ enum class WidgetSize(val id: String, val columns: Int, val rows: Int) {
     }
 }
 
-/** An Android widget on a page: its id in Orchard's AppWidgetHost, its provider and profile, its size. */
-data class Widget(val appWidgetId: Int, val provider: String, val userSerial: Long, val size: WidgetSize)
+/** Orchard's own widgets (S-025, S-026), drawn by Orchard itself: no app, no host id. */
+enum class BuiltInWidget(val id: String, val sizes: List<WidgetSize>) {
+    Clock("clock", listOf(WidgetSize.Small, WidgetSize.Medium)),
+    ;
+
+    /** How layout.db and the gallery name its provider. */
+    val provider: String get() = "orchard/$id"
+
+    /** One on a page, at [size]. */
+    fun widget(size: WidgetSize) = Widget(NO_ID, provider, 0, size, this)
+
+    companion object {
+        fun fromId(id: String?): BuiltInWidget? = entries.firstOrNull { it.id == id }
+
+        /** The appWidgetId of a built-in widget: none. */
+        const val NO_ID = -1
+    }
+}
+
+/**
+ * A widget on a page: an Android one by its id in Orchard's AppWidgetHost, its provider and profile, or one
+ * of Orchard's own ([builtIn]); and its size.
+ */
+data class Widget(
+    val appWidgetId: Int,
+    val provider: String,
+    val userSerial: Long,
+    val size: WidgetSize,
+    val builtIn: BuiltInWidget? = null,
+)
 
 /** What the layout needs of Orchard's AppWidgetHost: giving a bound id back. */
 fun interface WidgetIds {
@@ -47,7 +75,7 @@ object WidgetCleanup {
     /** The "–" on a widget (S-023): off its page, and its id deleted from the host so its app stops updating it. */
     fun remove(layout: HomeLayout, key: WidgetKey, ids: WidgetIds): HomeLayout {
         val widget = layout.widgets[key] ?: return layout
-        ids.delete(widget.appWidgetId)
+        if (widget.builtIn == null) ids.delete(widget.appWidgetId)
         return LayoutPlanner.removeWidget(layout, key)
     }
 

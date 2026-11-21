@@ -39,7 +39,9 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun addWidget(choice: WidgetChoice, size: WidgetSize, page: Int) {
-        val p = PendingWidget(model.widgets.allocate(), choice.info, size, page)
+        choice.builtIn?.let { return model.placeBuiltIn(it, size, page) }
+        val info = choice.info ?: return
+        val p = PendingWidget(model.widgets.allocate(), info, size, page)
         pendingWidget = p
         if (model.widgets.bind(p.id, p.info)) configureWidget(p) else bindWidget.launch(model.widgets.bindIntent(p.id, p.info))
     }

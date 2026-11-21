@@ -218,6 +218,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The widget sizes [key] can take, for TalkBack's resize actions and the handle. */
     fun sizesOf(key: WidgetKey): List<WidgetSize> {
         val widget = layout.widgets[key] ?: return emptyList()
+        widget.builtIn?.let { return it.sizes }
         val g = geometry
         return actions.widgetSizes(widget.appWidgetId, g.columnPitch, g.rowPitch).ifEmpty { listOf(widget.size) }
     }
