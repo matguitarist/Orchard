@@ -207,7 +207,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Settings (S-011), from the edit menu: edit mode ends first, as picking a menu row does on iOS. */
     fun openSettings() {
         if (_state.value.editing) finishEditing()
-        _state.update { it.copy(settings = true, language = readLanguage(), newApps = prefs.newApps) }
+        _state.update { it.copy(settings = true, language = readLanguage(), newApps = prefs.newApps, backup = null) }
     }
 
     fun closeSettings() = _state.update { it.copy(settings = false) }

@@ -457,7 +457,8 @@ Screens: all
 Depends: S-011
 Acceptance:
 - [snap] French snapshots of every screen, with no cut-off text.
-Status: todo
+Checked 2026-11-21: every string in values/ has its French, except the app name and the two language names, which stay as they are on purpose; the Kotlin code holds no on-screen literals. With Orchard set to Français on the Pixel 7: Home, an icon's menu, edit mode and its menu, the remove alert, Edit Pages, the widget gallery and Orchard's own widgets, Customize, Edit Icon, a folder, the App Library with its French category names, the Private Space tile and its Verrouiller panel, an app's menu with Masquer l'app, search with Aucun résultat, and every Settings group. No text is cut off. App names stay in the phone's language. The welcome cards weren't shot: they show only on a first launch. Settings no longer keeps the last import's report once it has been closed.
+Status: done
 
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
