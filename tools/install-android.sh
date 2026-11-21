@@ -11,7 +11,9 @@ export ANDROID_SERIAL=${ANDROID_SERIAL:-$(adb devices -l | awk '/model:Pixel/ {p
 [[ -n "$ANDROID_SERIAL" ]] || { echo "Connect the Pixel and unlock it."; exit 1; }
 PKG=io.github.matguitarist.orchard.$COPY
 FLAG=""; [[ $COPY == test ]] && FLAG="-PtestCopy"
-(cd "$ROOT/android" && ./gradlew -q :app:assembleDebug $FLAG 2>&1 | grep -v "SDK XML" || true)
+# Stop on a failed build: installing the APK left from the last build would test old code.
+BUILD=$(cd "$ROOT/android" && ./gradlew -q :app:assembleDebug $FLAG 2>&1) || { print -r -- "$BUILD" | grep -v "SDK XML"; echo "build failed: nothing installed"; exit 1; }
+print -r -- "$BUILD" | grep -v "SDK XML" || true
 WAS_HOME=$(adb shell cmd role get-role-holders --user 0 android.app.role.HOME | tr -d '\r')
 adb install -r "$ROOT/android/app/build/outputs/apk/debug/app-debug.apk" >/dev/null
 if [[ "$WAS_HOME" == "$PKG" ]]; then
