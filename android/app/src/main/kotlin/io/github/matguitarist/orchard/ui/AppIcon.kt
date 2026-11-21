@@ -2,6 +2,7 @@ package io.github.matguitarist.orchard.ui
 
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
+import io.github.matguitarist.orchard.ui.theme.LocalTintPreview
 import android.app.ActivityOptions
 import android.graphics.Rect
 import android.os.Bundle
@@ -146,6 +147,7 @@ fun HomeIcon(
                             .background(Color.White.copy(alpha = 0.32f), LocalIconShape.current),
                     )
                 }
+                val tintPreview = LocalTintPreview.current
                 LocalIconGlass.current?.let { g ->
                     GlassPlatter(g.wallpaper, g.wallpaperX, g.frosted, g.dark, LocalIconShape.current, metrics.glassBlur, Modifier.size(metrics.iconSize))
                 }
@@ -159,6 +161,7 @@ fun HomeIcon(
                             if (actions.isNotEmpty()) customActions = actions
                         }
                         .clip(LocalIconClip.current)
+                        .graphicsLayer { renderEffect = tintPreview.effect() }
                         // Darken only the icon's own pixels, not the clear corners around a round icon.
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {

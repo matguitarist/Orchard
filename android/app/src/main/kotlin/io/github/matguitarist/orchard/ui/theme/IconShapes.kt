@@ -1,5 +1,8 @@
 package io.github.matguitarist.orchard.ui.theme
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Shape
@@ -18,3 +21,29 @@ val LocalIconShape = staticCompositionLocalOf<Shape> { ContinuousRoundedShape.Ic
  * shapes their designer drew (S-030). Orchard's own icons already come out in the shape.
  */
 val LocalIconClip = staticCompositionLocalOf<Shape> { ContinuousRoundedShape.Icon }
+
+/**
+ * Tinted's live preview (S-033): while a slider moves, icons drawn in [rendered] show [target] through a color
+ * matrix. Snapshot state read only inside graphicsLayer, so a drag redraws layers without recomposing the screen.
+ */
+@androidx.compose.runtime.Stable
+class TintPreview {
+    var rendered by androidx.compose.runtime.mutableIntStateOf(io.github.matguitarist.orchard.data.IconStyle.DEFAULT_TINT)
+    var target by androidx.compose.runtime.mutableStateOf<Int?>(null)
+    var tinted by androidx.compose.runtime.mutableStateOf(false)
+    private var cache: Triple<Int, Int, androidx.compose.ui.graphics.RenderEffect>? = null
+
+    /** The matrix for now, or null when the icons already show the target. */
+    fun effect(): androidx.compose.ui.graphics.RenderEffect? {
+        val to = target ?: return null
+        val from = rendered
+        if (!tinted || to == from) return null
+        cache?.let { if (it.first == from && it.second == to) return it.third }
+        val matrix = io.github.matguitarist.orchard.data.TintMath.previewMatrix(from, to)
+        val effect = android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(matrix)).asComposeRenderEffect()
+        cache = Triple(from, to, effect)
+        return effect
+    }
+}
+
+val LocalTintPreview = staticCompositionLocalOf { TintPreview() }

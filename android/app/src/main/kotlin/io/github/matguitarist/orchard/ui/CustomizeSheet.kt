@@ -46,6 +46,22 @@ import io.github.matguitarist.orchard.data.IconStyle
 import io.github.matguitarist.orchard.data.IconLook
 import io.github.matguitarist.orchard.data.IconAppearance
 import io.github.matguitarist.orchard.data.IconColors
+import io.github.matguitarist.orchard.data.TintMath
+import io.github.matguitarist.orchard.ui.theme.LocalTintPreview
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.launch
 import io.github.matguitarist.orchard.data.PackFallback
 import io.github.matguitarist.orchard.system.IconPack
 import androidx.compose.foundation.layout.heightIn
@@ -67,28 +83,40 @@ import io.github.matguitarist.orchard.ui.theme.composeShape
 @Composable
 fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics: HomeMetrics) {
     GlassSheet(c.customizing, look, metrics, onClose = c.actions.closeCustomize) { ink, s ->
-        var packsOpen by remember { mutableStateOf(false) }
-        if (packsOpen) {
-            BackHandler { packsOpen = false }
-            IconPacksPage(c, style, ink, s, onBack = { packsOpen = false })
-        } else Column(
-            Modifier.fillMaxWidth().padding(vertical = (22 * s).dp, horizontal = (16 * s).dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy((18 * s).dp),
-        ) {
-            Text(stringResource(R.string.customize), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
-            val packs by produceState<List<IconPack>>(emptyList()) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
-            val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
-            SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { packsOpen = true })
-            LookSection(c, style, ink, s)
-            Section(stringResource(R.string.customize_shape), ink, s) {
-                Row(Modifier.fillMaxWidth()) {
-                    IconShape.entries.forEach { shape ->
-                        Choice(shapeName(shape), selected = style.shape == shape, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(shape = shape)) }) {
-                            Box(Modifier.size((44 * s).dp).clip(shape.composeShape()).background(ink.copy(alpha = 0.85f)))
-                        }
-                    }
-                }
+        // One page at a time: the main page, or Icon Pack's or Icon Shape's.
+        var page by remember { mutableStateOf(SheetPage.Main) }
+        if (page != SheetPage.Main) BackHandler { page = SheetPage.Main }
+        when (page) {
+            SheetPage.Packs -> IconPacksPage(c, style, ink, s, onBack = { page = SheetPage.Main })
+            SheetPage.Shape -> Column(Modifier.fillMaxWidth().padding((16 * s).dp)) {
+                SheetHeader(stringResource(R.string.customize_shape), ink, s, onBack = { page = SheetPage.Main })
+                ShapeRow(c, style, ink, s)
+            }
+            SheetPage.Main -> Column(
+                Modifier.fillMaxWidth().padding(vertical = (18 * s).dp, horizontal = (16 * s).dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy((12 * s).dp),
+            ) {
+                Text(stringResource(R.string.customize), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
+                LookSection(c, style, ink, s)
+                val packs by produceState<List<IconPack>>(emptyList()) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
+                val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
+                SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { page = SheetPage.Packs })
+                SheetRow(stringResource(R.string.customize_shape), shapeName(style.shape), ink, s, onClick = { page = SheetPage.Shape })
+            }
+        }
+    }
+}
+
+private enum class SheetPage { Main, Packs, Shape }
+
+/** The four icon shapes (S-028), each previewed. */
+@Composable
+private fun ShapeRow(c: HomeController, style: IconStyle, ink: Color, s: Float) {
+    Row(Modifier.fillMaxWidth().padding(vertical = (8 * s).dp)) {
+        IconShape.entries.forEach { shape ->
+            Choice(shapeName(shape), selected = style.shape == shape, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(shape = shape)) }) {
+                Box(Modifier.size((44 * s).dp).clip(shape.composeShape()).background(ink.copy(alpha = 0.85f)))
             }
         }
     }
@@ -152,13 +180,85 @@ private fun LookSection(c: HomeController, style: IconStyle, ink: Color, s: Floa
                 }
             }
         }
+        if (style.look == IconLook.Tinted) TintControls(c, style, ink, s)
         if (style.look != IconLook.Dark) {
-            Row(Modifier.fillMaxWidth().padding(top = (6 * s).dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = (2 * s).dp)) {
                 IconAppearance.entries.forEach { a ->
                     Choice(appearanceName(a), selected = style.appearance == a, ink, s, Modifier.weight(1f), onClick = { c.actions.setIconStyle(style.copy(appearance = a)) }) {}
                 }
             }
         }
+    }
+}
+
+/**
+ * Tinted's color (S-033): hue and saturation sliders that preview live on every icon, and the wallpaper's color.
+ * The icons are drawn again when the finger lifts.
+ */
+@Composable
+private fun TintControls(c: HomeController, style: IconStyle, ink: Color, s: Float) {
+    val preview = LocalTintPreview.current
+    var dragging by remember { mutableStateOf<Int?>(null) }
+    val (hue, sat) = TintMath.hueSat(dragging ?: style.tint)
+    // The preview stays on the new tint until the icons drawn in it land.
+    val commit = { tint: Int -> preview.target = tint; c.actions.setIconStyle(style.copy(tint = tint)); dragging = null }
+    fun preview(tint: Int) { dragging = tint; preview.target = tint }
+    Column(Modifier.fillMaxWidth().padding(top = (6 * s).dp), verticalArrangement = Arrangement.spacedBy((10 * s).dp)) {
+        val rainbow = remember { Brush.horizontalGradient((0..6).map { Color(TintMath.fromHueSat(it * 60f, 1f)) }) }
+        TintSlider(stringResource(R.string.tint_hue), hue / 360f, rainbow, s, onChange = { preview(TintMath.fromHueSat(it * 360f, sat)) }, onDone = { dragging?.let(commit) })
+        val satBrush = Brush.horizontalGradient(listOf(Color.White, Color(TintMath.fromHueSat(hue, 1f))))
+        TintSlider(stringResource(R.string.tint_saturation), sat, satBrush, s, onChange = { preview(TintMath.fromHueSat(hue, it)) }, onDone = { dragging?.let(commit) })
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        Text(
+            stringResource(R.string.tint_wallpaper),
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .clip(CircleShape)
+                .background(ink.copy(alpha = 0.10f))
+                .clickable(role = Role.Button) { scope.launch { withContext(Dispatchers.IO) { c.actions.wallpaperTint() }?.let(commit) } }
+                .padding(horizontal = (16 * s).dp, vertical = (8 * s).dp),
+            style = TextStyle(color = ink, fontSize = sheetSp(14f, s)),
+        )
+    }
+}
+
+/** A gradient track with a round thumb, dragged or tapped; [value] from 0 to 1. */
+@Composable
+private fun TintSlider(label: String, value: Float, track: Brush, s: Float, onChange: (Float) -> Unit, onDone: () -> Unit) {
+    val height = (28 * s).dp
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    val done by androidx.compose.runtime.rememberUpdatedState(onDone)
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .semantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
+                setProgress { change(it.coerceIn(0f, 1f)); done(); true }
+            }
+            .pointerInput(Unit) {
+                fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    change(at(down.position.x))
+                    do {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { if (it.pressed) { change(at(it.position.x)); it.consume() } }
+                    } while (event.changes.any { it.pressed })
+                    done()
+                }
+            },
+    ) {
+        Box(Modifier.fillMaxWidth().height(height * 0.4f).align(Alignment.CenterStart).clip(CircleShape).background(track))
+        val thumb = height
+        Box(
+            Modifier
+                .offset { IntOffset(((maxWidth - thumb).toPx() * value).toInt(), 0) }
+                .size(thumb)
+                .shadow((2 * s).dp, CircleShape)
+                .background(Color.White, CircleShape),
+        )
     }
 }
 

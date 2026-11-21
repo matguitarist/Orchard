@@ -108,6 +108,8 @@ class HomeActions(
     val iconChoiceOf: (AppEntry) -> IconChoice? = { null },
     val ownIcon: (AppEntry) -> ImageBitmap? = { null },
     val setAppIcon: (AppEntry, IconChoice?) -> Unit = { _, _ -> },
+    /** Tinted's wallpaper color (S-033), off the main thread. */
+    val wallpaperTint: () -> Int? = { null },
 )
 
 /** A widget being resized by its handle (S-022): the sizes it can take, and the one the finger is at. */

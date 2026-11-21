@@ -31,6 +31,7 @@ import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.CategoryChoices
 import io.github.matguitarist.orchard.data.IconChoice
 import io.github.matguitarist.orchard.data.IconChoices
+import io.github.matguitarist.orchard.data.TintMath
 import android.content.res.Configuration
 import io.github.matguitarist.orchard.data.componentId
 import io.github.matguitarist.orchard.data.FolderKey
@@ -104,6 +105,8 @@ data class HomeState(
     val shortcuts: Map<ShortcutKey, ShortcutEntry> = emptyMap(),
     /** How icons are drawn (M4). */
     val iconStyle: IconStyle = IconStyle(),
+    /** The tint the icons were last drawn in, for Tinted's live preview (S-033). */
+    val renderedTint: Int = IconStyle.DEFAULT_TINT,
     /** The Customize sheet is open (S-028). */
     val customizing: Boolean = false,
 )
@@ -345,7 +348,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadApps() {
         viewModelScope.launch {
             loading.withLock {
-                val installed = withContext(disk) { apps.load(categoryChoices.read(), _state.value.iconStyle, iconChoices.read(), systemDark) }
+                val style = _state.value.iconStyle
+                val installed = withContext(disk) { apps.load(categoryChoices.read(), style, iconChoices.read(), systemDark) }
                 val launches = withContext(disk) { launchLog.read() }
                 val keys = installed.apps.map { it.key }
                 // Read after the apps, so a move made meanwhile is kept.
@@ -361,7 +365,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 // Apps gone from a profile that was read stop counting; a paused profile's apps keep theirs.
                 val gone = launches.keys.filter { it.userSerial in installed.readSerials } - keys.toSet()
                 if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
-                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, launches = launches - gone.toSet()) }
+                _state.update { it.copy(layout = layout, apps = installed.apps.associateBy { it.key }, launches = launches - gone.toSet(), renderedTint = style.tint) }
                 if (layout != saved) save(layout)
                 // Widget ids no page uses (a crash mid-add, a restored layout) go back to the host once per start.
                 if (firstLoad) withContext(disk) { WidgetCleanup.stale(widgets.boundIds(), layout).forEach(widgets::delete) }
@@ -386,6 +390,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun iconChoiceOf(app: AppEntry): IconChoice? = iconChoices.read()[app.componentId]
 
     fun ownIcon(app: AppEntry): ImageBitmap? = apps.ownIcon(app, _state.value.iconStyle, systemDark)
+
+    /** The wallpaper's main color, at full brightness, for Tinted. */
+    fun wallpaperTint(): Int? = WallpaperManager.getInstance(getApplication()).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        ?.primaryColor?.toArgb()?.let(TintMath::normalized)
 
     /** The phone's dark theme: icons in the Auto appearance follow it (S-032). */
     private var systemDark = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES

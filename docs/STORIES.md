@@ -344,7 +344,7 @@ Screens: customize
 Depends: S-032
 Acceptance:
 - [live] The icons update live while dragging, at 60 fps or more.
-Status: todo
+Status: done
 
 ### S-034 Choose the icon size
 As the user, I choose Small or Large. Large hides the labels.

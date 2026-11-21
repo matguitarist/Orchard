@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalTintPreview
+import io.github.matguitarist.orchard.ui.theme.TintPreview
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -40,10 +42,14 @@ fun OrchardRoot(
     // Everything shaped like an icon takes the shape Customize chose (S-028).
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     LaunchedEffect(systemDark) { model.setSystemDark(systemDark) }
+    val tintPreview = remember { TintPreview() }
+    tintPreview.rendered = state.renderedTint
+    tintPreview.tinted = state.iconStyle.look == io.github.matguitarist.orchard.data.IconLook.Tinted && state.iconStyle.pack == null
     val iconShape = state.iconStyle.shape.composeShape()
     CompositionLocalProvider(
         LocalIconShape provides iconShape,
         LocalIconClip provides if (state.iconStyle.pack != null) RectangleShape else iconShape,
+        LocalTintPreview provides tintPreview,
     ) {
     Box(Modifier.fillMaxSize()) {
         HomeScreen(
@@ -92,6 +98,7 @@ fun OrchardRoot(
                     iconChoiceOf = model::iconChoiceOf,
                     ownIcon = model::ownIcon,
                     setAppIcon = model::setAppIcon,
+                    wallpaperTint = model::wallpaperTint,
                 )
             },
             modifier = Modifier.fillMaxSize(),

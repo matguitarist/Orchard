@@ -120,4 +120,7 @@
     <string name="appearance_light">Clair</string>
     <string name="appearance_dark">Sombre</string>
     <string name="appearance_auto">Auto</string>
+    <string name="tint_hue">Teinte</string>
+    <string name="tint_saturation">Saturation</string>
+    <string name="tint_wallpaper">Couleur du fond d’écran</string>
 </resources>
