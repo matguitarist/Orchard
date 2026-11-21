@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,10 +56,10 @@ fun BuiltInWidgetContent(widget: BuiltInWidget, size: WidgetSize, dark: Boolean,
     }
 }
 
-/** Orchard's Clock (S-025): an analog dial in Small, the time in numbers with the date in Medium. */
+/** Orchard's Clock (S-025): an analog dial in Small, the time in numbers with the date in Medium, and the dial over the date in Large (S-047). */
 @Composable
 fun ClockWidget(size: WidgetSize, dark: Boolean, clear: Boolean, metrics: HomeMetrics, modifier: Modifier) {
-    val analog = size == WidgetSize.Small
+    val analog = size != WidgetSize.Medium
     // The dial ticks every second; the numbers every minute.
     val now by produceState(LocalDateTime.now(), analog) {
         while (true) {
@@ -80,9 +81,22 @@ fun ClockWidget(size: WidgetSize, dark: Boolean, clear: Boolean, metrics: HomeMe
     val dateFormat = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale) }
     val spoken = timeFormat.format(now) + ", " + dateFormat.format(now)
     Box(modifier.background(background).clearAndSetSemantics { contentDescription = spoken }) {
-        if (analog) {
+        if (size == WidgetSize.Small) {
             val measurer = rememberTextMeasurer()
             Canvas(Modifier.fillMaxSize().padding((10 * metrics.scale).dp)) { drawDial(ClockHands.at(now.hour, now.minute, now.second), ink, dark || clear, measurer) }
+        } else if (size != WidgetSize.Medium) {
+            val s = metrics.scale
+            val fontScale = LocalDensity.current.fontScale
+            val measurer = rememberTextMeasurer()
+            Column(Modifier.fillMaxSize().padding((18 * s).dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Canvas(Modifier.weight(1f).fillMaxWidth()) { drawDial(ClockHands.at(now.hour, now.minute, now.second), ink, dark || clear, measurer) }
+                Text(
+                    dateFormat.format(now).replaceFirstChar { it.titlecase(locale) },
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = (12 * s).dp),
+                    style = TextStyle(color = Accent, fontSize = (20 * s / fontScale).sp, fontWeight = FontWeight.SemiBold),
+                )
+            }
         } else {
             val s = metrics.scale
             val fontScale = LocalDensity.current.fontScale

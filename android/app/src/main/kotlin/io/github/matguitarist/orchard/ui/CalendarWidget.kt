@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -47,7 +48,8 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Orchard's Calendar (S-026): the weekday in red over the day's number, then today's events left. Small shows
- * the next one; Medium puts the date on the left and up to three events on the right. Without access it asks.
+ * the next one; Medium puts the date on the left and up to three events on the right; Large (S-047) shows the
+ * month with today marked over the events. Without access it asks.
  */
 @Composable
 fun CalendarWidget(size: WidgetSize, today: CalendarToday, dark: Boolean, clear: Boolean, metrics: HomeMetrics, modifier: Modifier) {
@@ -113,8 +115,53 @@ fun CalendarWidget(size: WidgetSize, today: CalendarToday, dark: Boolean, clear:
         }
     }
 
+    @Composable
+    fun Month(modifier: Modifier) {
+        val firstDay = remember(locale) { java.time.temporal.WeekFields.of(locale).firstDayOfWeek }
+        val weeks = remember(date, firstDay) { io.github.matguitarist.orchard.data.CalendarDay.month(date, firstDay) }
+        val monthName = remember(locale, date) { DateTimeFormatter.ofPattern("LLLL", locale).format(date).uppercase(locale) }
+        Column(modifier) {
+            Text(monthName, maxLines = 1, style = TextStyle(color = Red, fontSize = sp(13f), fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp))
+            Spacer(Modifier.height((6 * s).dp))
+            Row(Modifier.fillMaxWidth()) {
+                (0 until 7).forEach { i ->
+                    val day = firstDay.plus(i.toLong())
+                    Text(
+                        day.getDisplayName(java.time.format.TextStyle.NARROW, locale), modifier = Modifier.weight(1f), maxLines = 1,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = TextStyle(color = faint, fontSize = sp(11f), fontWeight = FontWeight.SemiBold),
+                    )
+                }
+            }
+            weeks.forEach { week ->
+                Row(Modifier.fillMaxWidth().height((22 * s).dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    week.forEach { day ->
+                        Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            if (day == date) Box(Modifier.size((21 * s).dp).clip(androidx.compose.foundation.shape.CircleShape).background(Red))
+                            if (day != null) Text(
+                                day.dayOfMonth.toString(), maxLines = 1,
+                                style = TextStyle(
+                                    color = if (day == date) Color.White else ink, fontSize = sp(12f),
+                                    fontWeight = if (day == date) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Box(modifier.background(background).clearAndSetSemantics { contentDescription = spoken }.padding((14 * s).dp)) {
-        if (size == WidgetSize.Small) {
+        if (size == WidgetSize.Large || size == WidgetSize.ExtraLarge) {
+            Column(Modifier.fillMaxSize()) {
+                Month(Modifier.fillMaxWidth())
+                Spacer(Modifier.height((10 * s).dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.12f)))
+                Spacer(Modifier.height((10 * s).dp))
+                Events(Modifier.fillMaxWidth().weight(1f))
+            }
+        } else if (size == WidgetSize.Small) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                 DateBlock()
                 Events(Modifier.fillMaxWidth())

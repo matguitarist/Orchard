@@ -479,7 +479,8 @@ Depends: S-025, S-026
 Acceptance:
 - [unit] Clock and Calendar offer Small, Medium and Large; a Large one covers 4 × 4 cells.
 - [live] Large Clock: an analog face with the day's date under it. Large Calendar: the month with today marked, and the events left today. Light, dark and French.
-Status: todo
+Checked 2026-11-21 on the Pixel 7: Large Clock (dial over the date) and Large Calendar (month with today circled in red, then the events left) in the gallery and on a page, light and dark, and in French ("Samedi 21 novembre", a week from Monday to Sunday, "Toute la journée", 24-hour times). The month and week layouts have unit tests.
+Status: done
 
 ### S-048 Let a stack turn on its own (Smart Rotate)
 As the user, I turn on Smart Rotate for a stack and it shows the widget I most likely want.

@@ -29,6 +29,17 @@ object CalendarDay {
         return allDay.sortedBy { it.title } + timed.sortedWith(compareBy({ it.begin }, { it.end }))
     }
 
+    /**
+     * The Large widget's month (S-047): [date]'s month in whole weeks starting on [firstDay], days outside the
+     * month as null, so every row has seven cells.
+     */
+    fun month(date: LocalDate, firstDay: java.time.DayOfWeek): List<List<LocalDate?>> {
+        val first = date.withDayOfMonth(1)
+        val lead = (first.dayOfWeek.value - firstDay.value + 7) % 7
+        val cells = List<LocalDate?>(lead) { null } + (0 until date.lengthOfMonth()).map { first.plusDays(it.toLong()) }
+        return (cells + List((7 - cells.size % 7) % 7) { null }).chunked(7)
+    }
+
     private fun covers(e: CalendarEvent, day: LocalDate): Boolean {
         val first = Instant.ofEpochMilli(e.begin).atZone(ZoneOffset.UTC).toLocalDate()
         // The end is exclusive: a one-day event ends at the next UTC midnight.
