@@ -36,6 +36,15 @@ enum class IconAppearance(val id: String) {
     }
 }
 
+/** Small icons with names, or Large ones without (S-034), as iOS. */
+enum class IconSize(val id: String) {
+    Small("small"), Large("large");
+
+    companion object {
+        fun fromId(id: String?) = entries.firstOrNull { it.id == id } ?: Small
+    }
+}
+
 /** How every icon is drawn: the settings Customize sets (M4). */
 data class IconStyle(
     val shape: IconShape = IconShape.Squircle,
@@ -47,7 +56,11 @@ data class IconStyle(
     val appearance: IconAppearance = IconAppearance.Light,
     /** Tinted's color, opaque ARGB (S-033 sets it). */
     val tint: Int = DEFAULT_TINT,
+    val size: IconSize = IconSize.Small,
 ) {
+    /** The size icons are drawn at, in dp: Large's are scaled up on screen, so they are drawn larger to stay sharp. */
+    val renderDp: Int get() = if (size == IconSize.Large) 80 else 64
+
     /** Whether icons draw their dark variant, [systemDark] being the phone's dark theme. The Dark look always does. */
     fun darkIcons(systemDark: Boolean) = look == IconLook.Dark || when (appearance) {
         IconAppearance.Light -> false

@@ -47,3 +47,7 @@ class TintPreview {
 }
 
 val LocalTintPreview = staticCompositionLocalOf { TintPreview() }
+
+/** Large icons (S-034): Home and dock icons drawn this much bigger, without their names. */
+val LocalLargeIcons = staticCompositionLocalOf { false }
+const val LARGE_ICON_SCALE = 1.2f

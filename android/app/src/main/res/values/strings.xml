@@ -161,4 +161,8 @@
     <string name="tint_hue">Hue</string>
     <string name="tint_saturation">Saturation</string>
     <string name="tint_wallpaper">Wallpaper Color</string>
+    <!-- Icon size (S-034): Large icons have no names under them, as on iOS. -->
+    <string name="customize_size">Icon Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_large">Large</string>
 </resources>

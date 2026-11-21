@@ -352,7 +352,7 @@ Screens: customize
 Depends: S-032
 Acceptance:
 - [snap] Both sizes match the reference.
-Status: todo
+Status: done
 
 ### S-035 Use the icon pipeline everywhere
 As the user, I see the same icon on the Home Screen, dock, folders, App Library, shortcuts and search.

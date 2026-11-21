@@ -76,7 +76,7 @@ class AppsRepository(private val context: Context) {
     fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle(), icons: Map<String, IconChoice> = emptyMap(), systemDark: Boolean = false): InstalledApps {
         val me = android.os.Process.myUserHandle()
         val density = context.resources.displayMetrics.densityDpi
-        val iconPx = (context.resources.displayMetrics.density * 64).toInt()
+        val iconPx = (context.resources.displayMetrics.density * style.renderDp).toInt()
         val collator = Collator.getInstance()
         val pack = style.pack?.let(packs::load)
         val profiles = launcherApps.profiles.filter { users.isUserRunning(it) && !users.isQuietModeEnabled(it) }
@@ -107,7 +107,7 @@ class AppsRepository(private val context: Context) {
     /** [app]'s own icon in [style]'s shape, without the pack or its choice: Edit Icon's first row (S-031). */
     fun ownIcon(app: AppEntry, style: IconStyle, systemDark: Boolean): ImageBitmap? {
         val info = launcherApps.getActivityList(app.component.packageName, app.user).firstOrNull { it.componentName == app.component } ?: return null
-        val px = (context.resources.displayMetrics.density * 64).toInt()
+        val px = (context.resources.displayMetrics.density * style.renderDp).toInt()
         return renderer.render(info.getIcon(context.resources.displayMetrics.densityDpi), app.user, style.copy(pack = null), px, systemDark = systemDark).asImageBitmap()
     }
 

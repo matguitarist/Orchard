@@ -3,6 +3,8 @@ package io.github.matguitarist.orchard.ui
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import io.github.matguitarist.orchard.ui.theme.LocalTintPreview
+import io.github.matguitarist.orchard.ui.theme.LocalLargeIcons
+import io.github.matguitarist.orchard.ui.theme.LARGE_ICON_SCALE
 import android.app.ActivityOptions
 import android.graphics.Rect
 import android.os.Bundle
@@ -135,9 +137,11 @@ fun HomeIcon(
     )
     val outline by animateFloatAsState(if (highlighted) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "outline")
     val inset = (metrics.columnPitch - metrics.iconSize) / 2
+    val large = LocalLargeIcons.current
     Box(modifier.width(metrics.columnPitch).graphicsLayer { if (jiggle != null) rotationZ = jiggle() }) {
         Column(Modifier.width(metrics.columnPitch), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(contentAlignment = Alignment.Center) {
+            // Large icons (S-034) grow around their center in the same grid; their names go.
+            Box(Modifier.graphicsLayer { if (large) { scaleX = LARGE_ICON_SCALE; scaleY = LARGE_ICON_SCALE } }, contentAlignment = Alignment.Center) {
                 if (outline > 0.01f) {
                     // The folder it would become: a light squircle growing around the icon.
                     Box(
@@ -175,7 +179,7 @@ fun HomeIcon(
                         },
                 )
             }
-            if (showLabel) IconLabel(label, metrics, Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp))
+            if (showLabel && !large) IconLabel(label, metrics, Modifier.padding(top = metrics.labelGap, start = 2.dp, end = 2.dp))
         }
         if (onRemove != null) {
             // A 48 dp target centered on the badge, which sits 3.3 pt inside the icon's top-left corner.

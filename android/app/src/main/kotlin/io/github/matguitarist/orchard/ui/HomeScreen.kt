@@ -1,6 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
 import io.github.matguitarist.orchard.data.IconLook
+import io.github.matguitarist.orchard.data.IconSize
+import io.github.matguitarist.orchard.ui.theme.LocalLargeIcons
 import androidx.compose.runtime.CompositionLocalProvider
 import android.graphics.RectF
 import io.github.matguitarist.orchard.data.IconStyle
@@ -177,6 +179,7 @@ fun HomeScreen(
 
     val moves = rememberAccessibilityMoves(c)
 
+    val largeIcons = iconStyle.size == IconSize.Large
     // Clear icons sit on glass (S-032): their renderer leaves the plate empty for it.
     val iconGlass = if (iconStyle.look == IconLook.Clear && iconStyle.pack == null) {
         GlassLook(wallpaper, wallpaperX, frostedGlass, iconStyle.darkIcons(dark))
@@ -229,7 +232,9 @@ fun HomeScreen(
             val shown = c.shown
             val hidden = c.hidden
             @Composable
-            fun Item(key: ItemKey, showLabel: Boolean, itemModifier: Modifier) = ItemIcon(c, key, look, metrics, showLabel, moves, itemModifier)
+            fun Item(key: ItemKey, showLabel: Boolean, itemModifier: Modifier) = CompositionLocalProvider(LocalLargeIcons provides largeIcons) {
+                ItemIcon(c, key, look, metrics, showLabel, moves, itemModifier)
+            }
 
             Box(
                 Modifier
@@ -350,18 +355,20 @@ fun HomeScreen(
 
                 // The item being dragged, or flying to where it was dropped: a little larger, without its label.
                 c.drag?.let { d ->
-                    ItemIcon(
+                    CompositionLocalProvider(LocalLargeIcons provides largeIcons) { ItemIcon(
                         c, d.key, look, metrics, showLabel = false, moves = null,
                         modifier = Modifier
                             .offset { (d.finger - d.grab - Offset(columnInset, 0f)).round() }
                             .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
-                    )
+                    ) }
                 }
                 c.settling?.let { s ->
-                    ItemIcon(
-                        c, s.key, look, metrics, showLabel = false, moves = null,
-                        modifier = Modifier.offset { (s.position.value - Offset(columnInset, 0f)).round() },
-                    )
+                    CompositionLocalProvider(LocalLargeIcons provides largeIcons) {
+                        ItemIcon(
+                            c, s.key, look, metrics, showLabel = false, moves = null,
+                            modifier = Modifier.offset { (s.position.value - Offset(columnInset, 0f)).round() },
+                        )
+                    }
                 }
 
               }

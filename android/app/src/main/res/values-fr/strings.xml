@@ -123,4 +123,7 @@
     <string name="tint_hue">Teinte</string>
     <string name="tint_saturation">Saturation</string>
     <string name="tint_wallpaper">Couleur du fond d’écran</string>
+    <string name="customize_size">Taille des icônes</string>
+    <string name="size_small">Petites</string>
+    <string name="size_large">Grandes</string>
 </resources>

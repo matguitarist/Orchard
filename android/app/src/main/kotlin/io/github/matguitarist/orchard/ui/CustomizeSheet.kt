@@ -44,6 +44,7 @@ import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.IconShape
 import io.github.matguitarist.orchard.data.IconStyle
 import io.github.matguitarist.orchard.data.IconLook
+import io.github.matguitarist.orchard.data.IconSize
 import io.github.matguitarist.orchard.data.IconAppearance
 import io.github.matguitarist.orchard.data.IconColors
 import io.github.matguitarist.orchard.data.TintMath
@@ -99,6 +100,7 @@ fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics
             ) {
                 Text(stringResource(R.string.customize), style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
                 LookSection(c, style, ink, s)
+                SizeRow(c, style, ink, s)
                 val packs by produceState<List<IconPack>>(emptyList()) { value = withContext(Dispatchers.IO) { c.actions.iconPacks() } }
                 val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
                 SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { page = SheetPage.Packs })
@@ -109,6 +111,27 @@ fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics
 }
 
 private enum class SheetPage { Main, Packs, Shape }
+
+/** Small or Large icons (S-034): a name, then the two choices as capsules. */
+@Composable
+private fun SizeRow(c: HomeController, style: IconStyle, ink: Color, s: Float) {
+    Row(Modifier.fillMaxWidth().padding(start = (8 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.customize_size), modifier = Modifier.weight(1f), style = TextStyle(color = ink.copy(alpha = 0.6f), fontSize = sheetSp(13f, s), fontWeight = FontWeight.Medium))
+        IconSize.entries.forEach { size ->
+            val selected = style.size == size
+            Text(
+                stringResource(if (size == IconSize.Small) R.string.size_small else R.string.size_large),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) ink.copy(alpha = 0.16f) else Color.Transparent)
+                    .clickable(role = Role.RadioButton) { c.actions.setIconStyle(style.copy(size = size)) }
+                    .semantics { this.selected = selected }
+                    .padding(horizontal = (14 * s).dp, vertical = (6 * s).dp),
+                style = TextStyle(color = ink.copy(alpha = if (selected) 1f else 0.7f), fontSize = sheetSp(15f, s), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+            )
+        }
+    }
+}
 
 /** The four icon shapes (S-028), each previewed. */
 @Composable
