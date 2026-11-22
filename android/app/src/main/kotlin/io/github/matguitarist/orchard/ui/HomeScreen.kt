@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
@@ -358,15 +359,15 @@ fun HomeScreen(
                 }
 
                 if (editing) {
-                    val top = safeTop + 4.dp - (48.dp - metrics.topButtonHeight) / 2
-                    GlassCapsuleButton(
-                        stringResource(R.string.edit), look, metrics, onClick = { c.editMenu = true },
-                        modifier = Modifier.align(Alignment.TopStart).padding(start = metrics.topButtonLeft).offset(y = top),
-                    )
-                    GlassCapsuleButton(
-                        stringResource(R.string.done), look, metrics, onClick = actions.finishEditing, bold = true,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(end = metrics.topButtonRight).offset(y = top),
-                    )
+                    // Beside the page dots and as high, each centered under the dock's outer column, whatever its text's width.
+                    val bottom = metrics.pillBottom + metrics.dotsHeight / 2 - 24.dp
+                    val column = Modifier.padding(bottom = bottom).width(metrics.editButtonCenter * 2)
+                    Box(Modifier.align(Alignment.BottomStart).then(column), contentAlignment = Alignment.Center) {
+                        GlassCapsuleButton(stringResource(R.string.edit), look, metrics, onClick = { c.editMenu = true }, height = metrics.dotsHeight)
+                    }
+                    Box(Modifier.align(Alignment.BottomEnd).then(column), contentAlignment = Alignment.Center) {
+                        GlassCapsuleButton(stringResource(R.string.done), look, metrics, onClick = actions.finishEditing, bold = true, height = metrics.dotsHeight)
+                    }
                 }
 
                 // The item being dragged, or flying to where it was dropped: a little larger, without its label.

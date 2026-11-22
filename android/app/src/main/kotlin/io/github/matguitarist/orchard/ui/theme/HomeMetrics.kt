@@ -42,9 +42,10 @@ class HomeMetrics(
 
     val pillWidth: Dp = pt(104f)
     val pillHeight: Dp = pt(30f)
-    val pillAboveDock: Dp = pt(28f)
-    /** From the pill's bottom to the screen's bottom edge: dock 17 + 117.3, then the 28 pt gap. */
-    val pillBottom: Dp = pt(17f + DOCK_HEIGHT + 28f) + bottomLift.dp
+    /** 28 pt on iOS, less [PILL_DROP]: the page dots sit lower, with edit mode's Edit and Done beside them. */
+    val pillAboveDock: Dp = pt(28f - PILL_DROP)
+    /** From the pill's bottom to the screen's bottom edge: dock 17 + 117.3, then [pillAboveDock]. */
+    val pillBottom: Dp = pt(17f + DOCK_HEIGHT) + pillAboveDock + bottomLift.dp
     val pillGlyph: Dp = pt(11.3f)
     val pillGap: Dp = pt(4f)
     /** Page dots: 35 pt high, measured; dot size and spacing by eye, check in S-007's edit-mode shots. */
@@ -67,11 +68,15 @@ class HomeMetrics(
     val notificationBadgeFont: TextUnit = (16f * scale).sp
     /** The badge's center sits this far inside the icon image's top-left corner. */
     val badgeInset: Dp = pt(3.3f)
-    /** Edit mode's top buttons: 68 × 28 pt capsules, lefts at 52.3 and 319.7 pt. */
+    /** Glass capsule buttons: 68 × 28 pt. Edit Pages' Done sits top right, as iOS's top bar: lefts at 52.3 and 319.7 pt. */
     val topButtonWidth: Dp = pt(68f)
     val topButtonHeight: Dp = pt(28f)
-    val topButtonLeft: Dp = pt(52.3f)
     val topButtonRight: Dp = pt(IOS_WIDTH - 319.7f - 68f)
+    /**
+     * Edit mode's Edit and Done sit beside the page dots, closer to the thumb than iOS's top bar, each centered
+     * under the dock's outer column: this far from the screen's side. Room for 11 pages of dots between them.
+     */
+    val editButtonCenter: Dp = pt(IOS_WIDTH / 2 - 1.5f * 96f)
     /** Glass menus: rows 44 pt high, 250 pt wide (by eye from 03-icon-menu). */
     val menuWidth: Dp = pt(250f)
     val menuRow: Dp = pt(44f)
@@ -130,6 +135,8 @@ class HomeMetrics(
         const val FIVE_COLUMN_ICON = 0.86f
         const val FIVE_COLUMN_MARGIN = 26f
         const val ROW_GAP = 8f
+        /** How much lower than iOS the pill and page dots sit (and seven rows start). */
+        const val PILL_DROP = 14f
 
         /** How far to raise the dock so its bottom clears the navigation bar by [NAV_GAP] dp. */
         fun liftFor(screenWidthDp: Float, navBarDp: Float): Float =

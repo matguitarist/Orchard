@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
 import android.app.ActivityOptions
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -91,6 +92,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
     c.categoryMenu?.let { menu -> CategoryMenuOverlay(c, menu, look, metrics, safeTop) }
     if (c.editMenu) {
         Scrim { c.editMenu = false }
+        BackHandler { c.editMenu = false }
         GlassMenu(
             listOf(
                 MenuRow(stringResource(R.string.add_widget), onClick = { c.openWidgetGallery() }),
@@ -99,7 +101,11 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
                 MenuRow(stringResource(R.string.settings), onClick = c.actions.openSettings?.let { open -> { c.editMenu = false; open() } }),
             ),
             look, metrics,
-            Modifier.align(Alignment.TopStart).padding(start = metrics.topButtonLeft, top = safeTop + 4.dp + metrics.topButtonHeight + 8.dp),
+            // Up from Edit, beside the page dots.
+            Modifier.align(Alignment.BottomStart).padding(
+                start = metrics.editButtonCenter - metrics.topButtonWidth / 2,
+                bottom = metrics.pillBottom + metrics.dotsHeight + 8.dp,
+            ),
         )
     }
 }

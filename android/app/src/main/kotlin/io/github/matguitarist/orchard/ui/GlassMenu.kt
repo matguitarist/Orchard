@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
@@ -161,9 +162,17 @@ private fun CheckMark(color: Color, modifier: Modifier) {
     }
 }
 
-/** A glass capsule button for edit mode's top bar: 68 × 28 pt, in a 48 dp touch target. */
+/** A glass capsule button, 68 pt wide at least and [height] high (28 pt unless asked), in a 48 dp touch target. */
 @Composable
-fun GlassCapsuleButton(label: String, look: GlassLook, metrics: HomeMetrics, onClick: () -> Unit, modifier: Modifier = Modifier, bold: Boolean = false) {
+fun GlassCapsuleButton(
+    label: String,
+    look: GlassLook,
+    metrics: HomeMetrics,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    bold: Boolean = false,
+    height: Dp = metrics.topButtonHeight,
+) {
     val fontScale = LocalDensity.current.fontScale
     Box(
         modifier
@@ -172,7 +181,7 @@ fun GlassCapsuleButton(label: String, look: GlassLook, metrics: HomeMetrics, onC
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.widthIn(min = metrics.topButtonWidth).height(metrics.topButtonHeight), contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(min = metrics.topButtonWidth).height(height), contentAlignment = Alignment.Center) {
             GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, RoundedCornerShape(50), metrics.glassBlur, Modifier.matchParentSize())
             Text(
                 label,
