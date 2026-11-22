@@ -15,6 +15,7 @@ import android.os.Process
 import android.os.UserHandle
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.core.graphics.drawable.toBitmap
+import kotlin.math.roundToInt
 import io.github.matguitarist.orchard.data.IconPlate
 import io.github.matguitarist.orchard.data.IconColors
 import io.github.matguitarist.orchard.data.IconLook
@@ -41,9 +42,9 @@ class IconRenderer(private val context: Context) {
         systemDark: Boolean = false,
     ): Bitmap {
         // The owner's choice for this app (S-031) beats the pack.
-        if (chosen != null) return badged(plain(chosen, size), user, size)
+        if (chosen != null) return badged(fitted(chosen, style, size), user, size)
         if (pack != null) {
-            pack.filter.drawableFor(component)?.let(pack::drawable)?.let { return badged(plain(it, size), user, size) }
+            pack.filter.drawableFor(component)?.let(pack::drawable)?.let { return badged(fitted(it, style, size), user, size) }
             if (style.packFallback == PackFallback.PackFrame) pack.filter.frameFor(component)?.let { return badged(framed(icon, it, pack, size), user, size) }
         }
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -66,6 +67,29 @@ class IconRenderer(private val context: Context) {
     private fun plain(icon: Drawable, size: Int): Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
         icon.setBounds(0, 0, size, size)
         icon.draw(Canvas(it))
+    }
+
+    /**
+     * A pack's icon. Most are a rounded tile with a margin: the tile is scaled to fill the square, a hair past it
+     * as old icons are, on a plate of its edge color that fills the corners its rounder shape leaves, and cut to
+     * the chosen shape, so it has the same outline as the apps' own icons and the folders. Anything else (a
+     * glyph on nothing) is drawn as the pack made it.
+     */
+    private fun fitted(icon: Drawable, style: IconStyle, size: Int): Bitmap {
+        val drawn = plain(icon, size)
+        val pixels = IntArray(size * size).also { drawn.getPixels(it, 0, size, 0, 0, size, size) }
+        val (l, t, r, b) = IconPlate.tile(pixels, size, size)?.toList() ?: return drawn
+        val bleed = size / 50f
+        val k = (size + 2 * bleed) / maxOf(r - l, b - t)
+        val cx = (l + r) / 2f; val cy = (t + b) / 2f
+        val left = size / 2f - cx * k; val top = size / 2f - cy * k
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(IconPlate.color(pixels, size, size))
+        icon.setBounds(left.roundToInt(), top.roundToInt(), (left + size * k).roundToInt(), (top + size * k).roundToInt())
+        icon.draw(canvas)
+        canvas.drawPath(shapePath(style.shape, size.toFloat()).apply { fillType = Path.FillType.INVERSE_WINDING }, clear)
+        return out
     }
 
     /** An app the pack doesn't cover, in the pack's frame: its back, the icon scaled and cut by its mask, its upon. */

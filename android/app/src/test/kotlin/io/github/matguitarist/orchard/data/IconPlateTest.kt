@@ -38,4 +38,28 @@ class IconPlateTest {
     @Test fun anEmptyIconGetsAWhitePlate() {
         assertEquals(opaque(0xFFFFFF), IconPlate.color(IntArray(16 * 16), 16, 16))
     }
+
+    /** A [size]² icon with an opaque [side]² square of [rgb] centered in it, clear around it. */
+    private fun tile(size: Int, side: Int, rgb: Int = 0xFFFFFF): IntArray {
+        val from = (size - side) / 2
+        return IntArray(size * size) { i ->
+            val x = i % size; val y = i / size
+            if (x in from until from + side && y in from until from + side) opaque(rgb) else clear
+        }
+    }
+
+    @Test fun aPacksTileIsFoundInsideItsMargin() {
+        // An iOS-style pack icon: a 40 px tile in a 48 px square. Orchard scales the tile up to fill the shape.
+        assertEquals(listOf(4, 4, 44, 44), IconPlate.tile(tile(48, 40), 48, 48)?.toList())
+        assertEquals(listOf(0, 0, 48, 48), IconPlate.tile(tile(48, 48), 48, 48)?.toList())
+    }
+
+    @Test fun aGlyphOrARingIsNotATile() {
+        // Too small: a glyph meant to sit small.
+        assertEquals(null, IconPlate.tile(tile(48, 20), 48, 48))
+        // Hollow in the middle: an outline, not a filled tile.
+        val ring = tile(48, 40).also { px -> for (y in 14 until 34) for (x in 14 until 34) px[y * 48 + x] = clear }
+        assertEquals(null, IconPlate.tile(ring, 48, 48))
+        assertEquals(null, IconPlate.tile(IntArray(48 * 48), 48, 48))
+    }
 }

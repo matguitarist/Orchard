@@ -32,8 +32,34 @@ object IconPlate {
         return (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
     }
 
+    /**
+     * Where an icon pack's tile sits in its square, as [left, top, right, bottom) in pixels, when the icon is a
+     * filled tile with a margin around it (a pack's own rounded square); null for a glyph on nothing, or nothing.
+     * Orchard scales that tile up to fill the shape, so pack icons are as large as the others.
+     */
+    fun tile(pixels: IntArray, w: Int, h: Int): IntArray? {
+        var left = w; var top = h; var right = -1; var bottom = -1
+        for (y in 0 until h) for (x in 0 until w) if (alpha(pixels[y * w + x]) >= TILE_ALPHA) {
+            if (x < left) left = x; if (x > right) right = x
+            if (y < top) top = y; if (y > bottom) bottom = y
+        }
+        if (right < 0) return null
+        val tw = right - left + 1; val th = bottom - top + 1
+        if (tw < w * MIN_TILE || th < h * MIN_TILE || tw > th * 1.1f || th > tw * 1.1f) return null
+        // A tile is filled up to its edges: the middle of each side, a little inside, is opaque.
+        val ix = maxOf(1, tw / 25); val iy = maxOf(1, th / 25)
+        val mx = left + tw / 2; val my = top + th / 2
+        val sides = listOf(left + ix to my, right - ix to my, mx to top + iy, mx to bottom - iy, mx to my)
+        if (!sides.all { (x, y) -> alpha(pixels[y * w + x]) >= TILE_ALPHA }) return null
+        return intArrayOf(left, top, right + 1, bottom + 1)
+    }
+
     /** How large an old icon draws on its plate: a little inside, so its own shape reads. */
     const val SCALE = 0.84f
     private const val WHITE = -0x1
+    /** Opaque enough to count as the tile, past a pack's soft shadow or edge. */
+    private const val TILE_ALPHA = 0xC8
+    /** A tile covers at least this share of its square's side; smaller, it is a glyph meant to sit small. */
+    private const val MIN_TILE = 0.6f
     private fun alpha(p: Int) = (p ushr 24) and 0xFF
 }
