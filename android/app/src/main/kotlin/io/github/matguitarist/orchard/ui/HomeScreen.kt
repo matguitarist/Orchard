@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
@@ -46,6 +47,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TileMode
@@ -368,13 +370,47 @@ fun HomeScreen(
                 }
 
                 // The item being dragged, or flying to where it was dropped: a little larger, without its label.
+                // Apps tapped with another finger ride along under it, with the count on top (S-057).
                 c.drag?.let { d ->
-                    CompositionLocalProvider(LocalLargeIcons provides largeIcons) { ItemIcon(
-                        c, d.key, look, metrics, showLabel = false, moves = null,
-                        modifier = Modifier
-                            .offset { (d.finger - d.grab - Offset(columnInset, 0f)).round() }
-                            .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
-                    ) }
+                    CompositionLocalProvider(LocalLargeIcons provides largeIcons) {
+                        for (i in d.extras.indices.reversed()) {
+                            val j = d.extras[i]
+                            key(j.key) {
+                                ItemIcon(
+                                    c, j.key, look, metrics, showLabel = false, moves = null,
+                                    modifier = Modifier
+                                        .offset { (lerp(j.from, c.stackSpot(d, i), j.progress.value) - Offset(columnInset, 0f)).round() }
+                                        .graphicsLayer { val s = 1f + 0.1f * j.progress.value; scaleX = s; scaleY = s },
+                                )
+                            }
+                        }
+                        ItemIcon(
+                            c, d.key, look, metrics, showLabel = false, moves = null,
+                            modifier = Modifier
+                                .offset { (d.finger - d.grab - Offset(columnInset, 0f)).round() }
+                                .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
+                        )
+                        if (d.extras.isNotEmpty()) {
+                            // Centered on the dragged icon's top-right corner, as the notification badge sits.
+                            val box = metrics.notificationBadge * 4
+                            Box(
+                                Modifier
+                                    .offset { (d.finger - d.grab).round() + IntOffset((metrics.iconSize * 1.05f - box / 2).roundToPx(), (-metrics.iconSize * 0.05f - box / 2).roundToPx()) }
+                                    .size(box),
+                                contentAlignment = Alignment.Center,
+                            ) { NotificationBadge(d.extras.size + 1, metrics) }
+                        }
+                    }
+                }
+                c.landing.forEach { s ->
+                    key(s.key) {
+                        CompositionLocalProvider(LocalLargeIcons provides largeIcons) {
+                            ItemIcon(
+                                c, s.key, look, metrics, showLabel = false, moves = null,
+                                modifier = Modifier.offset { (s.position.value - Offset(columnInset, 0f)).round() },
+                            )
+                        }
+                    }
                 }
                 c.settling?.let { s ->
                     CompositionLocalProvider(LocalLargeIcons provides largeIcons) {

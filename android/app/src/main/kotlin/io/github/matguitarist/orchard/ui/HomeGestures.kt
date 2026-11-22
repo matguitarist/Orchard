@@ -27,6 +27,8 @@ interface HomeGestureHandler {
     fun onDragStart(hit: IconHit, touched: Offset, finger: Offset)
     fun onDrag(finger: Offset)
     fun onDragEnd()
+    /** Another finger tapped [point] while an icon is dragged: the app there joins it (S-057). */
+    fun onTapWhileDragging(point: Offset) = Unit
     fun onTapWallpaper()
     /** Outside edit mode, two quick taps on the wallpaper at [point]: lock the phone. */
     fun onDoubleTapWallpaper(point: Offset) = Unit
@@ -81,7 +83,7 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
                 if ((change.position - down.position).getDistance() > slop) {
                     if (hit == null) return@awaitEachGesture // a page swipe
                     change.consume()
-                    dragIcon(handler, hit, id, down.position, change.position)
+                    dragIcon(handler, hit, id, down.position, change.position, slop)
                     return@awaitEachGesture
                 }
                 if (hit != null) change.consume()
@@ -124,7 +126,7 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
             change.consume() // so the icon doesn't also open the app
             if (!change.pressed) return@awaitEachGesture
             if ((change.position - down.position).getDistance() > slop) {
-                dragIcon(handler, hit, id, down.position, change.position)
+                dragIcon(handler, hit, id, down.position, change.position, slop)
                 return@awaitEachGesture
             }
         }
@@ -177,11 +179,24 @@ private suspend fun AwaitPointerEventScope.liftTime(id: PointerId, start: Offset
     }
 }
 
-private suspend fun AwaitPointerEventScope.dragIcon(handler: HomeGestureHandler, hit: IconHit, id: PointerId, touched: Offset, at: Offset) {
+/** Drags [hit] with finger [id]; a quick tap of another finger on the way is handed over, for S-057. */
+private suspend fun AwaitPointerEventScope.dragIcon(handler: HomeGestureHandler, hit: IconHit, id: PointerId, touched: Offset, at: Offset, slop: Float) {
     handler.onDragStart(hit, touched, at)
+    val others = HashMap<PointerId, Offset>()
     try {
         while (true) {
-            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: break
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            for (other in event.changes) {
+                if (other.id == id) continue
+                // Eaten, so the pages and the icons never see the second finger.
+                other.consume()
+                when {
+                    other.pressed && !other.previousPressed -> others[other.id] = other.position
+                    other.pressed -> others[other.id]?.let { if ((other.position - it).getDistance() > slop) others.remove(other.id) }
+                    else -> others.remove(other.id)?.let(handler::onTapWhileDragging)
+                }
+            }
+            val change = event.changes.firstOrNull { it.id == id } ?: break
             change.consume()
             if (!change.pressed) break
             handler.onDrag(change.position)

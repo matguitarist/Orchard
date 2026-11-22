@@ -3,11 +3,13 @@ package io.github.matguitarist.orchard.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import io.github.matguitarist.orchard.data.AppEntry
+import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.FolderKey
 import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.Place
@@ -37,6 +39,14 @@ class DragState(val key: ItemKey, val grab: Offset, finger: Offset) {
     var hover by mutableStateOf<ItemKey?>(null)
     /** Held over [hover] long enough: dropping now makes a folder, or adds to one. */
     var armed by mutableStateOf(false)
+    /** Apps tapped with another finger while this one is held: they ride along, in that order (S-057). */
+    val extras = mutableStateListOf<Joining>()
+    val extraKeys: List<AppKey> get() = extras.map { it.key }
+}
+
+/** An app joining a drag (S-057): it flies from where its icon was, [from], into the stack under the finger. */
+class Joining(val key: AppKey, val from: Offset) {
+    val progress = Animatable(0f)
 }
 
 /** A dropped item flying to its place. */

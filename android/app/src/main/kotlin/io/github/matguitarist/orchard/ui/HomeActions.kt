@@ -34,6 +34,9 @@ class HomeActions(
     /** Drops an app on an app or a folder (S-012). False when it can't. */
     val merge: (AppKey, ItemKey) -> Boolean,
     val reorderInFolder: (FolderKey, AppKey, Int) -> Unit,
+    /** Several apps carried together (S-057): the lead, the others in the order they joined, where it lands. */
+    val moveGroup: (ItemKey, List<AppKey>, Place) -> Boolean = { _, _, _ -> false },
+    val mergeGroup: (List<AppKey>, ItemKey) -> Boolean = { _, _ -> false },
     val renameFolder: (FolderKey, String) -> Unit,
     val startEditing: () -> Unit,
     val finishEditing: () -> Unit,

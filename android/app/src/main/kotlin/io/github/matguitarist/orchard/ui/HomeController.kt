@@ -63,6 +63,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
 
     var drag by mutableStateOf<DragState?>(null)
     var settling by mutableStateOf<Settling?>(null)
+    /** The apps that rode along with a dropped one, flying to their places (S-057). */
+    var landing by mutableStateOf<List<Settling>>(emptyList())
     var extraPage by mutableStateOf(false)
     var iconMenu by mutableStateOf<IconHit?>(null)
     var editMenu by mutableStateOf(false)
@@ -195,6 +197,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         when {
             r != null -> LayoutPlanner.resizeWidget(layout, r.key, r.size) ?: layout
             d == null || t == null -> layout
+            d.extras.isNotEmpty() -> LayoutPlanner.moveGroup(layout, d.key, d.extraKeys, t) ?: layout
             else -> LayoutPlanner.move(layout, d.key, t) ?: layout
         }
     }
@@ -225,7 +228,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     val pageCount: Int get() = shown.pageCount + if (extraPage && drag != null && shown.pageCount == layout.pageCount) 1 else 0
 
     /** Items drawn by the drag layer instead of in their place. */
-    val hidden: Set<ItemKey> get() = setOfNotNull(drag?.key, settling?.key)
+    val hidden: Set<ItemKey> get() = setOfNotNull(drag?.key, settling?.key) + drag?.extraKeys.orEmpty() + landing.map { it.key }
 
     /** Whether [key] can be drawn: an app that's installed and readable, or a folder that exists. */
     fun drawable(key: ItemKey, l: HomeLayout = layout) = when (key) {
@@ -259,7 +262,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     fun retarget(d: DragState) {
         val g = geometry
         val center = d.finger - d.grab + Offset(g.icon / 2, g.icon / 2)
-        val over = if (d.key is AppKey) itemUnder(center, shown, exclude = d.key, MERGE_REACH) else null
+        val carried = setOf(d.key) + d.extraKeys
+        val over = if (d.key is AppKey) itemUnder(center, shown, exclude = carried, MERGE_REACH) else null
         if (over != null) {
             // Nothing moves aside while the app hovers over another (S-012).
             d.hover = over
@@ -275,14 +279,14 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         }
         d.hover = null
         // Near an item but not on its middle: maybe on the way there, so nothing moves yet.
-        if (d.key !is WidgetKey && itemUnder(center, shown, exclude = d.key, NEUTRAL_REACH) != null) {
+        if (d.key !is WidgetKey && itemUnder(center, shown, exclude = carried, NEUTRAL_REACH) != null) {
             d.pending = null
             return
         }
         val dock = layout.dock
         val next = if (g.overDock(center) && d.key !is WidgetKey) {
-            val fromDock = dock.any { it.key == d.key }
-            Place.Dock(g.dockSlotNear(center.x, if (fromDock) dock.size else dock.size + 1))
+            val staying = dock.count { it.key !in carried }
+            Place.Dock(g.dockSlotNear(center.x, staying + 1))
         } else {
             val (x, y) = g.cellNear(center)
             Place.Cell(pager.currentPage, x, y)
@@ -322,16 +326,16 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         }
     }
 
-    private fun itemUnder(center: Offset, l: HomeLayout, exclude: ItemKey, within: Float): ItemKey? {
+    private fun itemUnder(center: Offset, l: HomeLayout, exclude: Set<ItemKey>, within: Float): ItemKey? {
         val g = geometry
         val reach = g.icon * within
         fun near(topLeft: Offset) = (topLeft + Offset(g.icon / 2, g.icon / 2) - center).getDistance() < reach
         if (g.overDock(center)) {
-            return l.dock.firstOrNull { it.key != exclude && drawable(it.key, l) && near(g.dockIcon((it.place as Place.Dock).slot, l.dock.size)) }?.key
+            return l.dock.firstOrNull { it.key !in exclude && drawable(it.key, l) && near(g.dockIcon((it.place as Place.Dock).slot, l.dock.size)) }?.key
         }
         return l.page(pager.currentPage).firstOrNull {
             val cell = it.place as Place.Cell
-            it.key !is WidgetKey && it.key != exclude && drawable(it.key, l) && near(g.cellIcon(cell.x, cell.y))
+            it.key !is WidgetKey && it.key !in exclude && drawable(it.key, l) && near(g.cellIcon(cell.x, cell.y))
         }?.key
     }
 
@@ -366,22 +370,81 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
                 return
             }
         }
+        val extras = d.extraKeys
         if (d.armed && hover != null && d.key is AppKey) {
             val dest = topLeftOf(hover, before)
-            if (actions.merge(d.key, hover)) {
+            val merged = if (extras.isEmpty()) actions.merge(d.key, hover) else actions.mergeGroup(listOf(d.key) + extras, hover)
+            if (merged) {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                // The app sinks into the folder.
+                // The apps sink into the folder.
                 dest?.let { fly(d, it, accepted = true) }
+                land(d, before) { dest }
                 return
             }
         }
         // Lifted before resting: it lands where the finger is.
         val target = d.pending ?: d.target
-        val accepted = target != null && actions.move(d.key, target)
-        val after = if (accepted) LayoutPlanner.move(before, d.key, target) ?: before else before
+        val accepted = target != null && if (extras.isEmpty()) actions.move(d.key, target) else actions.moveGroup(d.key, extras, target)
+        val after = when {
+            !accepted -> before
+            extras.isEmpty() -> LayoutPlanner.move(before, d.key, target) ?: before
+            else -> LayoutPlanner.moveGroup(before, d.key, extras, target) ?: before
+        }
         if (!accepted && target is Place.Dock) haptics.performHapticFeedback(HapticFeedbackType.Reject)
         // The icon flies to its cell; a refused drop springs back with a bounce.
         topLeftOf(d.key, after)?.let { fly(d, it, accepted) }
+        land(d, before) { topLeftOf(it, after) }
+    }
+
+    /** Where the [index]th app riding along sits under the dragged one: a little down and to the right (S-057). */
+    fun stackSpot(d: DragState, index: Int): Offset = d.finger - d.grab + Offset(1f, 1f) * (geometry.icon * STACK_STEP * (index + 1))
+
+    /**
+     * Another finger tapped [point] while an app is held (S-057): the app there joins it, as on iOS. Only apps
+     * ride along, and only with an app.
+     */
+    fun join(point: Offset) {
+        val d = drag ?: return
+        if (d.key !is AppKey || d.hover != null) return
+        val carried = setOf(d.key) + d.extraKeys
+        val app = hitAt(point, shown, exclude = carried)?.let { hit -> (hit.key as? AppKey)?.let { it to hit.topLeft } } ?: return
+        val joining = Joining(app.first, app.second)
+        d.extras += joining
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        scope.launch { joining.progress.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
+        retarget(d)
+    }
+
+    /** The apps that rode along fly from the stack to [destOf] their places, or back where they were if it has none. */
+    private fun land(d: DragState, before: HomeLayout, destOf: (AppKey) -> Offset?) {
+        val flights = d.extras.mapIndexedNotNull { i, j ->
+            val dest = destOf(j.key) ?: topLeftOf(j.key, before) ?: return@mapIndexedNotNull null
+            Settling(j.key, Animatable(stackSpot(d, i), Offset.VectorConverter)) to dest
+        }
+        if (flights.isEmpty()) return
+        landing = flights.map { it.first }
+        flights.forEach { (flight, dest) ->
+            scope.launch {
+                flight.position.animateTo(dest, spring(dampingRatio = 0.85f, stiffness = 500f))
+                landing = landing - flight
+            }
+        }
+    }
+
+    /** The item drawn under [point] in [l], or null over the wallpaper; [exclude] are being carried. */
+    private fun hitAt(point: Offset, l: HomeLayout, exclude: Set<ItemKey> = emptySet()): IconHit? {
+        l.dock.forEach { item ->
+            val topLeft = geometry.dockIcon((item.place as Place.Dock).slot, l.dock.size)
+            if (item.key !in exclude && drawable(item.key, l) && geometry.iconRect(topLeft).contains(point)) return IconHit(item.key, topLeft)
+        }
+        if (pager.currentPageOffsetFraction != 0f) return null
+        l.page(pager.currentPage).forEach { item ->
+            val cell = item.place as Place.Cell
+            val topLeft = geometry.cellIcon(cell.x, cell.y)
+            val (columns, rows) = l.spanOf(item.key)
+            if (item.key !in exclude && drawable(item.key, l) && geometry.itemRect(topLeft, columns, rows).contains(point)) return IconHit(item.key, topLeft)
+        }
+        return null
     }
 
     private fun fly(d: DragState, dest: Offset, accepted: Boolean) {
@@ -397,21 +460,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     val gestures = object : HomeGestureHandler {
         override val enabled get() = !overlayOpen && libraryShare() < 0.02f
         override val editing get() = this@HomeController.editing
-        override fun iconAt(point: Offset): IconHit? {
-            val l = layout
-            l.dock.forEach { item ->
-                val topLeft = geometry.dockIcon((item.place as Place.Dock).slot, l.dock.size)
-                if (drawable(item.key) && geometry.iconRect(topLeft).contains(point)) return IconHit(item.key, topLeft)
-            }
-            if (pager.currentPageOffsetFraction != 0f) return null
-            l.page(pager.currentPage).forEach { item ->
-                val cell = item.place as Place.Cell
-                val topLeft = geometry.cellIcon(cell.x, cell.y)
-                val (columns, rows) = l.spanOf(item.key)
-                if (drawable(item.key) && geometry.itemRect(topLeft, columns, rows).contains(point)) return IconHit(item.key, topLeft)
-            }
-            return null
-        }
+        override fun iconAt(point: Offset): IconHit? = hitAt(point, layout)
         override fun isControl(point: Offset): Boolean {
             if (!this@HomeController.editing) return false
             if (geometry.inChrome(point)) return true
@@ -440,6 +489,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         override fun onDragStart(hit: IconHit, touched: Offset, finger: Offset) = startDrag(hit.key, touched - hit.topLeft, finger)
         override fun onDrag(finger: Offset) = dragTo(finger)
         override fun onDragEnd() = drop()
+        override fun onTapWhileDragging(point: Offset) = join(point)
         override fun onTapWallpaper() = actions.finishEditing()
         // Between the top bar and the page dots: a double tap on the Search pill or the dock isn't one.
         override fun onDoubleTapWallpaper(point: Offset) {
@@ -478,5 +528,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         const val MERGE_REACH = 0.32f
         /** Closer than this, but not within [MERGE_REACH], the others stay put: the app may be heading for the middle. */
         const val NEUTRAL_REACH = 0.6f
+        /** How far each app riding along sits from the one above it, in icon sizes (S-057). */
+        const val STACK_STEP = 0.07f
     }
 }

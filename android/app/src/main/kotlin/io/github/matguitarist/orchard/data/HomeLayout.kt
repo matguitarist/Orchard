@@ -206,16 +206,56 @@ object LayoutPlanner {
         }
         val without = if (fromFolder) takeFromFolder(layout, key) else lift(layout, key)
         return when (target) {
-            is Place.Dock -> {
-                val dock = without.dock.map { it.key }
-                if (dock.size >= DOCK_SLOTS) return null
-                val order = dock.toMutableList().apply { add(target.slot.coerceIn(0, dock.size), key) }
-                without.copy(
-                    items = without.items.filter { it.place !is Place.Dock } + order.mapIndexed { slot, k -> HomeItem(k, Place.Dock(slot)) },
-                )
-            }
+            is Place.Dock -> intoDock(without, key, target.slot)
             is Place.Cell -> if (key is WidgetKey) placeWidget(without, key, target.page, target) else insert(without, key, target)
         }
+    }
+
+    /** Puts [key], already lifted, in the dock at [slot]; the ones from there move right. Null when the dock is full. */
+    private fun intoDock(layout: HomeLayout, key: ItemKey, slot: Int): HomeLayout? {
+        val dock = layout.dock.map { it.key }
+        if (dock.size >= DOCK_SLOTS) return null
+        val order = dock.toMutableList().apply { add(slot.coerceIn(0, dock.size), key) }
+        return layout.copy(
+            items = layout.items.filter { it.place !is Place.Dock } + order.mapIndexed { s, k -> HomeItem(k, Place.Dock(s)) },
+        )
+    }
+
+    /**
+     * Several apps carried together (S-057): [lead] lands on [target] as [move] puts it, and [others] follow it
+     * in the order they joined: on a page, each in the cell after the one before, pushing the others on as a drop
+     * does; in the dock, each in the slot after. They all leave their own places first, cells left empty.
+     * Null when the dock hasn't room for them all.
+     */
+    fun moveGroup(layout: HomeLayout, lead: ItemKey, others: List<AppKey>, target: Place): HomeLayout? = onShown(layout) { l ->
+        val rest = others.filter { it != lead }.distinct()
+        if (rest.isEmpty()) return@onShown moveShown(l, lead, target)
+        if (lead is WidgetKey) return@onShown null
+        var out = rest.fold(l) { acc, k -> if (acc.folderOf(k) != null) takeFromFolder(acc, k) else lift(acc, k) }
+        if (target is Place.Dock && out.dock.count { it.key != lead } + 1 + rest.size > DOCK_SLOTS) return@onShown null
+        out = moveShown(out, lead, target) ?: return@onShown null
+        var prev = out.placeOf(lead) ?: return@onShown null
+        for (k in rest) {
+            out = when (val p = prev) {
+                is Place.Dock -> intoDock(out, k, p.slot + 1)
+                is Place.Cell -> insert(out, k, out.grid.cellAt(p.page * out.grid.cells + out.grid.index(p) + 1))
+            } ?: return@onShown null
+            prev = out.placeOf(k) ?: return@onShown null
+        }
+        out
+    }
+
+    /**
+     * Several apps dropped together on an app or a folder (S-057): the first makes the folder or joins it
+     * ([mergeIntoFolder]), and the rest go in after it, in order. Null when the first can't.
+     */
+    fun mergeGroup(layout: HomeLayout, apps: List<AppKey>, onto: ItemKey, categoryOf: (AppKey) -> Category): HomeLayout? {
+        val group = apps.filter { it != onto }.distinct()
+        val first = group.firstOrNull() ?: return null
+        var out = mergeIntoFolder(layout, first, onto, categoryOf) ?: return null
+        val folder = out.folderOf(first) ?: return null
+        for (app in group.drop(1)) out = mergeIntoFolder(out, app, folder, categoryOf) ?: out
+        return out
     }
 
     /**

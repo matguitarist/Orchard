@@ -75,6 +75,8 @@ fun OrchardRoot(
                     open = model::open,
                     move = model::move,
                     merge = model::merge,
+                    moveGroup = model::moveGroup,
+                    mergeGroup = model::mergeGroup,
                     reorderInFolder = model::reorderInFolder,
                     renameFolder = model::renameFolder,
                     startEditing = model::startEditing,

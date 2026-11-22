@@ -307,6 +307,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Drops [app] on an app or a folder (S-012): a folder named after their category, or one more app in it. */
     fun merge(app: AppKey, onto: ItemKey): Boolean = change { LayoutPlanner.mergeIntoFolder(it, app, onto, ::categoryOf) }
 
+    /** Several apps carried together (S-057): [lead] lands on [target], [others] after it. False when refused. */
+    fun moveGroup(lead: ItemKey, others: List<AppKey>, target: Place): Boolean = change { LayoutPlanner.moveGroup(it, lead, others, target) }
+
+    /** Several apps dropped together on an app or a folder (S-057). */
+    fun mergeGroup(apps: List<AppKey>, onto: ItemKey): Boolean = change { LayoutPlanner.mergeGroup(it, apps, onto, ::categoryOf) }
+
     /** Edit Pages (S-020): hides and reorders pages; edit mode goes on. */
     fun arrangePages(order: List<Int>, shown: Set<Int>) {
         change { LayoutPlanner.arrangePages(it, order, shown) }

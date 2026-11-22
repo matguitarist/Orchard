@@ -580,6 +580,17 @@ Acceptance:
 Checked 2026-11-21 on the Pixel 7: Calendar dropped on an empty row and Contacts dropped into Calendar's old cell moved nothing else; Gmail dropped on Files made a folder and left its own cell empty.
 Status: done
 
+### S-057 Move several apps at once
+As the user, while I hold one app in edit mode I tap others with another finger, and they all move together.
+Screens: home
+Depends: S-007, S-012, S-056
+Acceptance:
+- [unit] The apps riding along land after the one held, in the order they were tapped: on a page each takes the next cell and pushes the others on, as a drop does; in the dock only when there's room for all. Their own cells are left empty.
+- [unit] Dropped on an app they make one folder with it; on a folder they all join it, in order.
+- [live] A tap with a second finger on an app, while another is held, flies it under the held one with a count badge; folders, widgets and shortcuts don't join. The second finger never turns the page or opens an app.
+Checked 2026-11-22 on the Pixel 7 (two fingers sent through a virtual touch screen, `uinput`): holding iOS 26 icon pack and tapping Calendar and Phone (from the dock) showed a stack with 3; dropped on an empty row, the three landed side by side and the dock closed up. Holding Phone, tapping Calendar and dropping on Social put both in the folder (dark). Light and dark; no new text.
+Status: done
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.
