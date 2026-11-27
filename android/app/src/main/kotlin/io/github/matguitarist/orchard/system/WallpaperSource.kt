@@ -3,6 +3,7 @@ package io.github.matguitarist.orchard.system
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
@@ -35,7 +36,12 @@ object WallpaperSource {
             val scale = screenH.toFloat() / h
             val bitmap = drawable.toBitmap((w * scale).toInt().coerceAtLeast(1), screenH)
             Log.i(TAG, "wallpaper read: ${bitmap.width}x${bitmap.height}")
-            bitmap.asImageBitmap()
+            // A hardware bitmap, which stays on the GPU: a CPU bitmap was uploaded again (10 MB, up to 50 ms) as the
+            // panning wallpaper was drawn, on every frame while mutable and after every pause once immutable.
+            val image = (bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap.copy(Bitmap.Config.ARGB_8888, false)).asImageBitmap()
+            // The glass blurs a CPU copy, made here rather than on the main thread.
+            GlassBlur.prepare(image, bitmap)
+            image
         } catch (e: SecurityException) {
             Log.w(TAG, "wallpaper refused", e)
             null

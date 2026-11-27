@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import androidx.compose.runtime.compositionLocalOf
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -60,9 +61,11 @@ fun BuiltInWidgetContent(widget: BuiltInWidget, size: WidgetSize, dark: Boolean,
 @Composable
 fun ClockWidget(size: WidgetSize, dark: Boolean, clear: Boolean, metrics: HomeMetrics, modifier: Modifier) {
     val analog = size != WidgetSize.Medium
-    // The dial ticks every second; the numbers every minute.
-    val now by produceState(LocalDateTime.now(), analog) {
-        while (true) {
+    val live = LocalWidgetsLive.current
+    // The dial ticks every second; the numbers every minute; neither while hidden (a closed Today View).
+    val now by produceState(LocalDateTime.now(), analog, live) {
+        value = LocalDateTime.now()
+        while (live) {
             val t = LocalDateTime.now()
             value = t
             delay(if (analog) 1000L - t.nano / 1_000_000 else (60 - t.second) * 1000L - t.nano / 1_000_000)
@@ -82,12 +85,12 @@ fun ClockWidget(size: WidgetSize, dark: Boolean, clear: Boolean, metrics: HomeMe
     val spoken = timeFormat.format(now) + ", " + dateFormat.format(now)
     Box(modifier.background(background).clearAndSetSemantics { contentDescription = spoken }) {
         if (size == WidgetSize.Small) {
-            val measurer = rememberTextMeasurer()
+            val measurer = rememberTextMeasurer(cacheSize = DIAL_TEXTS)
             Canvas(Modifier.fillMaxSize().padding((10 * metrics.scale).dp)) { drawDial(ClockHands.at(now.hour, now.minute, now.second), ink, dark || clear, measurer) }
         } else if (size != WidgetSize.Medium) {
             val s = metrics.scale
             val fontScale = LocalDensity.current.fontScale
-            val measurer = rememberTextMeasurer()
+            val measurer = rememberTextMeasurer(cacheSize = DIAL_TEXTS)
             Column(Modifier.fillMaxSize().padding((18 * s).dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 Canvas(Modifier.weight(1f).fillMaxWidth()) { drawDial(ClockHands.at(now.hour, now.minute, now.second), ink, dark || clear, measurer) }
                 Text(
@@ -149,6 +152,12 @@ private fun DrawScope.drawDial(hands: ClockHands, ink: Color, dark: Boolean, mea
     drawCircle(Accent, r * 0.045f, c)
     drawCircle(if (dark) Color.Black else Color.White, r * 0.018f, c)
 }
+
+/** The dial's twelve numbers, all kept measured: the default cache of 8 measured most of them again on every tick. */
+private const val DIAL_TEXTS = 16
+
+/** False where widgets are built but hidden (a closed Today View): their clocks stop ticking. */
+val LocalWidgetsLive = compositionLocalOf { true }
 
 /** The second hand and the date: the orange iOS's Clock uses, a common clock accent. */
 private val Accent = Color(0xFFFF9500)

@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +65,8 @@ fun GlassPlatter(
                 origin = it.positionInRoot()
                 rootSize = it.findRootCoordinates().size
             }
-            .then(if (clip) Modifier.maskClip(shape) else Modifier),
+            // A rounded rectangle or capsule the GPU clips by itself; only continuous corners need the mask layer.
+            .then(if (!clip) Modifier else if (shape is CornerBasedShape) Modifier.clip(shape) else Modifier.maskClip(shape)),
     ) {
         if (glass && rootSize != IntSize.Zero) {
             // Compose's blur radius as a Gaussian sigma, as BlurEffect converts it.
@@ -119,7 +122,9 @@ fun WallpaperCopy(wallpaper: ImageBitmap, wallpaperX: () -> Float, modifier: Mod
     val zoom = LocalWallpaperZoom.current
     Canvas(modifier) {
         val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), IntSize(size.width.toInt(), size.height.toInt()), wallpaperX(), zoom.scale.value)
-        drawImage(wallpaper, dstOffset = crop.offset, dstSize = crop.size, filterQuality = FilterQuality.Medium)
+        // Bilinear: the copy is already the screen's height, so mipmaps (Medium) add nothing, and on a hardware
+        // bitmap they cost a pass on every frame.
+        drawImage(wallpaper, dstOffset = crop.offset, dstSize = crop.size, filterQuality = FilterQuality.Low)
     }
 }
 

@@ -65,6 +65,11 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    // Names each composable in the benchmark's traces (with fullTracing.enable), to find what recomposes in a slow frame.
+    "benchmarkImplementation"("androidx.compose.runtime:runtime-tracing")
+    // Packaged, not side-loaded: Android 17 refuses to load the side-loaded copy (a writable file).
+    "benchmarkImplementation"("androidx.tracing:tracing-perfetto:1.0.1")
+    "benchmarkImplementation"("androidx.tracing:tracing-perfetto-binary:1.0.1")
     testImplementation("junit:junit:4.13.2")
     // Android's own org.json, for the unit tests of the layout backup (S-044); the app uses the phone's.
     testImplementation("org.json:json:20250517")

@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -26,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -80,17 +83,19 @@ fun PagePill(
         },
         contentAlignment = Alignment.Center,
     ) {
-        Crossfade(showDots, animationSpec = tween(200), label = "pill") { dots ->
-            val shape = RoundedCornerShape(50)
-            Box(
-                if (dots) Modifier else Modifier.clip(shape).clickable(onClick = onSearch),
-                contentAlignment = Alignment.Center,
-            ) {
-                val width = if (dots) metrics.dotsWidth(pageCount) else metrics.pillWidth
-                val height = if (dots) metrics.dotsHeight else metrics.pillHeight
-                GlassPlatter(wallpaper, wallpaperX, frosted, dark, shape, metrics.clearGlass, Modifier.width(width).height(height))
-                if (dots) Dots(pageCount, position, onPage, metrics) else SearchLabel(search, metrics)
-            }
+        // One glass that morphs from the pill into the dots, as on iOS: only its size moves and its contents fade,
+        // so a swipe's first frames don't build a second platter and its layers.
+        val shape = RoundedCornerShape(50)
+        val width by animateDpAsState(if (showDots) metrics.dotsWidth(pageCount) else metrics.pillWidth, tween(MORPH_MS), label = "pillWidth")
+        val height by animateDpAsState(if (showDots) metrics.dotsHeight else metrics.pillHeight, tween(MORPH_MS), label = "pillHeight")
+        val dots by animateFloatAsState(if (showDots) 1f else 0f, tween(MORPH_MS), label = "pillDots")
+        Box(
+            if (showDots) Modifier else Modifier.clip(shape).clickable(onClick = onSearch),
+            contentAlignment = Alignment.Center,
+        ) {
+            GlassPlatter(wallpaper, wallpaperX, frosted, dark, shape, metrics.clearGlass, Modifier.width(width).height(height))
+            if (dots < 1f) Box(Modifier.graphicsLayer { alpha = 1f - dots }) { SearchLabel(search, metrics) }
+            if (dots > 0f) Box(Modifier.graphicsLayer { alpha = dots }) { Dots(pageCount, position, onPage, metrics) }
         }
     }
 }
@@ -128,6 +133,7 @@ private fun Dots(pageCount: Int, position: () -> Float, onPage: (Int) -> Unit, m
     }
 }
 
+private const val MORPH_MS = 200
 private val PillInk = Color.White.copy(alpha = 0.85f)
 
 /** A magnifying glass: a ring and a short handle down to the right. */

@@ -1,5 +1,10 @@
 package io.github.matguitarist.orchard.ui
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import android.appwidget.AppWidgetHostView
 import android.view.View
 import androidx.activity.compose.BackHandler
@@ -68,8 +73,14 @@ fun TodayView(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop:
     val reveal = c.today
     // Built the first time it opens, then kept while closed (not placed, so not drawn or touched): opening it again
     // doesn't rebuild every widget, which took a frame or two each time.
+    // It is built ahead, once the first page rests (where it opens from), so its first open isn't a frame of 10 ms.
     var built by remember { mutableStateOf(false) }
     if (reveal.isOpen) built = true
+    LaunchedEffect(Unit) {
+        snapshotFlow { c.pager.currentPage == 0 && !c.pager.isScrollInProgress }.first { it }
+        delay(PREBUILD_DELAY_MS)
+        built = true
+    }
     if (!built) return
     val s = metrics.scale
     val widgets = Today.widgets(c.layout)
@@ -105,7 +116,8 @@ fun TodayView(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop:
                     }
                     Spacer(Modifier.height((8 * s).dp))
                 }
-                TodayColumn(c, widgets, look, metrics)
+                // Its clocks tick only while it shows.
+                CompositionLocalProvider(LocalWidgetsLive provides reveal.isOpen) { TodayColumn(c, widgets, look, metrics) }
                 Spacer(Modifier.height((20 * s).dp))
                 if (!reveal.editing) GlassCapsuleButton(stringResource(R.string.edit), look, metrics, onClick = { reveal.editing = true })
             }
@@ -196,3 +208,6 @@ private fun TodayWidget(c: HomeController, widget: Widget, look: GlassLook, metr
         }
     }
 }
+
+/** How long the first page rests before the Today View is built behind it. */
+private const val PREBUILD_DELAY_MS = 600L

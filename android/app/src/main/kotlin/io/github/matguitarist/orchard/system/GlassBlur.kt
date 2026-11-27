@@ -13,7 +13,17 @@ import kotlin.math.sqrt
  */
 object GlassBlur {
     private var source: ImageBitmap? = null
+    /** The wallpaper at half size, in memory the CPU can read: the wallpaper itself lives on the GPU. */
+    private var half: Bitmap? = null
     private val blurred = HashMap<Float, Bitmap>()
+
+    /** Readies [wallpaper] for blurring from [pixels], a CPU copy of it, off the main thread. */
+    @Synchronized
+    fun prepare(wallpaper: ImageBitmap, pixels: Bitmap) {
+        source = wallpaper
+        blurred.clear()
+        half = Bitmap.createScaledBitmap(pixels, (pixels.width / 2).coerceAtLeast(1), (pixels.height / 2).coerceAtLeast(1), true)
+    }
 
     /** How much smaller the copy is: the blur hides it, and a light blur needs more pixels. */
     fun downscale(sigmaPx: Float): Int = (sigmaPx / 2f).roundToInt().coerceIn(2, 4)
@@ -22,19 +32,22 @@ object GlassBlur {
     @Synchronized
     fun of(wallpaper: ImageBitmap, sigmaPx: Float): Bitmap {
         if (source !== wallpaper) {
-            source = wallpaper
-            blurred.clear()
+            val android = wallpaper.asAndroidBitmap()
+            val readable = if (android.config == Bitmap.Config.HARDWARE) android.copy(Bitmap.Config.ARGB_8888, false) else android
+            prepare(wallpaper, readable)
         }
         return blurred.getOrPut(sigmaPx) {
-            val src = wallpaper.asAndroidBitmap().let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
+            val src = half!!
             val scale = downscale(sigmaPx)
-            val w = (src.width / scale).coerceAtLeast(1)
-            val h = (src.height / scale).coerceAtLeast(1)
-            val small = Bitmap.createScaledBitmap(src, w, h, true)
+            val w = (src.width * 2 / scale).coerceAtLeast(1)
+            val h = (src.height * 2 / scale).coerceAtLeast(1)
+            val small = if (w == src.width && h == src.height) src else Bitmap.createScaledBitmap(src, w, h, true)
             val pixels = IntArray(w * h)
             small.getPixels(pixels, 0, w, 0, 0, w, h)
             gaussian(pixels, w, h, sigmaPx / scale)
-            Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+            // On the GPU for good: a CPU bitmap was uploaded again whenever a platter showed after a pause.
+            val blurredCopy = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+            blurredCopy.copy(Bitmap.Config.HARDWARE, false)?.also { blurredCopy.recycle() } ?: blurredCopy
         }
     }
 

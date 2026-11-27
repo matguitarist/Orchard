@@ -61,6 +61,7 @@ class IconRenderer(private val context: Context) {
     private fun badged(icon: Bitmap, user: UserHandle, size: Int): Bitmap {
         if (user == Process.myUserHandle()) return icon
         return context.packageManager.getUserBadgedIcon(BitmapDrawable(context.resources, icon), user).toBitmap(size, size)
+            .also { if (it !== icon) icon.recycle() }
     }
 
     /** A pack's own icon, as it drew it. */
@@ -89,6 +90,7 @@ class IconRenderer(private val context: Context) {
         icon.setBounds(left.roundToInt(), top.roundToInt(), (left + size * k).roundToInt(), (top + size * k).roundToInt())
         icon.draw(canvas)
         canvas.drawPath(shapePath(style.shape, size.toFloat()).apply { fillType = Path.FillType.INVERSE_WINDING }, clear)
+        drawn.recycle()
         return out
     }
 
@@ -110,12 +112,14 @@ class IconRenderer(private val context: Context) {
         val layer = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val layerCanvas = Canvas(layer)
         layerCanvas.drawBitmap(app, offset, offset, null)
+        app.recycle()
         frame.mask?.let(pack::drawable)?.let { mask ->
             val cut = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
-            layerCanvas.drawBitmap(plain(mask, size), 0f, 0f, cut)
+            plain(mask, size).let { layerCanvas.drawBitmap(it, 0f, 0f, cut); it.recycle() }
         }
         frame.back?.let(pack::drawable)?.let { it.setBounds(0, 0, size, size); it.draw(canvas) }
         canvas.drawBitmap(layer, 0f, 0f, null)
+        layer.recycle()
         frame.upon?.let(pack::drawable)?.let { it.setBounds(0, 0, size, size); it.draw(canvas) }
         return out
     }
@@ -127,6 +131,7 @@ class IconRenderer(private val context: Context) {
     private fun drawOnPlate(canvas: Canvas, icon: Drawable, size: Int, style: IconStyle, dark: Boolean) {
         val probe = icon.toBitmap(PROBE, PROBE, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(PROBE * PROBE).also { probe.getPixels(it, 0, PROBE, 0, 0, PROBE, PROBE) }
+        probe.recycle()
         val full = IconPlate.fillsSquare(pixels, PROBE, PROBE)
         val inset = if (full) -size / 50 else ((1 - IconPlate.SCALE) * size / 2).toInt()
         val glyph = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
@@ -144,6 +149,7 @@ class IconRenderer(private val context: Context) {
             }
             IconLook.Clear -> canvas.drawBitmap(glyph.mapPixels(IconColors::clearGlyph), 0f, 0f, null)
         }
+        glyph.recycle()
     }
 
     /**
@@ -157,21 +163,23 @@ class IconRenderer(private val context: Context) {
             d.setBounds(-spill, -spill, size + spill, size + spill)
             d.draw(Canvas(it))
         }
+        // Each layer is drawn, then freed at once: a phone's worth of icons otherwise fills native memory with them.
+        fun Canvas.drawOnce(b: Bitmap) { drawBitmap(b, 0f, 0f, null); b.recycle() }
         val mono = icon.monochrome
         when (style.look) {
             IconLook.Default, IconLook.Dark -> {
-                icon.background?.let { bg -> canvas.drawBitmap(if (dark) layer(bg).mapPixels(IconColors::darkPlate) else layer(bg), 0f, 0f, null) }
-                icon.foreground?.let { canvas.drawBitmap(layer(it), 0f, 0f, null) }
+                icon.background?.let { bg -> canvas.drawOnce(if (dark) layer(bg).mapPixels(IconColors::darkPlate) else layer(bg)) }
+                icon.foreground?.let { canvas.drawOnce(layer(it)) }
             }
             IconLook.Tinted -> {
                 canvas.drawColor(IconColors.tintedPlate(style.tint, dark))
                 val glyph = mono?.let { layer(it).mapPixels { p -> IconColors.tintMask(p, style.tint) } }
                     ?: icon.foreground?.let { layer(it).mapPixels { p -> IconColors.tintGlyph(p, style.tint) } }
-                glyph?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+                glyph?.let { canvas.drawOnce(it) }
             }
             IconLook.Clear -> {
                 val glyph = mono?.let { layer(it).mapPixels(IconColors::clearMask) } ?: icon.foreground?.let { layer(it).mapPixels(IconColors::clearGlyph) }
-                glyph?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+                glyph?.let { canvas.drawOnce(it) }
             }
         }
     }

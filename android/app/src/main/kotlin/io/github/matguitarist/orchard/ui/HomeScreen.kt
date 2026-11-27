@@ -35,20 +35,19 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TileMode
@@ -57,11 +56,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.round
-import io.github.matguitarist.orchard.R
+
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.AppLibrary
@@ -301,6 +299,9 @@ fun HomeScreen(
                 HorizontalPager(
                     pager,
                     Modifier.fillMaxSize(),
+                    // The pages on either side are built while the screen rests, not on a swipe's first frames, where
+                    // a page of icons and names took 10 ms to lay out and 14 ms to record.
+                    beyondViewportPageCount = 1,
                     userScrollEnabled = !c.pagerLocked,
                     flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.pageSettle),
                     overscrollEffect = remember { RubberBandOverscroll(c.today) },
@@ -347,80 +348,21 @@ fun HomeScreen(
                         .height(metrics.dockHeight)
                         .graphicsLayer { alpha = 1f - libraryShare() },
                 )
-                // The dock fades away on the App Library, and its icons stop answering there.
-                val dock = if (onLibrary) emptyList() else shown.dock
+                // The dock fades away on the App Library, and its icons stop answering there: they stay composed but
+                // unplaced, so coming back doesn't build them again.
+                val dock = shown.dock
                 dock.forEach { item ->
                     if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
                     key(item.key) {
                         val target = geometry.dockIcon((item.place as Place.Dock).slot, dock.size) - Offset(columnInset, 0f)
                         val position by animateIntOffsetAsState(target.round(), spring(stiffness = Spring.StiffnessMediumLow), label = "dock")
-                        Item(item.key, showLabel = false, Modifier.offset { position }.graphicsLayer { alpha = 1f - libraryShare() })
+                        Item(item.key, showLabel = false, Modifier.placedUnless { onLibrary }.offset { position }.graphicsLayer { alpha = 1f - libraryShare() })
                     }
                 }
 
-                if (editing) {
-                    // Beside the page dots and as high, each centered under the dock's outer column, whatever its text's width.
-                    val bottom = metrics.pillBottom + metrics.dotsHeight / 2 - 24.dp
-                    val column = Modifier.padding(bottom = bottom).width(metrics.editButtonCenter * 2)
-                    Box(Modifier.align(Alignment.BottomStart).then(column), contentAlignment = Alignment.Center) {
-                        GlassCapsuleButton(stringResource(R.string.edit), look, metrics, onClick = { c.editMenu = true }, height = metrics.dotsHeight)
-                    }
-                    Box(Modifier.align(Alignment.BottomEnd).then(column), contentAlignment = Alignment.Center) {
-                        GlassCapsuleButton(stringResource(R.string.done), look, metrics, onClick = actions.finishEditing, bold = true, height = metrics.dotsHeight)
-                    }
-                }
+                if (editing) EditModeButtons(c, look, metrics, onDone = actions.finishEditing)
 
-                // The item being dragged, or flying to where it was dropped: a little larger, without its label.
-                // Apps tapped with another finger ride along under it, with the count on top (S-057).
-                c.drag?.let { d ->
-                    CompositionLocalProvider(LocalLargeIcons provides largeIcons) {
-                        for (i in d.extras.indices.reversed()) {
-                            val j = d.extras[i]
-                            key(j.key) {
-                                ItemIcon(
-                                    c, j.key, look, metrics, showLabel = false, moves = null,
-                                    modifier = Modifier
-                                        .offset { (lerp(j.from, c.stackSpot(d, i), j.progress.value) - Offset(columnInset, 0f)).round() }
-                                        .graphicsLayer { val s = 1f + 0.1f * j.progress.value; scaleX = s; scaleY = s },
-                                )
-                            }
-                        }
-                        ItemIcon(
-                            c, d.key, look, metrics, showLabel = false, moves = null,
-                            modifier = Modifier
-                                .offset { (d.finger - d.grab - Offset(columnInset, 0f)).round() }
-                                .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
-                        )
-                        if (d.extras.isNotEmpty()) {
-                            // Centered on the dragged icon's top-right corner, as the notification badge sits.
-                            val box = metrics.notificationBadge * 4
-                            Box(
-                                Modifier
-                                    .offset { (d.finger - d.grab).round() + IntOffset((metrics.iconSize * 1.05f - box / 2).roundToPx(), (-metrics.iconSize * 0.05f - box / 2).roundToPx()) }
-                                    .size(box),
-                                contentAlignment = Alignment.Center,
-                            ) { NotificationBadge(d.extras.size + 1, metrics) }
-                        }
-                    }
-                }
-                c.landing.forEach { s ->
-                    key(s.key) {
-                        CompositionLocalProvider(LocalLargeIcons provides largeIcons) {
-                            ItemIcon(
-                                c, s.key, look, metrics, showLabel = false, moves = null,
-                                modifier = Modifier.offset { (s.position.value - Offset(columnInset, 0f)).round() },
-                            )
-                        }
-                    }
-                }
-                c.settling?.let { s ->
-                    CompositionLocalProvider(LocalLargeIcons provides largeIcons) {
-                        ItemIcon(
-                            c, s.key, look, metrics, showLabel = false, moves = null,
-                            modifier = Modifier.offset { (s.position.value - Offset(columnInset, 0f)).round() },
-                        )
-                    }
-                }
+                FlyingIcons(c, look, metrics, largeIcons, columnInset)
 
               }
                 FolderPanel(c, look, metrics, safeTop)
@@ -467,6 +409,12 @@ private fun HomePill(c: HomeController, editing: Boolean, look: GlassLook, metri
         metrics = metrics,
         modifier = modifier,
     )
+}
+
+/** Lays the content out but doesn't place it while [hidden] says so: not drawn, not touched, still composed. */
+private fun Modifier.placedUnless(hidden: () -> Boolean): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { if (!hidden()) placeable.place(0, 0) }
 }
 
 private const val DOTS_LINGER_MS = 900L
