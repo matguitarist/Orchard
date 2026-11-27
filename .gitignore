@@ -11,3 +11,4 @@ docs/screens/*.png
 tools/ios-reference/*.xcodeproj/
 docs/screens/light/
 docs/screens/dark/
+android/macrobenchmark/build/

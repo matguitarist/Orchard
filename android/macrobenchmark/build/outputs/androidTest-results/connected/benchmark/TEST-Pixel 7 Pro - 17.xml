@@ -1,9 +1,0 @@
-<?xml version='1.0' encoding='UTF-8' ?>
-<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T18:40:46" hostname="localhost">
-  <testsuite name="io.github.matguitarist.orchard.macrobenchmark.BaselineProfileGenerator" tests="1" failures="0" errors="0" skipped="0" time="124.785" timestamp="2026-11-21T18:40:46" hostname="localhost">
-    <properties>
-      <property name="device" value="34011FDH3004QT" />
-    </properties>
-    <testcase name="generate" classname="io.github.matguitarist.orchard.macrobenchmark.BaselineProfileGenerator" time="124.785" />
-  </testsuite>
-</testsuites>

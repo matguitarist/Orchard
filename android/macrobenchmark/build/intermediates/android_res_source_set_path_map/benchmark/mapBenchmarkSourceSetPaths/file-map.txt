@@ -1,8 +1,0 @@
-io.github.matguitarist.orchard.macrobenchmark-pngs-0 /Volumes/UserData/mathieu/Developer/Orchard/android/macrobenchmark/build/generated/res/pngs/benchmark
-io.github.matguitarist.orchard.macrobenchmark-updated_navigation_xml-1 /Volumes/UserData/mathieu/Developer/Orchard/android/macrobenchmark/build/generated/updated_navigation_xml/benchmark
-io.github.matguitarist.orchard.macrobenchmark-packageBenchmarkResources-2 /Volumes/UserData/mathieu/Developer/Orchard/android/macrobenchmark/build/intermediates/incremental/benchmark/packageBenchmarkResources/merged.dir
-io.github.matguitarist.orchard.macrobenchmark-packageBenchmarkResources-3 /Volumes/UserData/mathieu/Developer/Orchard/android/macrobenchmark/build/intermediates/incremental/benchmark/packageBenchmarkResources/stripped.dir
-io.github.matguitarist.orchard.macrobenchmark-benchmark-4 /Volumes/UserData/mathieu/Developer/Orchard/android/macrobenchmark/build/intermediates/merged_res/benchmark/mergeBenchmarkResources
-io.github.matguitarist.orchard.macrobenchmark-benchmark-5 /Volumes/UserData/mathieu/Developer/Orchard/android/macrobenchmark/src/benchmark/res
-io.github.matguitarist.orchard.macrobenchmark-main-6 /Volumes/UserData/mathieu/Developer/Orchard/android/macrobenchmark/src/main/res
-gradleHome-0 /Volumes/UserData/mathieu/.gradle
