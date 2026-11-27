@@ -591,6 +591,18 @@ Acceptance:
 Checked 2026-11-22 on the Pixel 7 (two fingers sent through a virtual touch screen, `uinput`): holding iOS 26 icon pack and tapping Calendar and Phone (from the dock) showed a stack with 3; dropped on an empty row, the three landed side by side and the dock closed up. Holding Phone, tapping Calendar and dropping on Social put both in the folder (dark). Light and dark; no new text.
 Status: done
 
+### S-058 Drag an app out of the App Library
+As the user, I hold an app in the App Library and drag it onto a page, the dock or a folder, as on iOS.
+Screens: app-library, home
+Depends: S-007, S-015, S-017
+Acceptance:
+- [unit] An app off the pages, hidden or not, dropped on a cell, the dock or an app lands there like any other and leaves the library-only list; a full dock still refuses it.
+- [unit] Add to Home Screen puts an app that isn't on the Home Screen on the first free cell, shown again if it was hidden.
+- [live] A long press still opens the category menu; moving the finger then closes it, starts edit mode and slides the library away to the last page, with the app under the finger. The same works from an opened tile and from App Library search, which close as the app lifts.
+- [live] The menu of an app that isn't on the Home Screen starts with Add to Home Screen.
+Checked 2026-11-27 on the Pixel 7 (input motionevent): Calculator dragged from the Utilities tile, Clock from search ("clock") and Files from the opened Utilities tile each landed where dropped; Add to Home Screen put Clock on page 1's first free cell. An app already on the Home Screen moves from where it was (Files left its folder). Menu checked in light and dark, English and French ("Ajouter à l’écran d’accueil").
+Status: done
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.

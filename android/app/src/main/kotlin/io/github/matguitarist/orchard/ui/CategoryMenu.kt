@@ -24,7 +24,16 @@ fun CategoryMenuOverlay(c: HomeController, menu: CategoryMenu, look: GlassLook, 
     Scrim(close)
     val current = c.apps[menu.app.key]?.category ?: menu.app.category
     val hidden = menu.app.key in c.layout.hidden
-    val rows = Category.entries.map { category ->
+    // As on iOS, an app that isn't on the Home Screen offers to go there (S-058).
+    val addRow = if (menu.app.key in c.layout.homeApps) emptyList() else listOf(
+        MenuRow(stringResource(R.string.library_add_to_home)) {
+            close()
+            c.libraryGroup = null
+            c.librarySearch = false
+            c.actions.addToHome(menu.app.key)
+        },
+    )
+    val rows = addRow + Category.entries.map { category ->
         MenuRow(categoryName(category, context), checked = category == current) {
             close()
             if (category != current) c.actions.chooseCategory(menu.app, category)

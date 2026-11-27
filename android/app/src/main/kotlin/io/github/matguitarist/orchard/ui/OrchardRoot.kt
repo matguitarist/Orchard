@@ -87,6 +87,7 @@ fun OrchardRoot(
                     lockScreen = io.github.matguitarist.orchard.system.LockService::lock,
                     setProfileLocked = model::setProfileLocked,
                     setHidden = model::setHidden,
+                    addToHome = model::addToHome,
                     chooseCategory = model::chooseCategory,
                     shortcutsOf = model::shortcutsOf,
                     allShortcuts = model::allShortcuts,

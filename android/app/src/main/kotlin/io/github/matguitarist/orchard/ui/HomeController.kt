@@ -82,6 +82,9 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var galleryForToday by mutableStateOf(false)
     /** The category menu of an app long-pressed in the App Library (S-017). */
     var categoryMenu by mutableStateOf<CategoryMenu?>(null)
+    /** An app picked up in the App Library (S-058): the library slides away under it, to the last page. */
+    var leavingLibrary by mutableStateOf(false)
+        private set
     /** The widget whose remove alert is open (S-023). */
     var removingWidget by mutableStateOf<WidgetKey?>(null)
     /** A widget's handle, held (S-022). */
@@ -180,6 +183,32 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         folderHandedOff = true
         scope.launch { folderZoom.animateTo(0f, Motion.folderClose) }
         startDrag(app, grab, finger)
+    }
+
+    /**
+     * The finger moved on after a long press opened an app's category menu in the App Library (S-058): the menu
+     * closes, edit mode starts, and the app rides under the finger to the last page, to land like any other.
+     * [touched] is where the finger came down on the library's smaller icon.
+     */
+    fun pickUpFromLibrary(menu: CategoryMenu, touched: Offset, finger: Offset) {
+        categoryMenu = null
+        // From an opened tile or the search list too: they close as the app lifts.
+        libraryGroup = null
+        librarySearch = false
+        val app = menu.app.key
+        if (!drawable(app)) return
+        val a = menu.anchor
+        val scale = if (a.width > 0f) geometry.icon / a.width else 1f
+        leavingLibrary = true
+        startDrag(app, (touched - a.topLeft) * scale, finger)
+        scope.launch {
+            try {
+                pager.animateScrollToPage(layout.pageCount - 1)
+            } finally {
+                leavingLibrary = false
+                drag?.let(::retarget)
+            }
+        }
     }
 
     /** The finger lifted after a hand-off: the drop lands, and the folder is gone. */
@@ -289,7 +318,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
             Place.Dock(g.dockSlotNear(center.x, staying + 1))
         } else {
             val (x, y) = g.cellNear(center)
-            Place.Cell(pager.currentPage, x, y)
+            // Still sliding away from the App Library: the last page is where it's heading.
+            Place.Cell(if (leavingLibrary) minOf(pager.currentPage, layout.pageCount - 1) else pager.currentPage, x, y)
         }
         d.pending = next.takeIf { it != d.target }
     }

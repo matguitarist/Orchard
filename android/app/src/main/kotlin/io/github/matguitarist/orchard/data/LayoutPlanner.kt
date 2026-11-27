@@ -92,6 +92,16 @@ object LayoutPlanner {
         return off.copy(hidden = off.hidden + app)
     }
 
+    /**
+     * The App Library menu's Add to Home Screen (S-058): the first free cell of the shown pages, with a page more
+     * when they're full. Already on a page, in the dock or in a folder: nothing changes.
+     */
+    fun addToHome(layout: HomeLayout, app: AppKey): HomeLayout {
+        if (app in layout.homeApps) return layout
+        val placed = onShown(layout) { placeNew(it, listOf(app), it.homeApps) }!!
+        return backOnHome(placed, listOf(app))
+    }
+
     /** Show App: back in its App Library tile. It stays off the pages, where the owner can drag it from there. */
     fun unhide(layout: HomeLayout, app: AppKey): HomeLayout = layout.copy(hidden = layout.hidden - app)
 
@@ -110,12 +120,20 @@ object LayoutPlanner {
      * - The dock holds [DOCK_SLOTS] items in order; a full dock refuses the drop (null).
      * Empty pages stay until edit mode ends ([compact]).
      */
-    fun move(layout: HomeLayout, key: ItemKey, target: Place): HomeLayout? = onShown(layout) { moveShown(it, key, target) }
+    fun move(layout: HomeLayout, key: ItemKey, target: Place): HomeLayout? = onShown(layout) { moveShown(it, key, target) }?.let { backOnHome(it, listOf(key)) }
+
+    /** Apps dragged out of the App Library onto a page, the dock or a folder are on the Home Screen again, and not hidden. */
+    private fun backOnHome(layout: HomeLayout, keys: List<ItemKey>): HomeLayout {
+        val apps = keys.filterIsInstance<AppKey>().filter { it in layout.offHome || it in layout.hidden }
+        if (apps.isEmpty()) return layout
+        return layout.copy(offHome = layout.offHome - apps.toSet(), hidden = layout.hidden - apps.toSet())
+    }
 
     private fun moveShown(layout: HomeLayout, key: ItemKey, target: Place): HomeLayout? {
         val fromFolder = key is AppKey && layout.folderOf(key) != null
         val item = layout.items.firstOrNull { it.key == key }
-        if (item == null && !fromFolder) return null
+        // An app that isn't placed yet comes from the App Library (S-058); anything else must be somewhere.
+        if (item == null && !fromFolder && key !is AppKey) return null
         if (item?.place == target) return layout
         if (key is WidgetKey && target !is Place.Cell) return null
         // Onto a taken cell of its own page: only the icons between that cell and the nearest gap make room.
@@ -148,7 +166,9 @@ object LayoutPlanner {
      * does; in the dock, each in the slot after. They all leave their own places first, cells left empty.
      * Null when the dock hasn't room for them all.
      */
-    fun moveGroup(layout: HomeLayout, lead: ItemKey, others: List<AppKey>, target: Place): HomeLayout? = onShown(layout) { l ->
+    fun moveGroup(layout: HomeLayout, lead: ItemKey, others: List<AppKey>, target: Place): HomeLayout? = moveGroupShown(layout, lead, others, target)?.let { backOnHome(it, listOf(lead) + others) }
+
+    private fun moveGroupShown(layout: HomeLayout, lead: ItemKey, others: List<AppKey>, target: Place): HomeLayout? = onShown(layout) { l ->
         val rest = others.filter { it != lead }.distinct()
         if (rest.isEmpty()) return@onShown moveShown(l, lead, target)
         if (lead is WidgetKey) return@onShown null
@@ -184,7 +204,10 @@ object LayoutPlanner {
      * become a folder in that app's place, named after their category ([categoryOf]; the target's wins, unless
      * it has none). Null when it can't: onto itself, or onto something that isn't on a page or in the dock.
      */
-    fun mergeIntoFolder(layout: HomeLayout, app: AppKey, onto: ItemKey, categoryOf: (AppKey) -> Category): HomeLayout? {
+    fun mergeIntoFolder(layout: HomeLayout, app: AppKey, onto: ItemKey, categoryOf: (AppKey) -> Category): HomeLayout? =
+        mergeShown(layout, app, onto, categoryOf)?.let { backOnHome(it, listOf(app)) }
+
+    private fun mergeShown(layout: HomeLayout, app: AppKey, onto: ItemKey, categoryOf: (AppKey) -> Category): HomeLayout? {
         if (onto == app || layout.folderOf(app) == onto) return null
         if (layout.items.none { it.key == onto }) return null
         val without = if (layout.folderOf(app) != null) takeFromFolder(layout, app) else lift(layout, app)

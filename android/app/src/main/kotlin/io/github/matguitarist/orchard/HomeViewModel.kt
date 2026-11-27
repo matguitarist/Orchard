@@ -331,6 +331,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         change { LayoutPlanner.removeFromHome(it, app) }
     }
 
+    /** The App Library menu's Add to Home Screen (S-058). */
+    fun addToHome(app: AppKey) {
+        change { LayoutPlanner.addToHome(it, app) }
+    }
+
     /** Hide App and Show App (S-043). */
     fun setHidden(app: AppKey, hidden: Boolean) {
         change { if (hidden) LayoutPlanner.hide(it, app) else LayoutPlanner.unhide(it, app) }

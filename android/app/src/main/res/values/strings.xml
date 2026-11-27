@@ -155,6 +155,7 @@
     <string name="phone_setting_languages">Languages</string>
     <string name="phone_setting_wallpaper">Wallpaper &amp; Style</string>
     <string name="phone_setting_about">About Phone</string>
+    <string name="library_add_to_home">Add to Home Screen</string>
     <string name="library_hide_app">Hide App</string>
     <string name="library_show_app">Show App</string>
     <string name="library_work">Work</string>

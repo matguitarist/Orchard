@@ -47,6 +47,8 @@ class HomeActions(
     val openSettings: (() -> Unit)?,
     /** Double-tap to lock: false when Orchard's accessibility switch is off. */
     val lockScreen: () -> Boolean = { false },
+    /** Puts an app from the App Library on the first free cell (S-058). */
+    val addToHome: (AppKey) -> Unit = {},
     /** Hides an app (true) or shows it again (S-043). */
     val setHidden: (AppKey, Boolean) -> Unit = { _, _ -> },
     /** Pauses or turns on the work profile, locks or unlocks the private space (S-042). */

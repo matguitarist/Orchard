@@ -145,7 +145,8 @@ fun HomeScreen(
     c.actions = actions
     c.customizing = customizing
     // The App Library is the page past the last one, out of reach in edit mode (S-015).
-    val pager = rememberPagerState { c.pageCount + if (c.editing) 0 else 1 }
+    // An app picked up there keeps it until the pages have slid back under it (S-058).
+    val pager = rememberPagerState { c.pageCount + if (c.editing && !c.leavingLibrary) 0 else 1 }
     c.pager = pager
     val libraryShare = remember(pager) { { (pager.currentPage + pager.currentPageOffsetFraction - (c.pageCount - 1)).coerceIn(0f, 1f) } }
     c.libraryShare = libraryShare
@@ -241,6 +242,8 @@ fun HomeScreen(
                 if (edge == 0) return@LaunchedEffect
                 while (true) {
                     delay(EDGE_HOLD_MS)
+                    // Still sliding away from the App Library.
+                    if (c.leavingLibrary) continue
                     val next = pager.currentPage + edge
                     if (next < 0) break
                     if (next >= pager.pageCount) {
@@ -270,7 +273,15 @@ fun HomeScreen(
                         // Up opens Search (S-049); down, from anywhere, the notification shade (S-010).
                         onSwipe = { up -> if (up) c.spotlight = true else NotificationShade.expand(context) },
                     )
-                    .homeGestures(c.gestures),
+                    .homeGestures(c.gestures)
+                    .libraryDrag(
+                        // On the library itself, an opened tile, or its search list.
+                        onLibrary = { onLibrary && !c.spotlight && c.pagesDraft == null && !c.widgetGallery },
+                        held = { c.categoryMenu },
+                        onPickUp = c::pickUpFromLibrary,
+                        onDrag = c::dragTo,
+                        onDragEnd = c::drop,
+                    ),
             ) {
               // Everything behind an open folder blurs and dims as it zooms open (S-013).
               val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f

@@ -136,6 +136,7 @@
     <string name="phone_setting_languages">Langues</string>
     <string name="phone_setting_wallpaper">Fond d’écran et style</string>
     <string name="phone_setting_about">À propos du téléphone</string>
+    <string name="library_add_to_home">Ajouter à l’écran d’accueil</string>
     <string name="library_hide_app">Masquer l’app</string>
     <string name="library_show_app">Ne plus masquer</string>
     <string name="library_work">Travail</string>

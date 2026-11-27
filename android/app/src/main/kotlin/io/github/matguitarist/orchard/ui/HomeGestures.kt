@@ -134,6 +134,67 @@ fun Modifier.homeGestures(handler: HomeGestureHandler): Modifier = pointerInput(
 }
 
 /**
+ * An app held in the App Library (S-058): the long press opens its category menu as before ([held] is that menu
+ * once it shows), and moving the finger past slop then picks the app up and carries it to the pages, as on iOS.
+ * Seen before the library's icons (Initial pass); nothing is consumed until the app is picked up.
+ */
+fun Modifier.libraryDrag(
+    onLibrary: () -> Boolean,
+    held: () -> CategoryMenu?,
+    onPickUp: (menu: CategoryMenu, touched: Offset, finger: Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDragEnd: () -> Unit,
+): Modifier = pointerInput(Unit) {
+    val slop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (!onLibrary() || held() != null) return@awaitEachGesture
+        val id = down.id
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@awaitEachGesture
+            if (!change.pressed) return@awaitEachGesture
+            // The menu opened during this touch, so it's this finger's app.
+            val menu = held() ?: continue
+            if ((change.position - down.position).getDistance() <= slop) continue
+            change.consume()
+            onPickUp(menu, down.position, change.position)
+            break
+        }
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+                val change = event.changes.firstOrNull { it.id == id } ?: break
+                if (!change.pressed) break
+                onDrag(change.position)
+            }
+        } finally {
+            onDragEnd()
+        }
+    }
+}
+
+/**
+ * A long press on an icon whose own clickable has none (an App Library tile's panel): [onLongPress] runs with the
+ * icon's bounds, and the rest of the touch is eaten so the icon doesn't open. [libraryDrag], an ancestor, still
+ * sees the moves first and can pick the app up.
+ */
+fun Modifier.longPressIcon(bounds: () -> androidx.compose.ui.geometry.Rect?, onLongPress: (androidx.compose.ui.geometry.Rect) -> Unit): Modifier = pointerInput(Unit) {
+    val slop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (withTimeoutOrNull(LONG_PRESS_MS) { liftedOrMoved(down.id, down.position, slop) } != null) return@awaitEachGesture
+        val r = bounds() ?: return@awaitEachGesture
+        onLongPress(r)
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            change.consume()
+            if (!change.pressed) return@awaitEachGesture
+        }
+    }
+}
+
+/**
  * A swipe up or down anywhere on a page (S-010, S-049): when the first move past slop is mostly vertical,
  * [onSwipe] runs with whether it went up, and the rest of the gesture is eaten, so the pager and the icons
  * never see it. Horizontal moves, taps and long presses pass through untouched, and so does a swipe up that

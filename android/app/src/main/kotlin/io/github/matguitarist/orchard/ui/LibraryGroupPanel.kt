@@ -30,6 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -98,7 +103,20 @@ fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, 
                     contentPadding = PaddingValues(vertical = (24 * s).dp, horizontal = ((PANEL_WIDTH - 3 * HomeMetrics.COLUMN_PITCH) / 2 * s).dp),
                 ) {
                     items(tile.apps.mapNotNull { c.apps[it] }, key = { it.key.toString() }) { app ->
-                        Box(Modifier.padding(bottom = (16 * s).dp), contentAlignment = Alignment.Center) {
+                        val haptics = LocalHapticFeedback.current
+                        val iconPx = with(LocalDensity.current) { metrics.iconSize.toPx() }
+                        val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+                        // A long press opens the category menu (S-017); moving on then drags the app out (S-058).
+                        Box(
+                            Modifier
+                                .padding(bottom = (16 * s).dp)
+                                .longPressIcon({ placed[0]?.boundsInWindow()?.let { r -> imageOf(r, iconPx) } }) { r ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    c.categoryMenu = CategoryMenu(app, r)
+                                }
+                                .onGloballyPositioned { placed[0] = it },
+                            contentAlignment = Alignment.Center,
+                        ) {
                             AppIcon(app, metrics, onOpen = { a, bounds, options -> c.libraryGroup = null; c.open(a, bounds, options) }, showLabel = true)
                         }
                     }
@@ -116,6 +134,10 @@ fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, 
         }
     }
 }
+
+/** The image of an icon laid out in [cell] (its column, the image at the top, centered), [iconPx] wide. */
+private fun imageOf(cell: androidx.compose.ui.geometry.Rect, iconPx: Float) =
+    androidx.compose.ui.geometry.Rect(cell.left + (cell.width - iconPx) / 2, cell.top, cell.left + (cell.width + iconPx) / 2, cell.top + iconPx)
 
 // The open folder's panel (docs/METRICS.md, "Folders").
 private const val PANEL_TOP = 227.5f
