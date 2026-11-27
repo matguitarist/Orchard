@@ -4,10 +4,8 @@ import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
-import android.graphics.Bitmap
 import android.os.UserHandle
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import io.github.matguitarist.orchard.data.IconCache
 import io.github.matguitarist.orchard.data.IconChoice
 import io.github.matguitarist.orchard.data.IconKey
@@ -36,7 +34,7 @@ class IconRepository(private val context: Context) {
         return cache.getOrPut(key) {
             val chosen = choice?.let { packs.load(it.pack)?.drawable(it.drawable) }
             val pack = style.pack?.let(packs::load)
-            renderer.render(info.getIcon(density), info.user, style, px(style), component, pack, chosen, dark).finished()
+            renderer.render(info.getIcon(density), info.user, style, px(style), component, pack, chosen, dark).onGpu(owned = true)
         }
     }
 
@@ -44,7 +42,7 @@ class IconRepository(private val context: Context) {
     fun own(info: LauncherActivityInfo, serial: Long, style: IconStyle, dark: Boolean): ImageBitmap {
         val component = info.componentName.flattenToString()
         val key = IconKey("own:$component#$serial", info.componentName.packageName, 0, IconKey.styleOf(style, dark, packed = false))
-        return cache.getOrPut(key) { renderer.render(info.getIcon(density), info.user, style.copy(pack = null), px(style), systemDark = dark).finished() }
+        return cache.getOrPut(key) { renderer.render(info.getIcon(density), info.user, style.copy(pack = null), px(style), systemDark = dark).onGpu(owned = true) }
     }
 
     /** A shortcut's icon in the same shape and look as the apps (S-035), or null when the app gives none. */
@@ -53,7 +51,7 @@ class IconRepository(private val context: Context) {
         return runCatching {
             cache.getOrPut(key) {
                 val drawable = launcherApps.getShortcutIconDrawable(info, density) ?: error("no icon")
-                renderer.render(drawable, info.userHandle, style.copy(pack = null), px(style), systemDark = dark).finished()
+                renderer.render(drawable, info.userHandle, style.copy(pack = null), px(style), systemDark = dark).onGpu(owned = true)
             }
         }.getOrNull()
     }
@@ -66,16 +64,6 @@ class IconRepository(private val context: Context) {
         } else {
             cache.invalidate(packageName)
         }
-    }
-
-    /**
-     * A drawn icon, done changing: a hardware bitmap, uploaded here, off the main thread, and kept by the GPU, so
-     * no frame uploads it. Nothing reads an icon's pixels after this.
-     */
-    private fun Bitmap.finished(): ImageBitmap {
-        val hardware = copy(Bitmap.Config.HARDWARE, false) ?: return asImageBitmap()
-        recycle()
-        return hardware.asImageBitmap()
     }
 
     private companion object {

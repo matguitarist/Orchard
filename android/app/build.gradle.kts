@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.matguitarist.orchard"
         minSdk = 33
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.3"
+        versionCode = 6
+        versionName = "1.0.4"
         // The benchmark copy skips the welcome cards: it never holds the Home role.
         buildConfigField("boolean", "SKIP_WELCOME", "false")
     }

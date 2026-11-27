@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard
 
+import io.github.matguitarist.orchard.system.onGpu
 import android.app.Application
 import android.app.LocaleManager
 import android.app.WallpaperManager
@@ -22,8 +23,6 @@ import android.os.UserManager
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.orchard.data.AppEntry
@@ -547,7 +546,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Orchard's own widgets come first in the gallery (S-025). */
     private fun orchardWidgets(): WidgetApp {
-        val icon = runCatching { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }.getOrNull()
+        val icon = runCatching { context.packageManager.getApplicationIcon(context.packageName).onGpu() }.getOrNull()
         fun choice(widget: BuiltInWidget, name: Int, description: Int) =
             WidgetChoice(null, context.getString(name), context.getString(description), widget.sizes, widget)
         val choices = listOf(

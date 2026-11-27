@@ -6,8 +6,6 @@ import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import io.github.matguitarist.orchard.data.AppFilter
 import org.xmlpull.v1.XmlPullParser
 import android.content.res.XmlResourceParser
@@ -38,7 +36,7 @@ class IconPacks(private val context: Context) {
             .distinctBy { it.activityInfo.packageName }
             .map { info ->
                 val app = info.activityInfo.applicationInfo
-                IconPack(info.activityInfo.packageName, app.loadLabel(pm).toString(), runCatching { app.loadIcon(pm).toBitmap(size, size).asImageBitmap() }.getOrNull())
+                IconPack(info.activityInfo.packageName, app.loadLabel(pm).toString(), runCatching { app.loadIcon(pm).onGpu(size, size) }.getOrNull())
             }
             .sortedBy { it.label.lowercase() }
     }
@@ -76,7 +74,7 @@ class IconPacks(private val context: Context) {
 
     /** One of a pack's icons, small, for the picker's grid. */
     fun preview(packageName: String, name: String, px: Int): ImageBitmap? =
-        load(packageName)?.drawable(name)?.let { runCatching { it.toBitmap(px, px).asImageBitmap() }.getOrNull() }
+        load(packageName)?.drawable(name)?.let { runCatching { it.onGpu(px, px) }.getOrNull() }
 
     @Synchronized
     fun isLoaded(packageName: String) = packageName in loaded

@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.system.onGpu
 import android.app.ActivityOptions
 import android.content.Intent
 import android.graphics.Rect
@@ -43,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.Calc
@@ -96,7 +95,7 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
         }
         val settings = remember { PhoneSettings.all(context) }
         val settingsIcon = remember {
-            runCatching { context.packageManager.getActivityIcon(Intent(Settings.ACTION_SETTINGS)).toBitmap().asImageBitmap() }.getOrNull()
+            runCatching { context.packageManager.getActivityIcon(Intent(Settings.ACTION_SETTINGS)).onGpu() }.getOrNull()
         }
         // The contacts are asked for on the first search that could show them, not before.
         LaunchedEffect(query.isNotBlank()) { if (query.isNotBlank()) c.actions.askContacts() }

@@ -13,8 +13,6 @@ import android.os.UserManager
 import android.util.Log
 import android.util.SizeF
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.WidgetIds
 import io.github.matguitarist.orchard.data.WidgetSize
@@ -58,7 +56,7 @@ class WidgetHost(private val context: Context) : WidgetIds {
             .map { (owner, infos) ->
                 val (pkg, user) = owner
                 val (label, icon) = appOf(pkg, user) ?: (infos.first().loadLabel(context.packageManager) to
-                    runCatching { infos.first().loadIcon(context, density)?.toBitmap()?.asImageBitmap() }.getOrNull())
+                    runCatching { infos.first().loadIcon(context, density)?.onGpu() }.getOrNull())
                 WidgetApp(pkg, user, label, icon, infos.map { choice(it, cellWidth, cellHeight) }.sortedBy { it.label.lowercase() })
             }
             .sortedBy { it.label.lowercase() }
@@ -85,7 +83,8 @@ class WidgetHost(private val context: Context) : WidgetIds {
     /** The picture the widget's app gives for the gallery, or its icon. Off the main thread. */
     fun preview(info: AppWidgetProviderInfo): ImageBitmap? = runCatching {
         val drawable = info.loadPreviewImage(context, 0) ?: info.loadIcon(context, context.resources.displayMetrics.densityDpi)
-        drawable?.toBitmap()?.asImageBitmap()
+        // Some apps ship previews several times the screen's size; the gallery never shows one wider than it.
+        drawable?.onGpuWithin(context.resources.displayMetrics.widthPixels)
     }.getOrNull()
 
     fun allocate(): Int = host.allocateAppWidgetId()
