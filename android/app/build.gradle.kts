@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -15,8 +17,24 @@ android {
         // The benchmark copy skips the welcome cards: it never holds the Home role.
         buildConfigField("boolean", "SKIP_WELCOME", "false")
     }
+    // The release key lives outside the repo, in ~/Library/Developer/Orchard/; keystore.properties
+    // (git-ignored) points to it. Without the file, release builds come out unsigned.
+    val keystoreFile = rootProject.file("keystore.properties")
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            val props = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = file(props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
+            // The owner's Home app (io.github.matguitarist.orchard), signed with the release key.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

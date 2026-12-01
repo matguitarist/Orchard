@@ -18,9 +18,9 @@ An iOS 27-style Home Screen (launcher) for the owner's Pixel 10 Pro XL. Kotlin, 
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH
 cd android && ./gradlew -q :app:assembleDebug -PtestCopy && ./gradlew -q :app:testDebugUnitTest
 ```
-- Packages: `io.github.matguitarist.orchard` (release), `.test` (the owner's Home app for now: never clear it), `.debug`. `-PtestCopy` builds a debuggable `.test` for checks; `tools/install-android.sh test` installs the `daily` build type instead: `.test` optimized like a release (R8, not debuggable, debug-signed), about twice as smooth. `run-as` doesn't work on it; Export Layout does.
+- Packages: `io.github.matguitarist.orchard` (release: the owner's Home app since 2026-12-01; never clear it), `.test`, `.debug`. The release is signed with the release key in `~/Library/Developer/Orchard/orchard-release.jks`, which `android/keystore.properties` (git-ignored) points to; losing either means a new key and a reinstall, so back both up. `-PtestCopy` builds a debuggable `.test` for checks; `tools/install-android.sh test` installs the `daily` build type instead: `.test` optimized like a release (R8, not debuggable, debug-signed). `run-as` works on neither the release nor `daily`; Export Layout does.
 - Baseline profile: `tools/baseline-profile.sh` (with `ANDROID_SERIAL` set to the Pixel 7) records it again into `android/app/src/main/baseline-prof.txt`; rerun after big UI changes.
-- Install on the Pixel with `tools/install-android.sh [test|debug]`. It keeps the Home role: a plain `adb install -r` drops it and makes Android show its "choose a Home app" picker on the owner's phone.
+- Install on the Pixel with `tools/install-android.sh [release|test|debug]` (release by default; its APK is also copied to `dist/`). It keeps the Home role: a plain `adb install -r` drops it and makes Android show its "choose a Home app" picker on the owner's phone.
 - iOS reference: `tools/ios-reference.sh [light|dark]` drives the simulator's SpringBoard (XCUITest), and `swift tools/side-by-side.swift a.png b.png out.png` compares two shots.
 - Pin adb to the Pixel: `export ANDROID_SERIAL=$(adb devices -l | awk '/model:Pixel/ {print $1; exit}')`.
 
