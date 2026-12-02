@@ -14,6 +14,8 @@ android {
         targetSdk = 37
         versionCode = 6
         versionName = "1.0.4"
+        // The release's name; debug and test copies set their own below.
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         // The benchmark copy skips the welcome cards: it never holds the Home role.
         buildConfigField("boolean", "SKIP_WELCOME", "false")
     }
@@ -44,6 +46,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             applicationIdSuffix = ".benchmark"
+            manifestPlaceholders["appLabel"] = "Orchard Bench"
             proguardFiles("benchmark-rules.pro")
             buildConfigField("boolean", "SKIP_WELCOME", "true")
         }
@@ -54,10 +57,13 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "Orchard Test"
         }
         debug {
             // Its own id, so a test build never replaces the copy the owner uses as Home app.
             applicationIdSuffix = if (project.hasProperty("testCopy")) ".test" else ".debug"
+            // Never mistaken for the release: its own name, and amber stripes behind the icon (src/debug/res).
+            manifestPlaceholders["appLabel"] = if (project.hasProperty("testCopy")) "Orchard Test" else "Orchard Debug"
         }
     }
     compileOptions {
