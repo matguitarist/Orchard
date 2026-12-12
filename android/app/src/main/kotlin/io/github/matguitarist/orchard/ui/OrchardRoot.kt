@@ -1,5 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.glass.LocalGlassStrength
+import io.github.matguitarist.androidlib.glass.LocalTiltLight
+import io.github.matguitarist.androidlib.glass.LocalWallpaperZoom
+import io.github.matguitarist.androidlib.glass.WallpaperZoom
+import io.github.matguitarist.androidlib.glass.rememberTiltLight
+
 import io.github.matguitarist.orchard.ui.theme.LocalTintPreview
 import io.github.matguitarist.orchard.ui.theme.TintPreview
 import androidx.compose.animation.AnimatedVisibility

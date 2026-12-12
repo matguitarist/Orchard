@@ -1,5 +1,9 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.glass.ContinuousCornerShape
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+import io.github.matguitarist.androidlib.glass.maskClip
+
 import android.appwidget.AppWidgetHostView
 import android.view.View
 import androidx.compose.foundation.layout.Box
@@ -52,7 +56,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
-import io.github.matguitarist.orchard.ui.theme.ContinuousCornerShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import io.github.matguitarist.orchard.ui.theme.LocalLargeIcons
 import androidx.compose.ui.graphics.asComposeRenderEffect

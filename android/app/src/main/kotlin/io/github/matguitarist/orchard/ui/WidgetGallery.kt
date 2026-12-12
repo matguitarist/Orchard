@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.glass.ContinuousCornerShape
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -68,7 +70,6 @@ import io.github.matguitarist.orchard.data.AppSearch
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.system.WidgetApp
 import io.github.matguitarist.orchard.system.WidgetChoice
-import io.github.matguitarist.orchard.ui.theme.ContinuousCornerShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

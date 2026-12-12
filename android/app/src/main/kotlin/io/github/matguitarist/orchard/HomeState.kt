@@ -1,10 +1,11 @@
 package io.github.matguitarist.orchard
 
+import io.github.matguitarist.androidlib.shell.AppLanguage
+
 import androidx.compose.ui.graphics.ImageBitmap
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
-import io.github.matguitarist.orchard.data.AppLanguage
-import io.github.matguitarist.orchard.data.GlassStrength
+import io.github.matguitarist.androidlib.glass.GlassStrength
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.IconStyle
 import io.github.matguitarist.orchard.data.LaunchStats

@@ -1,5 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.glass.ContinuousRoundedShape
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -44,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import androidx.compose.ui.res.stringResource
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.LibraryGroup

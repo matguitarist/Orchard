@@ -13,5 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Orchard"
+includeBuild("../../AndroidLib")
 include(":app")
 include(":macrobenchmark")

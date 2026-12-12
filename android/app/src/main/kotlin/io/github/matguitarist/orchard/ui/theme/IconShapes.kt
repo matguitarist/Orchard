@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.ui.theme
 
+import io.github.matguitarist.androidlib.glass.ContinuousRoundedShape
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -14,13 +16,13 @@ fun IconShape.composeShape(): Shape =
     else RoundedCornerShape(corners[0] * 100f, corners[1] * 100f, corners[2] * 100f, corners[3] * 100f)
 
 /** The icon shape Customize chose; everything shaped like an icon reads it. */
-val LocalIconShape = staticCompositionLocalOf<Shape> { ContinuousRoundedShape.Icon }
+val LocalIconShape = staticCompositionLocalOf<Shape> { OrchardShapes.Icon }
 
 /**
  * What app icon images are clipped to: the shape, or nothing while an icon pack is on, whose icons keep the
  * shapes their designer drew (S-030). Orchard's own icons already come out in the shape.
  */
-val LocalIconClip = staticCompositionLocalOf<Shape> { ContinuousRoundedShape.Icon }
+val LocalIconClip = staticCompositionLocalOf<Shape> { OrchardShapes.Icon }
 
 /**
  * Tinted's live preview (S-033): while a slider moves, icons drawn in [rendered] show [target] through a color

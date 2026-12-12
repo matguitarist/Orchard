@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -66,7 +68,6 @@ import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.ShortcutKey
 import io.github.matguitarist.orchard.data.WidgetKey
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlin.math.ceil
 import kotlin.math.roundToInt

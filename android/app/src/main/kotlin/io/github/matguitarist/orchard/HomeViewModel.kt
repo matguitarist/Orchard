@@ -1,5 +1,8 @@
 package io.github.matguitarist.orchard
 
+import io.github.matguitarist.androidlib.shell.AppLanguage
+import io.github.matguitarist.androidlib.shell.BackupFolder
+
 import io.github.matguitarist.orchard.system.onGpu
 import android.app.Application
 import android.app.LocaleManager
@@ -27,14 +30,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
-import io.github.matguitarist.orchard.data.AppLanguage
 import io.github.matguitarist.orchard.data.AppsRepository
-import io.github.matguitarist.orchard.data.AutoBackup
+import io.github.matguitarist.androidlib.shell.AutoBackup
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.CategoryChoices
 import io.github.matguitarist.orchard.data.FolderKey
-import io.github.matguitarist.orchard.data.GlassStrength
+import io.github.matguitarist.androidlib.glass.GlassStrength
 import io.github.matguitarist.orchard.data.HomeLayout
 import io.github.matguitarist.orchard.data.IconChoice
 import io.github.matguitarist.orchard.data.IconChoices
@@ -96,7 +98,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val categoryChoices = CategoryChoices(app)
     private val iconChoices = IconChoices(app)
     private val files = LayoutFiles(app)
-    private val backupFolder = io.github.matguitarist.orchard.system.BackupFolder(app)
+    private val autoBackup = AutoBackup("Orchard")
+    private val backupFolder = BackupFolder(app, autoBackup)
     /** The Android widgets on the pages (S-021). */
     val widgets = WidgetHost(app)
     /** Today's events for the Calendar widget (S-026); reads nothing until the person allows it. */
@@ -704,7 +707,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun backUp(force: Boolean) {
         val tree = prefs.backupFolder?.let(Uri::parse) ?: return
         val today = java.time.LocalDate.now()
-        if (!force && !AutoBackup.due(prefs.lastBackup, today)) return
+        if (!force && !autoBackup.due(prefs.lastBackup, today)) return
         // Never a copy of a layout that hasn't loaded yet: it would push a good copy out.
         val s = _state.value
         if (s.apps.isEmpty() || s.layout.items.isEmpty()) return

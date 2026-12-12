@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.graphics.Rect
@@ -22,7 +24,6 @@ import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.Folder
 import io.github.matguitarist.orchard.data.Badges
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
 /**

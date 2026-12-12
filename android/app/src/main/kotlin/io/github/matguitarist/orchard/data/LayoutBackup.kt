@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.data
 
+import io.github.matguitarist.androidlib.glass.GlassStrength
+
 import org.json.JSONArray
 import org.json.JSONObject
 

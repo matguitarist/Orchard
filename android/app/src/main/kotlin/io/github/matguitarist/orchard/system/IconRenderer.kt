@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.system
 
+import io.github.matguitarist.androidlib.glass.continuousPath
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -23,7 +25,6 @@ import io.github.matguitarist.orchard.data.AppFilter
 import io.github.matguitarist.orchard.data.PackFallback
 import io.github.matguitarist.orchard.data.IconShape
 import io.github.matguitarist.orchard.data.IconStyle
-import io.github.matguitarist.orchard.ui.theme.continuousPath
 
 /**
  * Draws an app's icon the way Customize says (M4): its adaptive layers full-bleed in the chosen shape, then the

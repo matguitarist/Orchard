@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.system
 
+import io.github.matguitarist.androidlib.glass.GlassBlur
+
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent

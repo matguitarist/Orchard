@@ -1,9 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.OrchardShapes
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -116,7 +118,7 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                     if (row.checked) CheckMark(rowColor, Modifier.offset(x = (-26).dp).size(14.dp))
                     if (row.icon != null) {
                         // A shortcut's icon sits at the end of its row, as on iOS (S-018).
-                        Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(ContinuousRoundedShape.Icon))
+                        Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(OrchardShapes.Icon))
                     } else if (row.glyph != null) {
                         MenuGlyphIcon(row.glyph, rowColor.copy(alpha = rowAlpha * 0.9f), Modifier.align(Alignment.CenterEnd).size(20.dp))
                     }

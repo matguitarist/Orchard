@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard.data
 
+import io.github.matguitarist.androidlib.glass.GlassStrength
+
 import android.content.Context
 
 /** Small settings that aren't layout: which welcome cards were answered, where new apps go. */

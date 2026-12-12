@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard
 
+import io.github.matguitarist.orchard.ui.theme.OrchardShapes
+
 import android.content.pm.LauncherApps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -34,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.data.AppsRepository
 import io.github.matguitarist.orchard.data.PinInbox
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 
 /**
  * What Android opens when an app asks to pin a shortcut to the Home Screen (S-018): a card over the app with
@@ -72,7 +73,7 @@ class PinShortcutActivity : ComponentActivity() {
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    entry.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(64.dp).clip(ContinuousRoundedShape.Icon)) }
+                    entry.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(64.dp).clip(OrchardShapes.Icon)) }
                     Text(
                         entry.label,
                         modifier = Modifier.padding(top = 12.dp),

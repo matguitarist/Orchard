@@ -1,5 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.shell.AppLanguage
+import io.github.matguitarist.androidlib.glass.GlassStrength
+
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -53,8 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import io.github.matguitarist.orchard.BuildConfig
 import io.github.matguitarist.orchard.R
-import io.github.matguitarist.orchard.data.AppLanguage
-import io.github.matguitarist.orchard.data.AutoBackup
+import io.github.matguitarist.androidlib.shell.AutoBackup
 import io.github.matguitarist.orchard.data.Grid
 import io.github.matguitarist.orchard.data.NewApps
 
@@ -77,7 +79,7 @@ class SettingsModel(
     /** Double-tap to lock: whether Orchard's accessibility switch is on, and the way to it. */
     val doubleTapLock: Boolean = false,
     val onDoubleTapLock: () -> Unit = {},
-    val glassStrength: Float = io.github.matguitarist.orchard.data.GlassStrength.DEFAULT,
+    val glassStrength: Float = io.github.matguitarist.androidlib.glass.GlassStrength.DEFAULT,
     val onGlassStrength: (Float) -> Unit = {},
     val panWallpaper: Boolean = false,
     val onPanWallpaper: (Boolean) -> Unit = {},

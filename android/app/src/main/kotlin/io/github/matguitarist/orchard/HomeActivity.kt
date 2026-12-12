@@ -1,5 +1,7 @@
 package io.github.matguitarist.orchard
 
+import io.github.matguitarist.androidlib.shell.AppLock
+
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -22,7 +24,6 @@ import io.github.matguitarist.orchard.data.BuiltInWidget
 import androidx.activity.viewModels
 import androidx.activity.OnBackPressedCallback
 import android.widget.Toast
-import io.github.matguitarist.orchard.system.AppLock
 import io.github.matguitarist.orchard.system.GestureNavContract
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.BadgeListener

@@ -1,5 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.androidlib.glass.ContinuousRoundedShape
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateIntOffsetAsState
@@ -69,7 +72,6 @@ import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.FOLDER_PAGE
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt

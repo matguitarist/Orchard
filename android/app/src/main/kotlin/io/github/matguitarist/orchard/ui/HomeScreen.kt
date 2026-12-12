@@ -1,5 +1,10 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.OrchardShapes
+import io.github.matguitarist.androidlib.glass.GlassPlatter
+import io.github.matguitarist.androidlib.glass.LocalWallpaperZoom
+import io.github.matguitarist.androidlib.glass.WallpaperCopy
+
 import io.github.matguitarist.orchard.data.IconLook
 import io.github.matguitarist.orchard.data.IconSize
 import io.github.matguitarist.orchard.ui.theme.LocalLargeIcons
@@ -72,7 +77,6 @@ import io.github.matguitarist.orchard.data.ItemKey
 import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.WallpaperScroll
 import io.github.matguitarist.orchard.system.NotificationShade
-import io.github.matguitarist.orchard.ui.theme.ContinuousRoundedShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -353,7 +357,7 @@ fun HomeScreen(
                     wallpaperX = wallpaperX,
                     frosted = frostedGlass,
                     dark = dark,
-                    shape = ContinuousRoundedShape.Dock,
+                    shape = OrchardShapes.Dock,
                     blur = metrics.clearGlass,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
