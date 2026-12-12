@@ -11,8 +11,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -71,33 +74,41 @@ fun GlassPlatter(
         if (glass && rootSize != IntSize.Zero) {
             // Compose's blur radius as a Gaussian sigma, as BlurEffect converts it.
             val sigma = with(density) { blur.toPx() } * GlassStrength.blurScale(strength) * 0.57735f + 0.5f
-            val frostedCopy = remember(wallpaper, sigma) { GlassBlur.of(wallpaper, sigma) }
-            val lens = remember(frostedCopy) {
-                lensShader().apply {
-                    setInputShader("wallpaper", BitmapShader(frostedCopy, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+            val frostedCopy by produceState(GlassBlur.cached(wallpaper, sigma), wallpaper, sigma) {
+                value = GlassBlur.cached(wallpaper, sigma) ?: withContext(Dispatchers.Default) { GlassBlur.of(wallpaper, sigma) }
+            }
+            val copy = frostedCopy
+            if (copy != null) {
+                val lens = remember(copy) {
+                    lensShader().apply {
+                        setInputShader("wallpaper", BitmapShader(copy, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+                    }
                 }
+                val brush = remember(lens) { ShaderBrush(lens) }
+                val rimWidth = with(density) { 1.6.dp.toPx() }
+                Canvas(Modifier.matchParentSize()) {
+                    val short = minOf(size.width, size.height)
+                    val corner = lensCorner(shape, size, this)
+                    val band = minOf(short * 0.32f, maxOf(corner, short * 0.18f) * 1.2f)
+                    // The same crop as the full-screen wallpaper behind the pages.
+                    val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), rootSize, wallpaperX(), zoom.scale.value)
+                    lens.setFloatUniform("origin", origin.x, origin.y)
+                    lens.setFloatUniform("size", size.width, size.height)
+                    lens.setFloatUniform("cropOrigin", crop.offset.x.toFloat(), crop.offset.y.toFloat())
+                    lens.setFloatUniform("imageScale", copy.width.toFloat() / crop.size.width)
+                    lens.setFloatUniform("radius", corner)
+                    lens.setFloatUniform("band", band)
+                    lens.setFloatUniform("depth", band * 0.55f)
+                    lens.setFloatUniform("rimWidth", rimWidth)
+                    lens.setFloatUniform("rimStrength", if (dark) 0.42f else 0.6f)
+                    lens.setFloatUniform("light", light.x, light.y)
+                    drawRect(brush)
+                }
+                Box(Modifier.matchParentSize().background((if (dark) DarkTint else LightTint).scaled(tint)))
+            } else {
+                Box(Modifier.matchParentSize().background((if (dark) DarkFallback else LightFallback).scaled(tint)))
+                Box(Modifier.matchParentSize().border(1.dp, if (dark) DarkRim else LightRim, shape))
             }
-            val brush = remember(lens) { ShaderBrush(lens) }
-            val rimWidth = with(density) { 1.6.dp.toPx() }
-            Canvas(Modifier.matchParentSize()) {
-                val short = minOf(size.width, size.height)
-                val corner = lensCorner(shape, size, this)
-                val band = minOf(short * 0.32f, maxOf(corner, short * 0.18f) * 1.2f)
-                // The same crop as the full-screen wallpaper behind the pages.
-                val crop = wallpaperCrop(IntSize(wallpaper.width, wallpaper.height), rootSize, wallpaperX(), zoom.scale.value)
-                lens.setFloatUniform("origin", origin.x, origin.y)
-                lens.setFloatUniform("size", size.width, size.height)
-                lens.setFloatUniform("cropOrigin", crop.offset.x.toFloat(), crop.offset.y.toFloat())
-                lens.setFloatUniform("imageScale", frostedCopy.width.toFloat() / crop.size.width)
-                lens.setFloatUniform("radius", corner)
-                lens.setFloatUniform("band", band)
-                lens.setFloatUniform("depth", band * 0.55f)
-                lens.setFloatUniform("rimWidth", rimWidth)
-                lens.setFloatUniform("rimStrength", if (dark) 0.42f else 0.6f)
-                lens.setFloatUniform("light", light.x, light.y)
-                drawRect(brush)
-            }
-            Box(Modifier.matchParentSize().background((if (dark) DarkTint else LightTint).scaled(tint)))
         } else {
             Box(Modifier.matchParentSize().background((if (dark) DarkFallback else LightFallback).scaled(tint)))
             Box(Modifier.matchParentSize().border(1.dp, if (dark) DarkRim else LightRim, shape))

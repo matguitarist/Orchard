@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 12) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 13) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0, today_set INTEGER NOT NULL DEFAULT 0, grid TEXT)")
         createToday(db)
@@ -22,6 +22,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         createShortcuts(db)
         createWidgets(db)
         createStacks(db)
+        createLocked(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -51,6 +52,13 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         }
         // Settings › Home Screen Grid, version 12; null is the default grid.
         if (oldVersion < 12) db.execSQL("ALTER TABLE meta ADD COLUMN grid TEXT")
+        // Biometric app lock, version 13.
+        if (oldVersion < 13) createLocked(db)
+    }
+
+    /** Apps that require biometrics to open, version 13. */
+    private fun createLocked(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE locked (component TEXT NOT NULL, user_serial INTEGER NOT NULL, PRIMARY KEY (component, user_serial))")
     }
 
     /** The Today View's widgets (S-050), top to bottom; meta.today_set says whether it was ever changed. */
@@ -181,7 +189,12 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 widgets[key] = host.copy(stack = host.stack + member)
             }
         }
-        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden, today, grid)
+        val locked = rawQuery("SELECT component, user_serial FROM locked", null).use { c ->
+            buildSet {
+                while (c.moveToNext()) add(AppKey(c.getString(0), c.getLong(1)))
+            }
+        }
+        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden, today, grid, locked)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -196,6 +209,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             delete("widgets", null, null)
             delete("widget_stack", null, null)
             delete("today", null, null)
+            delete("locked", null, null)
             insertOrThrow("meta", null, ContentValues().apply {
                 put("id", 0); put("page_count", layout.pageCount); put("hidden_pages", layout.hiddenPages)
                 put("today_set", if (layout.today != null) 1 else 0)
@@ -257,10 +271,10 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                             put("page", page); put("x", x); put("y", y)
                         })
                         folder.apps.forEachIndexed { i, app ->
-                            insertOrThrow("folder_apps", null, ContentValues().apply {
+                            insertWithOnConflict("folder_apps", null, ContentValues().apply {
                                 put("folder_id", key.id); put("position", i)
                                 put("component", app.component); put("user_serial", app.userSerial)
-                            })
+                            }, SQLiteDatabase.CONFLICT_REPLACE)
                         }
                     }
                 }
@@ -270,6 +284,12 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                     put("component", app.component)
                     put("user_serial", app.userSerial)
                     put("hidden", if (app in layout.hidden) 1 else 0)
+                })
+            }
+            for (app in layout.locked) {
+                insertOrThrow("locked", null, ContentValues().apply {
+                    put("component", app.component)
+                    put("user_serial", app.userSerial)
                 })
             }
             setTransactionSuccessful()

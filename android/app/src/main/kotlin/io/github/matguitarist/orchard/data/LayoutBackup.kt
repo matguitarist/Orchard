@@ -15,7 +15,13 @@ object LayoutBackup {
     data class AppRef(val component: String, val profile: Profile, val label: String)
 
     /** What a backup holds besides the layout. */
-    data class Appearance(val iconStyle: IconStyle, val glassStrength: Float, val newApps: NewApps)
+    data class Appearance(
+        val iconStyle: IconStyle,
+        val glassStrength: Float,
+        val newApps: NewApps,
+        val panWallpaper: Boolean = false,
+        val showLabels: Boolean = true,
+    )
 
     /** A decoded backup: the layout with apps still named by [AppRef] (in [apps], by a stand-in key). */
     data class Decoded(val layout: HomeLayout, val apps: Map<AppKey, AppRef>, val appearance: Appearance)
@@ -69,6 +75,7 @@ object LayoutBackup {
             put("items", items)
             put("offHome", JSONArray((layout.offHome - layout.hidden).map(::app)))
             put("hidden", JSONArray(layout.hidden.map(::app)))
+            put("locked", JSONArray(layout.locked.map(::app)))
             layout.today?.let { put("today", JSONArray(it.map(::widget))) }
             put("appearance", JSONObject().apply {
                 put("shape", style.shape.id)
@@ -80,6 +87,8 @@ object LayoutBackup {
                 put("size", style.size.id)
                 put("glass", appearance.glassStrength.toDouble())
                 put("newApps", appearance.newApps.id)
+                put("panWallpaper", appearance.panWallpaper)
+                put("showLabels", appearance.showLabels)
             })
         }.toString(2)
     }
@@ -113,7 +122,7 @@ object LayoutBackup {
                     val f = o.getJSONObject("folder")
                     val key = FolderKey(i + 1L)
                     val apps = f.getJSONArray("apps").let { a -> (0 until a.length()).map { app(a.getJSONObject(it)) } }
-                    folders[key] = Folder(apps, Category.fromId(f.optString("category")) ?: Category.Other, if (f.has("name")) f.getString("name") else null)
+                    folders[key] = Folder(apps, Category.fromId(f.optString("category")) ?: Category.Other, if (!f.isNull("name")) f.getString("name") else null)
                     items += HomeItem(key, at)
                 }
                 o.has("shortcut") -> {
@@ -143,12 +152,13 @@ object LayoutBackup {
             today = root.optJSONArray("today")?.let { a -> (0 until a.length()).mapNotNull { widget(a.getJSONObject(it)) } },
             // Backups from before the grid setting were 4 by 6.
             grid = Grid.fromId(root.optString("grid", Grid.Default.id)),
+            locked = apps("locked"),
         )
         val a = root.optJSONObject("appearance") ?: JSONObject()
         val appearance = Appearance(
             IconStyle(
                 shape = IconShape.fromId(a.optString("shape")),
-                pack = if (a.has("pack")) a.getString("pack") else null,
+                pack = if (!a.isNull("pack")) a.getString("pack") else null,
                 packFallback = PackFallback.fromId(a.optString("packFallback")),
                 look = IconLook.fromId(a.optString("look")),
                 appearance = IconAppearance.fromId(a.optString("appearance")),
@@ -157,6 +167,8 @@ object LayoutBackup {
             ),
             glassStrength = a.optDouble("glass", GlassStrength.DEFAULT.toDouble()).toFloat().coerceIn(0f, 1f),
             newApps = NewApps.entries.firstOrNull { it.id == a.optString("newApps") } ?: NewApps.HomeScreen,
+            panWallpaper = a.optBoolean("panWallpaper", false),
+            showLabels = a.optBoolean("showLabels", true),
         )
         return Decoded(layout, refs.entries.associate { (ref, key) -> key to ref }, appearance)
     }
@@ -198,7 +210,8 @@ object LayoutBackup {
         val kept = items.filter { it.key !is WidgetKey || it.key in widgets }
         val offHome = l.offHome.mapNotNullTo(HashSet()) { mapped[it] }
         val hidden = l.hidden.mapNotNullTo(HashSet()) { mapped[it] }
-        val restored = HomeLayout(l.pageCount, kept, offHome, folders, l.hiddenPages, widgets, hidden, l.today?.mapNotNull(::widgetSerial), l.grid)
+        val locked = l.locked.mapNotNullTo(HashSet()) { mapped[it] }
+        val restored = HomeLayout(l.pageCount, kept, offHome, folders, l.hiddenPages, widgets, hidden, l.today?.mapNotNull(::widgetSerial), l.grid, locked)
         val readSerials = listOfNotNull(serialOf(Profile.Personal), serialOf(Profile.Work)).toSet()
         val layout = LayoutPlanner.reconcile(restored, installed, readSerials, newApps)
         val toBind = layout.widgets.filterValues { w -> w.members.any { it.builtIn == null } }.keys.toList()

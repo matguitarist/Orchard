@@ -200,7 +200,7 @@ fun Modifier.longPressIcon(bounds: () -> androidx.compose.ui.geometry.Rect?, onL
  * never see it. Horizontal moves, taps and long presses pass through untouched, and so does a swipe up that
  * [takesUp] refuses, so Android's own swipe up from the bottom (home, recent apps) isn't caught early.
  */
-fun Modifier.verticalSwipe(enabled: (Offset) -> Boolean, takesUp: (Offset) -> Boolean, onSwipe: (up: Boolean) -> Unit): Modifier = pointerInput(Unit) {
+fun Modifier.verticalSwipe(enabled: (Offset) -> Boolean, takesUp: (Offset) -> Boolean, onSwipe: (up: Boolean) -> Unit, key: Any? = Unit): Modifier = pointerInput(key) {
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -214,6 +214,7 @@ fun Modifier.verticalSwipe(enabled: (Offset) -> Boolean, takesUp: (Offset) -> Bo
             if (change.uptimeMillis - down.uptimeMillis > SWIPE_MAX_HOLD_MS) return@awaitEachGesture
             if (kotlin.math.abs(move.y) < 2 * kotlin.math.abs(move.x)) return@awaitEachGesture
             if (move.y < 0f && !takesUp(down.position)) return@awaitEachGesture
+            change.consume()
             onSwipe(move.y < 0f)
             while (true) {
                 val rest = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture

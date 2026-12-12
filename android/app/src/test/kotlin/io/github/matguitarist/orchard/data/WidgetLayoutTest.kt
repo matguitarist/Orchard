@@ -204,4 +204,21 @@ class WidgetLayoutTest {
         assertNull(gone.placeOf(key))
         assertTrue(gone.widgets.isEmpty())
     }
+
+    @Test fun reorderAndRemoveMembersInEditStack() {
+        val one = LayoutPlanner.addWidget(HomeLayout(1, emptyList()), Widget(1, "a/.P", 0, WidgetSize.Small), 0)
+        val two = LayoutPlanner.addWidget(one, Widget(2, "b/.P", 0, WidgetSize.Small), 0)
+        val three = LayoutPlanner.addWidget(two, Widget(3, "c/.P", 0, WidgetSize.Small), 0)
+        val (a, b, c) = three.widgets.keys.sortedBy { it.id }
+        val stacked = LayoutPlanner.stackWidget(LayoutPlanner.stackWidget(three, b, a)!!, c, a)!!
+        assertEquals(listOf(1, 2, 3), stacked.widgets.getValue(a).members.map { it.appWidgetId })
+
+        val reordered = LayoutPlanner.reorderStack(stacked, a, 2, 0)
+        assertEquals(listOf(3, 1, 2), reordered.widgets.getValue(a).members.map { it.appWidgetId })
+        assertEquals(3, reordered.widgets.getValue(a).front.appWidgetId)
+
+        val (afterRemove, removed) = LayoutPlanner.removeFromStack(reordered, a, 1)
+        assertEquals(1, removed?.appWidgetId)
+        assertEquals(listOf(3, 2), afterRemove.widgets.getValue(a).members.map { it.appWidgetId })
+    }
 }

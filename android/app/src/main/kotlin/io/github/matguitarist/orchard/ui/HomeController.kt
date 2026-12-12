@@ -50,10 +50,17 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** Called as an app opens: the wallpaper zooms with it (S-040). */
     var onLaunch: () -> Unit = {}
 
-    /** Opens an app from any icon. */
+    /** Opens an app from any icon, prompting for biometrics first when the app is locked. */
     fun open(app: AppEntry, bounds: Rect, options: Bundle) {
-        onLaunch()
-        actions.open(app, bounds, options)
+        if (app.key in layout.locked) {
+            actions.unlockApp(app) {
+                onLaunch()
+                actions.open(app, bounds, options)
+            }
+        } else {
+            onLaunch()
+            actions.open(app, bounds, options)
+        }
     }
 
     /** Remove animations is on (S-039): folders fade in place instead of zooming. */
@@ -87,6 +94,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         private set
     /** The widget whose remove alert is open (S-023). */
     var removingWidget by mutableStateOf<WidgetKey?>(null)
+    /** The widget stack open in the Edit Stack sheet. */
+    var editingStack by mutableStateOf<WidgetKey?>(null)
     /** A widget's handle, held (S-022). */
     var resizing by mutableStateOf<Resizing?>(null)
     /** The widget gallery, open (S-021). */
@@ -130,6 +139,12 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** The Home button closes what's on top first, as on iOS. False when nothing was open. */
     fun closeTopmost(): Boolean {
         when {
+            removing != null -> removing = null
+            removingWidget != null -> removingWidget = null
+            iconMenu != null -> iconMenu = null
+            editMenu -> editMenu = false
+            editingIcon != null -> editingIcon = null
+            editingStack != null -> editingStack = null
             widgetGallery -> closeWidgetGallery()
             pagesDraft != null -> closeEditPages()
             categoryMenu != null -> categoryMenu = null

@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -110,11 +110,11 @@ fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, 
                         Box(
                             Modifier
                                 .padding(bottom = (16 * s).dp)
-                                .longPressIcon({ placed[0]?.boundsInWindow()?.let { r -> imageOf(r, iconPx) } }) { r ->
+                                .longPressIcon({ placed[0]?.takeIf { it.isAttached }?.boundsInWindow()?.let { r -> imageOf(r, iconPx) } }) { r ->
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     c.categoryMenu = CategoryMenu(app, r)
                                 }
-                                .onGloballyPositioned { placed[0] = it },
+                                .onPlaced { placed[0] = it },
                             contentAlignment = Alignment.Center,
                         ) {
                             AppIcon(app, metrics, onOpen = { a, bounds, options -> c.libraryGroup = null; c.open(a, bounds, options) }, showLabel = true)

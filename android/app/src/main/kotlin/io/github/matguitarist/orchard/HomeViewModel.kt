@@ -126,7 +126,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     init {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
-        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength, panWallpaper = prefs.panWallpaper, showLabels = prefs.showLabels) }
+        _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength, panWallpaper = prefs.panWallpaper, showLabels = prefs.showLabels, newApps = prefs.newApps) }
         loadBackupFolder()
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
@@ -177,18 +177,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         else -> WelcomeStep.Done
     }
 
-    /** The Home button closes Settings or ends edit mode; otherwise it goes back to the first page. */
+    /** The Home button closes Settings, Customize, or ends edit mode; otherwise it goes back to the first page. */
     fun homePressed() {
         when {
             _state.value.settings -> closeSettings()
+            _state.value.customizing -> closeCustomize()
             _state.value.editing -> finishEditing()
             else -> _state.update { it.copy(homePresses = it.homePresses + 1) }
         }
     }
 
-    /** Back from an app: Settings and edit mode end, and the page stays where it was. */
+    /** Back from an app: Settings, Customize, and edit mode end, and the page stays where it was. */
     fun cameHome() {
         if (_state.value.settings) closeSettings()
+        if (_state.value.customizing) closeCustomize()
         if (_state.value.editing) finishEditing()
     }
 
@@ -340,6 +342,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         change { if (hidden) LayoutPlanner.hide(it, app) else LayoutPlanner.unhide(it, app) }
     }
 
+    /** Require or stop requiring biometrics to open [app]. */
+    fun setAppLocked(app: AppKey, locked: Boolean) {
+        change { LayoutPlanner.setLocked(it, app, locked) }
+    }
+
     /** Customize (S-028): opens on the Home Screen, out of edit mode. */
     fun openCustomize() = _state.update { it.copy(customizing = true, editing = false) }
 
@@ -356,7 +363,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             loading.withLock {
                 val style = _state.value.iconStyle
-                val installed = withContext(disk) { apps.load(categoryChoices.read(), style, iconChoices.read(), systemDark) }
+                val (categories, customIcons) = withContext(disk) { categoryChoices.read() to iconChoices.read() }
+                // Icon rendering runs on IO so it doesn't serialize behind or block SQLite writes on `disk`.
+                val installed = withContext(Dispatchers.IO) { apps.load(categories, style, customIcons, systemDark) }
                 val launches = withContext(disk) { launchLog.read() }
                 // The private space's apps never go on the pages (S-042).
                 val keys = installed.apps.filter { it.profile != Profile.Private }.map { it.key }
@@ -420,6 +429,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             .putExtra(Intent.EXTRA_USER, app.user)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
+    }
+
+    /** "App Info": opens Android's application details page for [app]. */
+    fun openAppInfo(app: AppEntry) {
+        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.component.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
     }
 
     /** Files every activity of [app]'s package, in every profile, under [category] (S-017). Kept at once. */
@@ -538,9 +554,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The widget gallery's apps, with the Home Screen's labels and icons. Off the main thread. */
     fun widgetGallery(cellWidth: Float, cellHeight: Float): List<WidgetApp> {
-        val installed = _state.value.apps.values
+        val byPkgUser = _state.value.apps.values.associateBy { it.component.packageName to it.user }
         return listOf(orchardWidgets()) + widgets.gallery(cellWidth, cellHeight) { pkg, user ->
-            installed.firstOrNull { it.component.packageName == pkg && it.user == user }?.let { it.label to it.icon }
+            byPkgUser[pkg to user]?.let { it.label to it.icon }
         }
     }
 
@@ -552,6 +568,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val choices = listOf(
             choice(BuiltInWidget.Clock, R.string.widget_clock, R.string.widget_clock_description),
             choice(BuiltInWidget.Calendar, R.string.widget_calendar, R.string.widget_calendar_description),
+            choice(BuiltInWidget.Battery, R.string.widget_battery, R.string.widget_battery_description),
         )
         return WidgetApp(context.packageName, Process.myUserHandle(), context.getString(R.string.app_name), icon, choices)
     }
@@ -581,9 +598,25 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         change { LayoutPlanner.unstack(it, key) }
     }
 
+    fun reorderStack(key: WidgetKey, from: Int, to: Int) {
+        change { LayoutPlanner.reorderStack(it, key, from, to) }
+    }
+
+    fun removeFromStack(key: WidgetKey, index: Int) {
+        var gone: Widget? = null
+        change {
+            val (after, removed) = LayoutPlanner.removeFromStack(it, key, index)
+            gone = removed
+            after
+        }
+        gone?.takeIf { it.builtIn == null }?.let { w -> viewModelScope.launch(disk) { widgets.delete(w.appWidgetId) } }
+    }
+
     /** The "–" on a widget (S-023): off its page, and its id back to the host. Saved at once. */
     fun removeWidget(key: WidgetKey) {
-        change { WidgetCleanup.remove(it, key, widgets) }
+        val gone = layout.widgets[key]?.members.orEmpty().filter { it.builtIn == null }.map { it.appWidgetId }
+        change { LayoutPlanner.removeWidget(it, key) }
+        if (gone.isNotEmpty()) viewModelScope.launch(disk) { gone.forEach(widgets::delete) }
     }
 
     /** Smart Rotate on or off for a stack (S-048), from its long-press menu. */
@@ -632,7 +665,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         return LayoutBackup.encode(
             s.layout,
-            LayoutBackup.Appearance(s.iconStyle, s.glassStrength, prefs.newApps),
+            LayoutBackup.Appearance(s.iconStyle, s.glassStrength, prefs.newApps, s.panWallpaper, s.showLabels),
             refOf = { key -> LayoutBackup.AppRef(key.component, s.profiles.kindOf(key.userSerial), s.apps[key]?.label ?: key.packageName) },
             profileOf = s.profiles::kindOf,
         )
@@ -709,6 +742,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(newApps = newApps, backup = BackupResult.Imported(restored.missing, lost)) }
             }
             setGlassStrength(decoded.appearance.glassStrength)
+            setPanWallpaper(decoded.appearance.panWallpaper)
+            setShowLabels(decoded.appearance.showLabels)
             setIconStyle(decoded.appearance.iconStyle)
             readShortcuts()
         }

@@ -34,6 +34,7 @@ class LayoutBackupTest {
             weather to Widget(42, "com.weather/.Big", 0, WidgetSize.Small, stack = listOf(Widget(43, "com.news/.Top", 0, WidgetSize.Small)), shown = 1),
         ),
         hidden = setOf(app("game")),
+        locked = setOf(app("bank"), app("maps")),
     )
     private val appearance = LayoutBackup.Appearance(
         IconStyle(shape = IconShape.Circle, look = IconLook.Tinted, tint = 0xFF336699.toInt(), size = IconSize.Large),
@@ -64,6 +65,7 @@ class LayoutBackupTest {
         assertEquals(listOf("com.news/.Top"), widgets[0].stack.map { it.provider })
         assertEquals(1, widgets[0].shown)
         assertEquals(setOf(app("game")), l.hidden)
+        assertEquals(setOf(app("bank"), app("maps")), l.locked)
         assertEquals(setOf(app("bank"), app("game")), l.offHome)
         assertTrue(r.missing.isEmpty())
         // The Android widget needs a new host id; the clock doesn't.
@@ -71,8 +73,18 @@ class LayoutBackupTest {
     }
 
     @Test fun theLookComesBack() {
+        val full = appearance.copy(panWallpaper = true, showLabels = false)
+        val json = LayoutBackup.encode(layout, full, ::ref, profileOf)
+        assertEquals(full, LayoutBackup.decode(json).appearance)
+    }
+
+    @Test fun explicitJsonNullsStayNull() {
         val json = LayoutBackup.encode(layout, appearance, ::ref, profileOf)
-        assertEquals(appearance, LayoutBackup.decode(json).appearance)
+            .replace("\"name\": \"Desk\"", "\"name\": null")
+            .replace("\"shape\":", "\"pack\": null, \"shape\":")
+        val decoded = LayoutBackup.decode(json)
+        assertEquals(null, decoded.appearance.iconStyle.pack)
+        assertEquals(null, decoded.layout.folders.values.single().name)
     }
 
     @Test fun missingAppsAreSkippedAndReported() {

@@ -45,7 +45,11 @@ class BackupFolder(private val context: Context) {
         val cols = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
         val out = HashMap<String, Uri>()
         resolver.query(list, cols, null, null, null)?.use { c ->
-            while (c.moveToNext()) out[c.getString(1)] = DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0))
+            while (c.moveToNext()) {
+                val id = c.getString(0) ?: continue
+                val name = c.getString(1) ?: continue
+                out[name] = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+            }
         }
         return out
     }

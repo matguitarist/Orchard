@@ -24,6 +24,7 @@
     <string name="move_to_dock">Déplacer dans le Dock</string>
     <string name="move_to_page">Déplacer vers la page %1$d</string>
     <string name="move_to_new_page">Déplacer vers une nouvelle page</string>
+    <string name="remove_app">Supprimer l’app</string>
     <string name="remove_title">Retirer « %1$s » ?</string>
     <string name="remove_message">Le retirer de l’écran d’accueil ne désinstalle pas l’app.</string>
     <string name="remove_from_home">Retirer de l’écran d’accueil</string>
@@ -176,6 +177,10 @@
         <item quantity="one">%1$d autre événement</item>
         <item quantity="other">%1$d autres événements</item>
     </plurals>
+    <string name="widget_battery">Batteries</string>
+    <string name="widget_battery_description">Niveau de batterie de votre téléphone et de vos appareils Bluetooth connectés.</string>
+    <string name="battery_phone">Téléphone</string>
+    <string name="widget_edit_stack">Modifier la pile</string>
     <string name="widget_unstack">Retirer de la pile</string>
     <string name="today_view">Vue Aujourd’hui</string>
     <string name="widget_smart_rotate">Rotation intelligente</string>
@@ -192,6 +197,7 @@
     <string name="icon_pack_frame">Cadre du pack</string>
     <string name="icon_pack_own">Leur propre icône</string>
     <string name="edit_icon">Modifier l’icône</string>
+    <string name="app_info">Infos de l’app</string>
     <string name="edit_icon_own">Icône de l’app</string>
     <string name="customize_look">Apparence</string>
     <string name="look_default">Par défaut</string>
@@ -207,4 +213,12 @@
     <string name="customize_size">Taille des icônes</string>
     <string name="size_small">Petites</string>
     <string name="size_large">Grandes</string>
+    <string name="app_lock_enable">Exiger la biométrie</string>
+    <string name="app_lock_disable">Ne plus exiger la biométrie</string>
+    <string name="app_lock_unlock_title">Déverrouiller %1$s</string>
+    <string name="app_lock_enable_title">Verrouiller %1$s</string>
+    <string name="app_lock_enable_subtitle">Confirmez pour exiger la biométrie pour cette app.</string>
+    <string name="app_lock_disable_title">Ne plus exiger la biométrie</string>
+    <string name="app_lock_disable_subtitle">Confirmez pour ouvrir %1$s sans biométrie.</string>
+    <string name="app_lock_unavailable">Configurez un verrouillage d’écran dans les paramètres pour verrouiller des apps.</string>
 </resources>

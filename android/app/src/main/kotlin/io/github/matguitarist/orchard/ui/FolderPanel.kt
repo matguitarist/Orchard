@@ -117,12 +117,13 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
 
     /** An icon's top-left, in window pixels, for slot [i] of a page. */
     fun slot(i: Int) = Offset(panel.left + inner + (i % 3) * colPitch, panel.top + inner + (i / 3) * rowPitch)
+    val ordering by rememberUpdatedState(order)
+    val currentPages by rememberUpdatedState(pages)
     fun indexAt(p: Offset): Int {
         val col = ((p.x - panel.left - inner - g.icon / 2) / colPitch).roundToInt().coerceIn(0, 2)
         val row = ((p.y - panel.top - inner - g.icon / 2) / rowPitch).roundToInt().coerceIn(0, 2)
-        return (pager.currentPage * FOLDER_PAGE + row * 3 + col).coerceIn(0, (order.size - 1).coerceAtLeast(0))
+        return (pager.currentPage * FOLDER_PAGE + row * 3 + col).coerceIn(0, (ordering.size - 1).coerceAtLeast(0))
     }
-    val ordering by rememberUpdatedState(order)
 
     Box(
         Modifier
@@ -140,7 +141,7 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
                         return@awaitEachGesture
                     }
                     if (pager.currentPageOffsetFraction != 0f) return@awaitEachGesture
-                    val page = pages.getOrNull(pager.currentPage) ?: return@awaitEachGesture
+                    val page = currentPages.getOrNull(pager.currentPage) ?: return@awaitEachGesture
                     val hitIndex = page.indices.firstOrNull { g.iconRect(slot(it)).contains(down.position) } ?: return@awaitEachGesture
                     val app = page[hitIndex]
                     val topLeft = slot(hitIndex)

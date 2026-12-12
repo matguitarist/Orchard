@@ -62,14 +62,18 @@ class WidgetHost(private val context: Context) : WidgetIds {
             .sortedBy { it.label.lowercase() }
     }
 
-    private fun choice(info: AppWidgetProviderInfo, cellWidth: Float, cellHeight: Float): WidgetChoice {
+    private fun sizesFor(info: AppWidgetProviderInfo, cellWidth: Float, cellHeight: Float): List<WidgetSize> {
         val columns = if (info.targetCellWidth > 0) info.targetCellWidth else WidgetSize.cells(info.minWidth.toFloat(), cellWidth)
         val rows = if (info.targetCellHeight > 0) info.targetCellHeight else WidgetSize.cells(info.minHeight.toFloat(), cellHeight)
-        val sizes = WidgetSize.choices(
+        return WidgetSize.choices(
             columns, rows,
             horizontal = info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0,
             vertical = info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0,
         )
+    }
+
+    private fun choice(info: AppWidgetProviderInfo, cellWidth: Float, cellHeight: Float): WidgetChoice {
+        val sizes = sizesFor(info, cellWidth, cellHeight)
         val description = runCatching { info.loadDescription(context)?.toString() }.getOrNull()
         return WidgetChoice(info, info.loadLabel(context.packageManager), description, sizes)
     }
@@ -77,7 +81,7 @@ class WidgetHost(private val context: Context) : WidgetIds {
     /** The sizes widget [id] can take (S-022), for a Home cell pitch in pixels; its own size alone when its app is gone. */
     fun sizesOf(id: Int, cellWidth: Float, cellHeight: Float): List<WidgetSize> {
         val info = manager.getAppWidgetInfo(id) ?: return emptyList()
-        return choice(info, cellWidth, cellHeight).sizes
+        return sizesFor(info, cellWidth, cellHeight)
     }
 
     /** The picture the widget's app gives for the gallery, or its icon. Off the main thread. */

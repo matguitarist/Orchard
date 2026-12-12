@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import io.github.matguitarist.orchard.ui.theme.ContinuousCornerShape
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
+import io.github.matguitarist.orchard.ui.theme.LocalLargeIcons
 import androidx.compose.ui.graphics.asComposeRenderEffect
 
 /**
@@ -70,6 +71,7 @@ fun WidgetItem(
     live: Boolean,
     modifier: Modifier,
     actions: List<CustomAccessibilityAction> = emptyList(),
+    showLabel: Boolean = true,
 ) {
     // While its handle is held, it shows at the size the finger is at (S-022).
     val widget = c.shown.widgets[key] ?: c.layout.widgets[key] ?: return
@@ -82,7 +84,7 @@ fun WidgetItem(
     val resizeTo = stringResource(R.string.widget_resize, "%s")
     val sizeNames = WidgetSize.entries.associateWith { stringResource(widgetSizeName(it)) }
     val resizeActions = if (c.editing && live) {
-        remember(widget.appWidgetId, widget.size, c.layout) { c.sizesOf(key) }.filter { it != widget.size }.map { size ->
+        remember(widget.appWidgetId, widget.size, widget.stack.size, metrics.columnPitch, metrics.rowPitch) { c.sizesOf(key) }.filter { it != widget.size }.map { size ->
             CustomAccessibilityAction(resizeTo.replace("%s", sizeNames.getValue(size))) { c.actions.setWidgetSize(key, size) }
         }
     } else emptyList()
@@ -108,22 +110,7 @@ fun WidgetItem(
             Box(Modifier.fillMaxSize().maskClip(shape)) {
                 GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
                 @Composable
-                fun Member(member: Widget) = key(member.appWidgetId, member.builtIn) {
-                    val builtIn = member.builtIn
-                    if (builtIn != null) {
-                        BuiltInWidgetContent(
-                            builtIn, widget.size, look.dark, look.clear, metrics, c.actions,
-                            // A tap opens the widget's app, or asks for calendar access; edit mode keeps taps.
-                            Modifier.fillMaxSize().then(if (c.editing) Modifier else Modifier.clickable { c.actions.openBuiltIn(builtIn) }),
-                        )
-                    } else {
-                        AndroidView(
-                            factory = { context -> c.actions.widgetView(context, member.appWidgetId) ?: View(context) },
-                            modifier = Modifier.fillMaxSize().graphicsLayer { if (look.clear) renderEffect = ClearWidget },
-                            update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
-                        )
-                    }
-                }
+                fun Member(member: Widget) = WidgetMemberContent(member, widget.size, width.value, height.value, c.editing, look, metrics, c.actions)
                 if (stack == null) Member(widget) else WidgetStack(c, key, widget, live, stack) { Member(it) }
             }
             // A stack's dots stand just outside its right edge, as on iOS.
@@ -148,7 +135,35 @@ fun WidgetItem(
                 }
             }
         }
-        if (label.isNotEmpty()) IconLabel(label, metrics, Modifier.fillMaxWidth().padding(top = metrics.labelGap))
+        if (showLabel && !LocalLargeIcons.current && label.isNotEmpty()) IconLabel(label, metrics, Modifier.fillMaxWidth().padding(top = metrics.labelGap))
+    }
+}
+
+/** Shared widget content renderer for both Home Screen pages and the Today View (handles Clear look + resizing). */
+@Composable
+fun WidgetMemberContent(
+    member: Widget,
+    size: WidgetSize,
+    widthDp: Float,
+    heightDp: Float,
+    editing: Boolean,
+    look: GlassLook,
+    metrics: HomeMetrics,
+    actions: HomeActions,
+) = key(member.appWidgetId, member.builtIn) {
+    val builtIn = member.builtIn
+    if (builtIn != null) {
+        BuiltInWidgetContent(
+            builtIn, size, look.dark, look.clear, metrics, actions,
+            // A tap opens the widget's app, or asks for calendar access; edit mode keeps taps.
+            Modifier.fillMaxSize().then(if (editing) Modifier else Modifier.clickable { actions.openBuiltIn(builtIn) }),
+        )
+    } else {
+        AndroidView(
+            factory = { context -> actions.widgetView(context, member.appWidgetId) ?: View(context) },
+            modifier = Modifier.fillMaxSize().graphicsLayer { if (look.clear) renderEffect = ClearWidget },
+            update = { view -> (view as? AppWidgetHostView)?.let { actions.resizeWidget(it, widthDp, heightDp) } },
+        )
     }
 }
 
@@ -173,7 +188,7 @@ private fun WidgetStack(c: HomeController, key: WidgetKey, widget: Widget, live:
     LaunchedEffect(widget.shown) {
         if (pager.settledPage != widget.shown && !pager.isScrollInProgress) pager.scrollToPage(widget.shown)
     }
-    VerticalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = live && !c.editing, beyondViewportPageCount = 1) { member(members[it]) }
+    VerticalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = live && !c.editing, beyondViewportPageCount = 1) { members.getOrNull(it)?.let { w -> member(w) } }
 }
 
 /** A stack's dots, one per widget, the one showing brighter: while it moves and a moment after, and in edit mode. */
@@ -225,6 +240,7 @@ private const val CLEAR_ALPHA = 0.62f
 fun builtInName(widget: BuiltInWidget) = when (widget) {
     BuiltInWidget.Clock -> R.string.widget_clock
     BuiltInWidget.Calendar -> R.string.widget_calendar
+    BuiltInWidget.Battery -> R.string.widget_battery
 }
 
 fun widgetSizeName(size: WidgetSize) = when (size) {

@@ -145,7 +145,7 @@ fun EditPages(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop:
                                 c, page, f, metrics, safeTop, look, dimmed = !isShown,
                                 modifier = Modifier
                                     .size(thumbW, thumbH)
-                                    .pointerInput(page) {
+                                    .pointerInput(draft, page) {
                                         detectDragGesturesAfterLongPress(
                                             onDragStart = {
                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

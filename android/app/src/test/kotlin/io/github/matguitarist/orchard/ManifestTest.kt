@@ -32,5 +32,6 @@ class ManifestTest {
     @Test fun canAskToUninstallApps() {
         val permissions = elements("uses-permission").map { it.getAttributeNS(ns, "name") }
         assertTrue("android.permission.REQUEST_DELETE_PACKAGES" in permissions)
+        assertTrue("android.permission.USE_BIOMETRIC" in permissions)
     }
 }

@@ -21,6 +21,8 @@ import android.provider.CalendarContract
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import androidx.activity.viewModels
 import androidx.activity.OnBackPressedCallback
+import android.widget.Toast
+import io.github.matguitarist.orchard.system.AppLock
 import io.github.matguitarist.orchard.system.GestureNavContract
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.BadgeListener
@@ -76,6 +78,7 @@ class HomeActivity : ComponentActivity() {
                 val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
                 Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(uri, System.currentTimeMillis()))
             }
+            BuiltInWidget.Battery -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
         }
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -114,6 +117,15 @@ class HomeActivity : ComponentActivity() {
         model.widgets.delete(p.id)
     }
 
+    /** Asks for biometrics (or screen lock) before locking, unlocking, or opening a locked app. */
+    private fun authenticate(title: String, subtitle: String?, onSuccess: () -> Unit) {
+        if (!AppLock.canAuthenticate(this)) {
+            Toast.makeText(this, getString(R.string.app_lock_unavailable), Toast.LENGTH_SHORT).show()
+            return
+        }
+        AppLock.authenticate(this, title, subtitle, onSuccess)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -138,6 +150,7 @@ class HomeActivity : ComponentActivity() {
                 onAddWidget = ::addWidget,
                 onOpenBuiltIn = ::openBuiltIn,
                 onAskContacts = { if (model.shouldAskContacts()) contactsAccess.launch(Manifest.permission.READ_CONTACTS) },
+                onAuthenticate = ::authenticate,
             )
         }
     }

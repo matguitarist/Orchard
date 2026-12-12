@@ -196,12 +196,21 @@ class IconRenderer(private val context: Context) {
     companion object {
         /** The size old icons are read at to find their edge. */
         private const val PROBE = 64
+        private val pathCache = HashMap<Pair<IconShape, Int>, Path>()
 
-        /** [shape] as a path filling a square of side [size]. */
+        /** [shape] as a path filling a square of side [size]. Cached per (shape, px) to avoid rebuilding 150+ times on reload. */
         fun shapePath(shape: IconShape, size: Float): Path {
-            if (shape.continuous) return continuousPath(size, size, size * shape.corners[0]).asAndroidPath()
-            val radii = shape.corners.flatMap { listOf(it * size, it * size) }.toFloatArray()
-            return Path().apply { addRoundRect(RectF(0f, 0f, size, size), radii, Path.Direction.CW) }
+            val key = shape to size.toInt()
+            val cached = synchronized(pathCache) {
+                pathCache.getOrPut(key) {
+                    if (shape.continuous) continuousPath(size, size, size * shape.corners[0]).asAndroidPath()
+                    else Path().apply {
+                        val radii = shape.corners.flatMap { listOf(it * size, it * size) }.toFloatArray()
+                        addRoundRect(RectF(0f, 0f, size, size), radii, Path.Direction.CW)
+                    }
+                }
+            }
+            return Path(cached)
         }
     }
 }

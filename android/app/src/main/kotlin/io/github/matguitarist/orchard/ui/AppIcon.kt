@@ -90,8 +90,9 @@ fun AppIcon(
     val view = LocalView.current
     // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
     val name = appDescription(app)
+    val locked = app.key in LocalLockedApps.current
     val badge = LocalBadges.current[app.key.badgeKey] ?: 0
-    val description = if (badge > 0) pluralStringResource(R.plurals.app_badge_description, badge, name, badge) else name
+    val description = if (badge > 0 && !locked) pluralStringResource(R.plurals.app_badge_description, badge, name, badge) else name
     HomeIcon(
         label = app.label,
         description = description,
@@ -110,6 +111,7 @@ fun AppIcon(
         actions = actions,
         highlighted = highlighted,
         badge = badge,
+        badgeDotOnly = locked,
     ) { imageModifier -> Image(app.icon, contentDescription = null, modifier = imageModifier) }
 }
 
@@ -134,6 +136,8 @@ fun HomeIcon(
     highlighted: Boolean = false,
     /** The red notification count (S-041); 0 shows none. */
     badge: Int = 0,
+    /** Locked apps show a plain red dot without leaking the notification count. */
+    badgeDotOnly: Boolean = false,
     image: @Composable (Modifier) -> Unit,
 ) {
     // Where the icon is, read only when it's tapped (not on every frame of a swipe).
@@ -209,7 +213,7 @@ fun HomeIcon(
             Box(
                 Modifier.offset(x = inset + half + reach - box / 2, y = half - reach - box / 2).size(box),
                 contentAlignment = Alignment.Center,
-            ) { NotificationBadge(badge, metrics) }
+            ) { NotificationBadge(badge, metrics, dotOnly = badgeDotOnly) }
         }
         if (onRemove != null) {
             // A 48 dp target centered on the badge, which sits 3.3 pt inside the icon's top-left corner.
@@ -253,9 +257,13 @@ fun IconLabel(text: String, metrics: HomeMetrics, modifier: Modifier = Modifier)
     )
 }
 
-/** The red count of an app's notifications (S-041): a disc that stretches into a capsule for longer numbers. */
+/** The red count of an app's notifications (S-041): a disc that stretches into a capsule, or a plain dot when [dotOnly]. */
 @Composable
-fun NotificationBadge(count: Int, metrics: HomeMetrics, modifier: Modifier = Modifier) {
+fun NotificationBadge(count: Int, metrics: HomeMetrics, modifier: Modifier = Modifier, dotOnly: Boolean = false) {
+    if (dotOnly) {
+        Box(modifier.clearAndSetSemantics {}.size(metrics.notificationBadge * 0.55f).background(NotificationRed, CircleShape))
+        return
+    }
     Box(
         modifier
             .clearAndSetSemantics {}
@@ -280,6 +288,9 @@ fun NotificationBadge(count: Int, metrics: HomeMetrics, modifier: Modifier = Mod
 
 /** Each app's notification count, from [io.github.matguitarist.orchard.system.BadgeListener]. */
 val LocalBadges = compositionLocalOf<Map<BadgeKey, Int>> { emptyMap() }
+
+/** Apps that require biometrics to open; their badges hide numeric counts. */
+val LocalLockedApps = compositionLocalOf<Set<io.github.matguitarist.orchard.data.AppKey>> { emptySet() }
 
 /** The "–" badge: a light grey disc with a dark bar, as in iOS edit mode. */
 @Composable

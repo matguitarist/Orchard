@@ -33,6 +33,7 @@
     <string name="move_to_page">Move to page %1$d</string>
     <string name="move_to_new_page">Move to a new page</string>
     <!-- The remove alert (S-008). -->
+    <string name="remove_app">Remove App</string>
     <string name="remove_title">Remove “%1$s”?</string>
     <string name="remove_message">Removing it from the Home Screen keeps the app installed.</string>
     <string name="remove_from_home">Remove from Home Screen</string>
@@ -208,7 +209,12 @@
         <item quantity="one">%1$d more event</item>
         <item quantity="other">%1$d more events</item>
     </plurals>
-    <!-- Widget stacks (S-027): the long-press menu's row that takes the showing widget out of its stack. -->
+    <!-- Orchard's offline Batteries widget. -->
+    <string name="widget_battery">Batteries</string>
+    <string name="widget_battery_description">Battery level of your phone and connected Bluetooth devices.</string>
+    <string name="battery_phone">Phone</string>
+    <!-- Widget stacks (S-027): the long-press menu's rows for managing a stack. -->
+    <string name="widget_edit_stack">Edit Stack</string>
     <string name="widget_unstack">Remove from Stack</string>
     <!-- TalkBack, when the column of widgets left of the first page comes in (S-050). -->
     <string name="today_view">Today View</string>
@@ -231,6 +237,7 @@
     <string name="icon_pack_own">Their Own Icon</string>
     <!-- Edit Icon (S-031): the long-press menu's row, and the sheet's row that gives the app back its icon. -->
     <string name="edit_icon">Edit Icon</string>
+    <string name="app_info">App Info</string>
     <string name="edit_icon_own">App’s Own Icon</string>
     <!-- Looks (S-032): how icons are colored, as iOS's Customize names them; then light or dark icons. -->
     <string name="customize_look">Look</string>
@@ -249,4 +256,13 @@
     <string name="customize_size">Icon Size</string>
     <string name="size_small">Small</string>
     <string name="size_large">Large</string>
+    <!-- Biometric app lock: long-press menu row and BiometricPrompt text. -->
+    <string name="app_lock_enable">Require Biometrics</string>
+    <string name="app_lock_disable">Don’t Require Biometrics</string>
+    <string name="app_lock_unlock_title">Unlock %1$s</string>
+    <string name="app_lock_enable_title">Lock %1$s</string>
+    <string name="app_lock_enable_subtitle">Confirm to require biometrics for this app.</string>
+    <string name="app_lock_disable_title">Don’t Require Biometrics</string>
+    <string name="app_lock_disable_subtitle">Confirm to open %1$s without biometrics.</string>
+    <string name="app_lock_unavailable">Set up a screen lock in Settings to lock apps.</string>
 </resources>

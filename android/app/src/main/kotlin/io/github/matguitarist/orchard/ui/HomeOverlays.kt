@@ -28,6 +28,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
     val density = LocalDensity.current
     val geometry = c.geometry
     c.iconMenu?.let { hit ->
+        BackHandler { c.iconMenu = null }
         Scrim { c.iconMenu = null }
         val rect = c.layout.spanOf(hit.key).let { (columns, rows) ->
             val r = geometry.itemRect(hit.topLeft, columns, rows)
@@ -35,10 +36,11 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
             if (hit.key is WidgetKey) r.copy(bottom = r.bottom + with(density) { (metrics.labelGap + metrics.labelHeight).toPx() }) else r
         }
         val margin = with(density) { 16.dp.toPx() }
-        // An app's shortcuts come first, above what Orchard itself offers (S-018).
+        // An app's shortcuts come first, above what Orchard itself offers (S-018); locked apps hide theirs.
         val app = (hit.key as? AppKey)?.let { c.apps[it] }
-        val shortcuts by produceState(emptyList<ShortcutEntry>(), app) {
-            value = if (app == null) emptyList() else withContext(Dispatchers.IO) { c.actions.shortcutsOf(app) }
+        val locked = app != null && app.key in c.layout.locked
+        val shortcuts by produceState(emptyList<ShortcutEntry>(), app, locked) {
+            value = if (app == null || locked) emptyList() else withContext(Dispatchers.IO) { c.actions.shortcutsOf(app) }
         }
         val view = LocalView.current
         val rows = shortcuts.map { s ->
@@ -50,24 +52,43 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
             }
         } + listOfNotNull(
             (hit.key as? WidgetKey)?.takeIf { c.layout.widgets[it]?.stack?.isNotEmpty() == true }?.let { key ->
-                MenuRow(stringResource(R.string.widget_unstack)) { c.iconMenu = null; c.actions.unstack(key) }
+                MenuRow(stringResource(R.string.widget_edit_stack), glyph = MenuGlyph.EditStack) { c.iconMenu = null; c.editingStack = key }
+            },
+            (hit.key as? WidgetKey)?.takeIf { c.layout.widgets[it]?.stack?.isNotEmpty() == true }?.let { key ->
+                MenuRow(stringResource(R.string.widget_unstack), glyph = MenuGlyph.Unstack) { c.iconMenu = null; c.actions.unstack(key) }
             },
             (hit.key as? WidgetKey)?.let { c.layout.widgets[it] }?.takeIf { it.stack.isNotEmpty() }?.let { stack ->
                 val key = hit.key
-                MenuRow(stringResource(R.string.widget_smart_rotate), checked = stack.smartRotate) {
+                MenuRow(stringResource(R.string.widget_smart_rotate), checked = stack.smartRotate, glyph = MenuGlyph.SmartRotate) {
                     c.iconMenu = null
                     c.actions.setSmartRotate(key, !stack.smartRotate)
                 }
             },
-            (hit.key as? WidgetKey)?.let { key -> MenuRow(stringResource(R.string.widget_remove)) { c.iconMenu = null; c.removingWidget = key } },
-            app?.let { MenuRow(stringResource(R.string.edit_icon)) { c.iconMenu = null; c.editingIcon = it } },
-            MenuRow(stringResource(R.string.edit_home_screen)) { c.iconMenu = null; c.actions.startEditing() },
+            (hit.key as? WidgetKey)?.let { key ->
+                MenuRow(stringResource(R.string.widget_remove), glyph = MenuGlyph.Remove, destructive = true) { c.iconMenu = null; c.removingWidget = key }
+            },
+            app?.let { MenuRow(stringResource(R.string.edit_icon), glyph = MenuGlyph.EditIcon) { c.iconMenu = null; c.editingIcon = it } },
+            app?.let { MenuRow(stringResource(R.string.app_info), glyph = MenuGlyph.AppInfo) { c.iconMenu = null; c.actions.appInfo(it) } },
+            app?.let {
+                MenuRow(
+                    stringResource(if (locked) R.string.app_lock_disable else R.string.app_lock_enable),
+                    glyph = if (locked) MenuGlyph.BiometricsOff else MenuGlyph.Biometrics,
+                ) {
+                    c.iconMenu = null
+                    c.actions.setAppLocked(it, !locked)
+                }
+            },
+            MenuRow(stringResource(R.string.edit_home_screen), glyph = MenuGlyph.EditHomeScreen) { c.iconMenu = null; c.actions.startEditing() },
+            app?.let {
+                MenuRow(stringResource(R.string.remove_app), glyph = MenuGlyph.Remove, destructive = true) { c.iconMenu = null; c.removing = it }
+            },
         )
         AnchoredMenu(rect, top = with(density) { safeTop.toPx() } + margin, bottom = geometry.dockTop) {
             GlassMenu(rows, look, metrics)
         }
     }
     c.removing?.let { app ->
+        BackHandler { c.removing = null }
         // An alert waits for an answer: tapping outside it does nothing, as on iOS.
         Scrim { }
         RemoveAlert(
@@ -79,6 +100,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
         )
     }
     c.removingWidget?.let { key ->
+        BackHandler { c.removingWidget = null }
         Scrim { }
         // Orchard's own widgets are named by Orchard, the others by their app (S-025).
         val label = c.layout.widgets[key]?.front?.let { widgetLabel(c, it) }.orEmpty()
@@ -95,10 +117,10 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
         BackHandler { c.editMenu = false }
         GlassMenu(
             listOf(
-                MenuRow(stringResource(R.string.add_widget), onClick = { c.openWidgetGallery() }),
-                MenuRow(stringResource(R.string.customize), onClick = { c.editMenu = false; c.actions.openCustomize() }),
-                MenuRow(stringResource(R.string.edit_pages), onClick = { c.openEditPages() }),
-                MenuRow(stringResource(R.string.settings), onClick = c.actions.openSettings?.let { open -> { c.editMenu = false; open() } }),
+                MenuRow(stringResource(R.string.add_widget), glyph = MenuGlyph.AddWidget, onClick = { c.openWidgetGallery() }),
+                MenuRow(stringResource(R.string.customize), glyph = MenuGlyph.Customize, onClick = { c.editMenu = false; c.actions.openCustomize() }),
+                MenuRow(stringResource(R.string.edit_pages), glyph = MenuGlyph.EditPages, onClick = { c.openEditPages() }),
+                MenuRow(stringResource(R.string.settings), glyph = MenuGlyph.Settings, onClick = c.actions.openSettings?.let { open -> { c.editMenu = false; open() } }),
             ),
             look, metrics,
             // Up from Edit, beside the page dots.

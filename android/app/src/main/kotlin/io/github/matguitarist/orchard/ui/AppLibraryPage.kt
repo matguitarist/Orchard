@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -214,7 +214,7 @@ fun LibraryIcon(
         app.icon,
         contentDescription = label,
         modifier = modifier
-            .onGloballyPositioned { placed[0] = it }
+            .onPlaced { placed[0] = it }
             .graphicsLayer { alpha = if (pressed) 0.6f else 1f }
             .clip(LocalIconClip.current)
             .combinedClickable(
@@ -223,14 +223,14 @@ fun LibraryIcon(
                 onLongClickLabel = if (onLongPress != null) stringResource(R.string.category_change) else null,
                 onLongClick = onLongPress?.let { press ->
                     {
-                        placed[0]?.boundsInWindow()?.let { r ->
+                        placed[0]?.takeIf { it.isAttached }?.boundsInWindow()?.let { r ->
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             press(app, r)
                         }
                     }
                 },
             ) {
-                val r = placed[0]?.boundsInWindow() ?: return@combinedClickable
+                val r = placed[0]?.takeIf { it.isAttached }?.boundsInWindow() ?: return@combinedClickable
                 val bounds = Rect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
                 val options = ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height())
                 onOpen(app, bounds, options.toBundle())

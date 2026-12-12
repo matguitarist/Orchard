@@ -54,6 +54,7 @@ fun BuiltInWidgetContent(widget: BuiltInWidget, size: WidgetSize, dark: Boolean,
             val today by actions.calendar.collectAsStateWithLifecycle()
             CalendarWidget(size, today, dark, clear, metrics, modifier)
         }
+        BuiltInWidget.Battery -> BatteryWidget(size, dark, clear, metrics, modifier)
     }
 }
 

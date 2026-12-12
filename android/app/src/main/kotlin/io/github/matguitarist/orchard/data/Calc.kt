@@ -21,6 +21,90 @@ object Calc {
         isGroupingUsed = true
     }.format(if (value == -0.0) 0.0 else value)
 
+    /** Arithmetic or offline unit conversion (e.g. "72 f to c", "5 mi en km"), formatted for [locale]. */
+    fun answer(query: String, locale: Locale): String? {
+        evaluate(query)?.let { return format(it, locale) }
+        return convert(query, locale)
+    }
+
+    /** Offline unit conversions: temperature, length, mass, volume, speed, and data. */
+    fun convert(query: String, locale: Locale): String? {
+        val m = CONVERT_REGEX.matchEntire(query.trim().lowercase()) ?: return null
+        val raw = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
+        val from = unitOf(m.groupValues[2]) ?: return null
+        val to = unitOf(m.groupValues[3]) ?: return null
+        if (from.kind != to.kind || from == to) return null
+        val result = when (from.kind) {
+            UnitKind.Temp -> fromCelsius(toCelsius(raw, from.symbol), to.symbol)
+            else -> raw * from.factor / to.factor
+        }
+        if (!result.isFinite()) return null
+        val formatted = NumberFormat.getInstance(locale).apply {
+            maximumFractionDigits = 2
+            isGroupingUsed = true
+        }.format(if (result == -0.0) 0.0 else result)
+        return "$formatted ${to.symbol}"
+    }
+
+    private enum class UnitKind { Temp, Length, Mass, Volume, Speed, Data }
+    private data class UnitDef(val kind: UnitKind, val symbol: String, val factor: Double = 1.0)
+
+    private fun toCelsius(v: Double, sym: String): Double = when (sym) {
+        "°F" -> (v - 32.0) * 5.0 / 9.0
+        "K" -> v - 273.15
+        else -> v
+    }
+
+    private fun fromCelsius(c: Double, sym: String): Double = when (sym) {
+        "°F" -> c * 9.0 / 5.0 + 32.0
+        "K" -> c + 273.15
+        else -> c
+    }
+
+    private fun unitOf(raw: String): UnitDef? = when (raw.removePrefix("°")) {
+        "c", "celsius" -> UnitDef(UnitKind.Temp, "°C")
+        "f", "fahrenheit" -> UnitDef(UnitKind.Temp, "°F")
+        "k", "kelvin" -> UnitDef(UnitKind.Temp, "K")
+        // Length (base: meter)
+        "mm" -> UnitDef(UnitKind.Length, "mm", 0.001)
+        "cm" -> UnitDef(UnitKind.Length, "cm", 0.01)
+        "m", "meter", "meters", "metre", "metres", "mètre", "mètres" -> UnitDef(UnitKind.Length, "m", 1.0)
+        "km" -> UnitDef(UnitKind.Length, "km", 1000.0)
+        "in", "inch", "inches", "po", "pouce", "pouces" -> UnitDef(UnitKind.Length, "in", 0.0254)
+        "ft", "foot", "feet", "pi", "pied", "pieds" -> UnitDef(UnitKind.Length, "ft", 0.3048)
+        "yd", "yard", "yards", "verge", "verges" -> UnitDef(UnitKind.Length, "yd", 0.9144)
+        "mi", "mile", "miles", "mille", "milles" -> UnitDef(UnitKind.Length, "mi", 1609.344)
+        // Mass (base: gram)
+        "mg" -> UnitDef(UnitKind.Mass, "mg", 0.001)
+        "g", "gram", "grams", "gramme", "grammes" -> UnitDef(UnitKind.Mass, "g", 1.0)
+        "kg", "kilo", "kilos" -> UnitDef(UnitKind.Mass, "kg", 1000.0)
+        "oz", "ounce", "ounces", "once", "onces" -> UnitDef(UnitKind.Mass, "oz", 28.349523125)
+        "lb", "lbs", "pound", "pounds", "livre", "livres" -> UnitDef(UnitKind.Mass, "lb", 453.59237)
+        // Volume (base: liter)
+        "ml" -> UnitDef(UnitKind.Volume, "mL", 0.001)
+        "cl" -> UnitDef(UnitKind.Volume, "cL", 0.01)
+        "l", "liter", "liters", "litre", "litres" -> UnitDef(UnitKind.Volume, "L", 1.0)
+        "floz" -> UnitDef(UnitKind.Volume, "fl oz", 0.0295735295625)
+        "cup", "cups", "tasse", "tasses" -> UnitDef(UnitKind.Volume, "cup", 0.2365882365)
+        "pt", "pint", "pints", "pinte", "pintes" -> UnitDef(UnitKind.Volume, "pt", 0.473176473)
+        "qt", "quart", "quarts" -> UnitDef(UnitKind.Volume, "qt", 0.946352946)
+        "gal", "gallon", "gallons" -> UnitDef(UnitKind.Volume, "gal", 3.785411784)
+        // Speed (base: m/s)
+        "m/s", "mps" -> UnitDef(UnitKind.Speed, "m/s", 1.0)
+        "km/h", "kmh", "kph" -> UnitDef(UnitKind.Speed, "km/h", 1.0 / 3.6)
+        "mph" -> UnitDef(UnitKind.Speed, "mph", 0.44704)
+        "kt", "knot", "knots", "noeud", "noeuds", "nœud", "nœuds" -> UnitDef(UnitKind.Speed, "kt", 0.5144444444)
+        // Data (base: byte, decimal SI)
+        "b" -> UnitDef(UnitKind.Data, "B", 1.0)
+        "kb", "ko" -> UnitDef(UnitKind.Data, "KB", 1_000.0)
+        "mb", "mo" -> UnitDef(UnitKind.Data, "MB", 1_000_000.0)
+        "gb", "go" -> UnitDef(UnitKind.Data, "GB", 1_000_000_000.0)
+        "tb", "to" -> UnitDef(UnitKind.Data, "TB", 1_000_000_000_000.0)
+        else -> null
+    }
+
+    private val CONVERT_REGEX = Regex("""^(-?\d+(?:[.,]\d+)?)\s*(°?[a-zà-ÿ/]+)\s+(?:to|in|en|vers|->|=)\s+(°?[a-zà-ÿ/]+)$""")
+
     private const val OPERATORS = "+-*/^%"
 
     internal fun normalize(query: String): String {

@@ -94,17 +94,19 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
             value = if (ContactsSource.hasAccess(context)) withContext(Dispatchers.IO) { ContactsSource.all(context) } else emptyList()
         }
         val settings = remember { PhoneSettings.all(context) }
-        val settingsIcon = remember {
-            runCatching { context.packageManager.getActivityIcon(Intent(Settings.ACTION_SETTINGS)).onGpu() }.getOrNull()
+        val settingsIcon by produceState<ImageBitmap?>(null) {
+            value = withContext(Dispatchers.IO) {
+                runCatching { context.packageManager.getActivityIcon(Intent(Settings.ACTION_SETTINGS)).onGpu() }.getOrNull()
+            }
         }
         // The contacts are asked for on the first search that could show them, not before.
         LaunchedEffect(query.isNotBlank()) { if (query.isNotBlank()) c.actions.askContacts() }
-        val apps = c.apps.values.toList()
+        val apps = remember(c.apps) { c.apps.values.toList() }
         val results = remember(query, apps, contacts, settings) { Spotlight.search(query, apps, AppEntry::label, contacts, settings) }
         val suggestions = remember(apps, launches) { Spotlight.suggestions(apps, AppEntry::key, launches) }
-        // Arithmetic gets its answer first, as on the Pixel and iOS.
+        // Arithmetic and offline unit conversions get answered first, as on the Pixel and iOS.
         val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-        val answer = remember(query) { Calc.evaluate(query) }
+        val answer = remember(query, locale) { Calc.answer(query, locale) }
         // Every app's shortcuts, read once as Search opens; icons only for the ones a query finds.
         val allShortcuts by produceState(emptyList<android.content.pm.ShortcutInfo>()) { value = withContext(Dispatchers.IO) { c.actions.allShortcuts() } }
         val privateUsers = remember(apps) { apps.filter { it.profile == Profile.Private }.mapTo(HashSet()) { it.user } }
@@ -170,8 +172,7 @@ fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, sa
                             item("suggestions") { Suggestions(suggestions, metrics) { app, bounds -> openApp(app, bounds) } }
                         }
                     } else {
-                        answer?.let { value ->
-                            val shown = Calc.format(value, locale)
+                        answer?.let { shown ->
                             item("hm") { Heading(stringResource(R.string.search_calculator), metrics) }
                             item("m") { AnswerRow(shown, metrics) { copy(shown) } }
                         }

@@ -22,8 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.matguitarist.orchard.HomeViewModel
+import io.github.matguitarist.orchard.R
 import io.github.matguitarist.orchard.WelcomeStep
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.BuiltInWidget
@@ -43,7 +45,9 @@ fun OrchardRoot(
     onAddWidget: (WidgetChoice, WidgetSize, Int) -> Unit,
     onOpenBuiltIn: (BuiltInWidget) -> Unit,
     onAskContacts: () -> Unit = {},
+    onAuthenticate: (String, String?, () -> Unit) -> Unit = { _, _, run -> run() },
 ) {
+    val context = LocalContext.current
     val state by model.state.collectAsStateWithLifecycle()
     // Everything shaped like an icon takes the shape Customize chose (S-028).
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
@@ -55,6 +59,7 @@ fun OrchardRoot(
     val badges by io.github.matguitarist.orchard.system.BadgeListener.badges.collectAsStateWithLifecycle()
     CompositionLocalProvider(
         LocalBadges provides badges,
+        LocalLockedApps provides state.layout.locked,
         LocalIconShape provides iconShape,
         LocalIconClip provides if (state.iconStyle.pack != null) RectangleShape else iconShape,
         LocalTintPreview provides tintPreview,
@@ -70,7 +75,7 @@ fun OrchardRoot(
             homePresses = state.homePresses,
             wallpaper = state.wallpaper,
             frostedGlass = !state.powerSave,
-            actions = remember(model) {
+            actions = remember(model, context, onAuthenticate) {
                 HomeActions(
                     open = model::open,
                     move = model::move,
@@ -82,17 +87,55 @@ fun OrchardRoot(
                     startEditing = model::startEditing,
                     finishEditing = model::finishEditing,
                     removeFromHome = model::removeFromHome,
-                    uninstall = model::uninstall,
+                    uninstall = { app ->
+                        if (app.key in model.state.value.layout.locked) {
+                            onAuthenticate(context.getString(R.string.app_lock_unlock_title, app.label), null) {
+                                model.uninstall(app)
+                            }
+                        } else {
+                            model.uninstall(app)
+                        }
+                    },
+                    appInfo = model::openAppInfo,
                     openSettings = model::openSettings,
                     lockScreen = io.github.matguitarist.orchard.system.LockService::lock,
                     setProfileLocked = model::setProfileLocked,
                     setHidden = model::setHidden,
+                    setAppLocked = { app, locked ->
+                        if (locked) {
+                            onAuthenticate(
+                                context.getString(R.string.app_lock_enable_title, app.label),
+                                context.getString(R.string.app_lock_enable_subtitle),
+                            ) { model.setAppLocked(app.key, true) }
+                        } else {
+                            onAuthenticate(
+                                context.getString(R.string.app_lock_disable_title),
+                                context.getString(R.string.app_lock_disable_subtitle, app.label),
+                            ) { model.setAppLocked(app.key, false) }
+                        }
+                    },
+                    unlockApp = { app, onSuccess ->
+                        onAuthenticate(context.getString(R.string.app_lock_unlock_title, app.label), null, onSuccess)
+                    },
                     addToHome = model::addToHome,
                     chooseCategory = model::chooseCategory,
                     shortcutsOf = model::shortcutsOf,
                     allShortcuts = model::allShortcuts,
                     shortcutEntry = model::shortcutEntry,
-                    openShortcut = model::openShortcut,
+                    openShortcut = { shortcut, bounds, options ->
+                        val s = model.state.value
+                        val lockedKey = s.layout.locked.firstOrNull {
+                            it.packageName == shortcut.key.packageName && it.userSerial == shortcut.key.userSerial
+                        }
+                        if (lockedKey != null) {
+                            val label = s.apps[lockedKey]?.label ?: shortcut.label
+                            onAuthenticate(context.getString(R.string.app_lock_unlock_title, label), null) {
+                                model.openShortcut(shortcut, bounds, options)
+                            }
+                        } else {
+                            model.openShortcut(shortcut, bounds, options)
+                        }
+                    },
                     removeShortcut = model::removeShortcut,
                     arrangePages = model::arrangePages,
                     widgetGallery = model::widgetGallery,
@@ -108,6 +151,8 @@ fun OrchardRoot(
                     stackWidget = model::stackWidget,
                     showInStack = model::showInStack,
                     unstack = model::unstack,
+                    reorderStack = model::reorderStack,
+                    removeFromStack = model::removeFromStack,
                     setSmartRotate = model::setSmartRotate,
                     askContacts = onAskContacts,
                     removeFromToday = model::removeFromToday,

@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -187,13 +188,14 @@ fun HomeScreen(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
-    // The others move aside once the finger rests a moment: every move restarts the wait.
-    val pending = drag?.pending
-    val finger = drag?.finger
-    LaunchedEffect(drag, pending, finger) {
-        if (drag == null || pending == null) return@LaunchedEffect
-        delay(REORDER_HOLD_MS)
-        c.settleTarget(drag, pending)
+    // The others move aside once the finger rests a moment: collected via snapshotFlow so dragging never recomposes HomeScreen.
+    LaunchedEffect(c) {
+        snapshotFlow { c.drag?.let { d -> Triple(d, d.pending, d.finger) } }.collectLatest { state ->
+            val (d, p, _) = state ?: return@collectLatest
+            if (p == null) return@collectLatest
+            delay(REORDER_HOLD_MS)
+            c.settleTarget(d, p)
+        }
     }
 
     val moves = rememberAccessibilityMoves(c)
@@ -272,6 +274,7 @@ fun HomeScreen(
                         takesUp = { at -> at.y < geometry.pillTop },
                         // Up opens Search (S-049); down, from anywhere, the notification shade (S-010).
                         onSwipe = { up -> if (up) c.spotlight = true else NotificationShade.expand(context) },
+                        key = geometry,
                     )
                     .homeGestures(c.gestures)
                     .libraryDrag(
@@ -386,6 +389,7 @@ fun HomeScreen(
                 HomeOverlays(c, look, metrics, safeTop)
                 CustomizeSheet(c, iconStyle, look, metrics)
                 IconPicker(c, look, metrics)
+                EditStackSheet(c, look, metrics)
             }
         }
     }

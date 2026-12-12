@@ -145,53 +145,6 @@ private fun ShapeRow(c: HomeController, style: IconStyle, ink: Color, s: Float) 
     }
 }
 
-/**
- * A dark glass sheet at the bottom of the Home Screen, as iOS's: Customize and Edit Icon. A tap outside it, or
- * Back, calls [onClose]. White ink in both appearances.
- */
-@Composable
-fun GlassSheet(visible: Boolean, look: GlassLook, metrics: HomeMetrics, onClose: () -> Unit, content: @Composable (ink: Color, s: Float) -> Unit) {
-    AnimatedVisibility(
-        visible,
-        enter = fadeIn(tween(200)) + slideInVertically(tween(320)) { it / 4 },
-        exit = fadeOut(tween(180)) + slideOutVertically(tween(240)) { it / 4 },
-    ) {
-        val s = metrics.scale
-        BackHandler(onBack = onClose)
-        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose)) {
-            val shape = RoundedCornerShape((40 * s).dp)
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = (9 * s).dp, end = (9 * s).dp, bottom = (9 * s).dp)
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {},
-            ) {
-                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, true, shape, metrics.glassBlur, Modifier.matchParentSize())
-                content(Color.White, s)
-            }
-        }
-    }
-}
-
-/** A sheet page's title, with a back chevron when [onBack] is given. */
-@Composable
-fun SheetHeader(title: String, ink: Color, s: Float, onBack: (() -> Unit)? = null) {
-    Box(Modifier.fillMaxWidth().padding(bottom = (8 * s).dp)) {
-        onBack?.let {
-            Text(
-                "‹",
-                modifier = Modifier.align(Alignment.CenterStart).clip(CircleShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.widget_back), onClick = it)
-                    .padding(horizontal = (12 * s).dp),
-                style = TextStyle(color = ink, fontSize = sheetSp(28f, s)),
-            )
-        }
-        Text(title, modifier = Modifier.align(Alignment.Center).padding(horizontal = (44 * s).dp), maxLines = 1, style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
-    }
-}
-
 /** The looks (S-032), each previewed as a small icon, then Light, Dark or Auto for all but Dark. */
 @Composable
 private fun LookSection(c: HomeController, style: IconStyle, ink: Color, s: Float) {
@@ -370,24 +323,6 @@ private fun IconPacksPage(c: HomeController, style: IconStyle, ink: Color, s: Fl
 }
 
 @Composable
-fun PackRow(label: String, icon: androidx.compose.ui.graphics.ImageBitmap?, selected: Boolean, ink: Color, s: Float, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape((12 * s).dp))
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = (12 * s).dp, vertical = (10 * s).dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
-    ) {
-        Box(Modifier.size((32 * s).dp)) { icon?.let { androidx.compose.foundation.Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) } }
-        Text(label, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = ink, fontSize = sheetSp(15f, s)))
-        if (selected) Text("✓", style = TextStyle(color = ink, fontSize = sheetSp(17f, s), fontWeight = FontWeight.SemiBold))
-    }
-}
-
-@Composable
 private fun fallbackName(f: PackFallback) = stringResource(
     when (f) {
         PackFallback.PackFrame -> R.string.icon_pack_frame
@@ -403,36 +338,6 @@ private fun Section(title: String, ink: Color, s: Float, content: @Composable ()
         content()
     }
 }
-
-/** One choice: a preview over its name, the chosen one's name in a capsule, as iOS's looks. */
-@Composable
-fun Choice(label: String, selected: Boolean, ink: Color, s: Float, modifier: Modifier, onClick: () -> Unit, preview: @Composable () -> Unit) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape((14 * s).dp))
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(vertical = (4 * s).dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy((8 * s).dp),
-    ) {
-        preview()
-        Text(
-            label,
-            maxLines = 2,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(if (selected) ink.copy(alpha = 0.16f) else Color.Transparent)
-                .padding(horizontal = (10 * s).dp, vertical = (4 * s).dp),
-            style = TextStyle(color = ink.copy(alpha = if (selected) 1f else 0.75f), fontSize = sheetSp(13f, s), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
-        )
-    }
-}
-
-/** Sheet text keeps its size whatever the font scale, like the rest of the Home Screen. */
-@Composable
-fun sheetSp(v: Float, s: Float) = (v * s / LocalDensity.current.fontScale).sp
 
 @Composable
 private fun shapeName(shape: IconShape) = stringResource(

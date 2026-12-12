@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,7 +48,14 @@ import androidx.compose.ui.unit.sp
 import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 
 /** One row of a glass menu; a row without [onClick] is greyed (the feature isn't built yet). [checked] shows a check. */
-class MenuRow(val label: String, val checked: Boolean = false, val icon: ImageBitmap? = null, val onClick: (() -> Unit)?)
+class MenuRow(
+    val label: String,
+    val checked: Boolean = false,
+    val icon: ImageBitmap? = null,
+    val glyph: MenuGlyph? = null,
+    val destructive: Boolean = false,
+    val onClick: (() -> Unit)?,
+)
 
 /** Glass that the pages, menus and buttons share. */
 class GlassLook(
@@ -64,11 +73,12 @@ val LocalIconGlass = androidx.compose.runtime.staticCompositionLocalOf<GlassLook
 /** A full-screen layer that closes a menu when tapped outside it. */
 @Composable
 fun Scrim(onDismiss: () -> Unit) {
+    val dismiss by rememberUpdatedState(onDismiss)
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.12f))
-            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+            .pointerInput(Unit) { detectTapGestures { dismiss() } },
     )
 }
 
@@ -101,18 +111,22 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                         .padding(start = if (checks) 40.dp else 16.dp, end = 16.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (row.checked) CheckMark(ink, Modifier.offset(x = (-26).dp).size(14.dp))
+                    val rowColor = if (row.destructive) MenuDestructiveRed else ink
+                    val rowAlpha = if (row.onClick != null) 1f else 0.35f
+                    if (row.checked) CheckMark(rowColor, Modifier.offset(x = (-26).dp).size(14.dp))
                     if (row.icon != null) {
                         // A shortcut's icon sits at the end of its row, as on iOS (S-018).
                         Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(ContinuousRoundedShape.Icon))
+                    } else if (row.glyph != null) {
+                        MenuGlyphIcon(row.glyph, rowColor.copy(alpha = rowAlpha * 0.9f), Modifier.align(Alignment.CenterEnd).size(20.dp))
                     }
                     Text(
                         row.label,
-                        modifier = Modifier.padding(end = if (row.icon != null) 36.dp else 0.dp),
+                        modifier = Modifier.padding(end = if (row.icon != null || row.glyph != null) 36.dp else 0.dp),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
-                            color = ink.copy(alpha = if (row.onClick != null) 1f else 0.35f),
+                            color = rowColor.copy(alpha = rowAlpha),
                             // iOS menus use 17 pt text and follow the text size setting.
                             fontSize = (17f * metrics.scale).sp,
                             fontWeight = FontWeight.Normal,
@@ -196,3 +210,5 @@ fun GlassCapsuleButton(
         }
     }
 }
+
+private val MenuDestructiveRed = Color(0xFFFF453A)

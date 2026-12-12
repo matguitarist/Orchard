@@ -40,6 +40,9 @@ class CalendarSource(private val context: Context, private val scope: CoroutineS
     /** Starts reading, or reads again now; does nothing visible without access. */
     fun refresh() {
         if (!hasAccess()) {
+            job?.cancel()
+            job = null
+            close()
             _today.value = CalendarToday.NoAccess
             return
         }

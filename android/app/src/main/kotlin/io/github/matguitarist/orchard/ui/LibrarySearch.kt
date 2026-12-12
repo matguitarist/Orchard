@@ -57,7 +57,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -229,13 +230,13 @@ internal fun AppRow(app: AppEntry, metrics: HomeMetrics, onLongPress: (androidx.
                 indication = null,
                 onLongClickLabel = stringResource(R.string.category_change),
                 onLongClick = {
-                    placed[0]?.boundsInWindow()?.let { r ->
+                    placed[0]?.takeIf { it.isAttached }?.boundsInWindow()?.let { r ->
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         onLongPress(r)
                     }
                 },
             ) {
-                onOpen(placed[0]?.boundsInWindow()?.let { Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) })
+                onOpen(placed[0]?.takeIf { it.isAttached }?.boundsInWindow()?.let { Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) })
             }
             .semantics(mergeDescendants = true) { contentDescription = label },
     ) {
@@ -245,7 +246,7 @@ internal fun AppRow(app: AppEntry, metrics: HomeMetrics, onLongPress: (androidx.
                 .align(Alignment.CenterStart)
                 .offset(x = (29 * s).dp)
                 .size((52 * s).dp)
-                .onGloballyPositioned { placed[0] = it }
+                .onPlaced { placed[0] = it }
                 .clip(LocalIconClip.current),
         )
         Text(
@@ -266,13 +267,14 @@ private fun SideIndex(metrics: HomeMetrics, modifier: Modifier, onLetter: (Strin
     val fontScale = LocalDensity.current.fontScale
     val haptics = LocalHapticFeedback.current
     val letters = AppSearch.INDEX
+    val pick by rememberUpdatedState(onLetter)
     Column(
         modifier.pointerInput(Unit) {
             awaitEachGesture {
                 var last = -1
                 fun at(y: Float) {
                     val i = (y / size.height * letters.size).toInt().coerceIn(0, letters.lastIndex)
-                    if (i != last) { last = i; haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onLetter(letters[i]) }
+                    if (i != last) { last = i; haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); pick(letters[i]) }
                 }
                 val down = awaitFirstDown()
                 at(down.position.y)

@@ -43,6 +43,8 @@ class HomeActions(
     /** The remove alert (S-008). */
     val removeFromHome: (AppKey) -> Unit,
     val uninstall: (AppEntry) -> Unit,
+    /** Opens Android's App Info page for the app. */
+    val appInfo: (AppEntry) -> Unit = {},
     /** The edit menu's Settings row (S-011); null greys it. */
     val openSettings: (() -> Unit)?,
     /** Double-tap to lock: false when Orchard's accessibility switch is off. */
@@ -51,6 +53,10 @@ class HomeActions(
     val addToHome: (AppKey) -> Unit = {},
     /** Hides an app (true) or shows it again (S-043). */
     val setHidden: (AppKey, Boolean) -> Unit = { _, _ -> },
+    /** Requires or stops requiring biometrics to open an app (prompts first). */
+    val setAppLocked: (AppEntry, Boolean) -> Unit = { _, _ -> },
+    /** Prompts for biometrics before opening a locked app, then runs [onSuccess]. */
+    val unlockApp: (AppEntry, () -> Unit) -> Unit = { _, onSuccess -> onSuccess() },
     /** Pauses or turns on the work profile, locks or unlocks the private space (S-042). */
     val setProfileLocked: (io.github.matguitarist.orchard.data.Profile, Boolean) -> Unit = { _, _ -> },
     /** Files an app under another App Library category (S-017). */
@@ -92,8 +98,10 @@ class HomeActions(
     val stackWidget: (WidgetKey, WidgetKey) -> Boolean = { _, _ -> false },
     /** A stack settled on another of its widgets. */
     val showInStack: (WidgetKey, Int) -> Unit = { _, _ -> },
-    /** The menu's "Remove from Stack". */
+    /** The menu's "Remove from Stack" and Edit Stack sheet. */
     val unstack: (WidgetKey) -> Unit = {},
+    val reorderStack: (WidgetKey, Int, Int) -> Unit = { _, _, _ -> },
+    val removeFromStack: (WidgetKey, Int) -> Unit = { _, _ -> },
     /** Customize (M4). */
     val openCustomize: () -> Unit = {},
     val closeCustomize: () -> Unit = {},

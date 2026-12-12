@@ -43,8 +43,9 @@ object LayoutPlanner {
         }.distinctBy { it.key }
         val tidied = dissolveSmallFolders(layout.copy(items = kept, folders = folders))
         val offHome = tidied.offHome.filterTo(HashSet()) { stays(it) }
+        val locked = tidied.locked.filterTo(HashSet()) { stays(it) }
         // An app put back on a page isn't hidden any more.
-        val compacted = compact(tidied.copy(offHome = offHome, hidden = tidied.hidden.filterTo(HashSet()) { it in offHome }))
+        val compacted = compact(tidied.copy(offHome = offHome, hidden = tidied.hidden.filterTo(HashSet()) { it in offHome }, locked = locked))
         val placed = compacted.homeApps + compacted.offHome
         if (newApps == NewApps.AppLibraryOnly) {
             return compacted.copy(offHome = compacted.offHome + installed.filter { it !in placed })
@@ -104,6 +105,10 @@ object LayoutPlanner {
 
     /** Show App: back in its App Library tile. It stays off the pages, where the owner can drag it from there. */
     fun unhide(layout: HomeLayout, app: AppKey): HomeLayout = layout.copy(hidden = layout.hidden - app)
+
+    /** Require or stop requiring biometrics to open [app]. */
+    fun setLocked(layout: HomeLayout, app: AppKey, locked: Boolean): HomeLayout =
+        layout.copy(locked = if (locked) layout.locked + app else layout.locked - app)
 
     /** Takes [app] out of its folder. A folder left with one app turns back into that app (S-012). */
     fun takeFromFolder(layout: HomeLayout, app: AppKey): HomeLayout {
@@ -412,6 +417,35 @@ object LayoutPlanner {
     fun setSmartRotate(layout: HomeLayout, key: WidgetKey, on: Boolean): HomeLayout {
         val widget = layout.widgets[key] ?: return layout
         return layout.copy(widgets = layout.widgets + (key to widget.copy(smartRotate = on)))
+    }
+
+    /** Moves member [from] to [to] inside a widget stack. */
+    fun reorderStack(layout: HomeLayout, key: WidgetKey, from: Int, to: Int): HomeLayout {
+        val widget = layout.widgets[key] ?: return layout
+        val members = widget.members.toMutableList()
+        if (from !in members.indices || to !in members.indices || from == to) return layout
+        val moved = members.removeAt(from)
+        members.add(to, moved)
+        val shownMember = widget.front
+        val nextShown = members.indexOf(shownMember).coerceAtLeast(0)
+        val updated = members.first().copy(stack = members.drop(1), shown = nextShown, smartRotate = widget.smartRotate)
+        return layout.copy(widgets = layout.widgets + (key to updated))
+    }
+
+    /** Removes member [index] from a widget stack; returns the new layout and the removed widget (if any). */
+    fun removeFromStack(layout: HomeLayout, key: WidgetKey, index: Int): Pair<HomeLayout, Widget?> {
+        val widget = layout.widgets[key] ?: return layout to null
+        val members = widget.members.toMutableList()
+        if (index !in members.indices) return layout to null
+        val removed = members.removeAt(index)
+        if (members.isEmpty()) return removeWidget(layout, key) to removed
+        val nextShown = widget.shown.coerceIn(0, members.lastIndex)
+        val updated = members.first().copy(
+            stack = members.drop(1),
+            shown = if (members.size == 1) 0 else nextShown,
+            smartRotate = if (members.size == 1) false else widget.smartRotate,
+        )
+        return layout.copy(widgets = layout.widgets + (key to updated)) to removed
     }
 
     /** Takes a widget off its page and forgets it (S-023). */

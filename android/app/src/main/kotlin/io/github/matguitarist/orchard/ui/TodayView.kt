@@ -133,6 +133,7 @@ private fun TodayColumn(c: HomeController, widgets: List<Widget>, look: GlassLoo
     var dragging by remember { mutableIntStateOf(-1) }
     var dy by remember { mutableFloatStateOf(0f) }
     val tops = remember { mutableStateMapOf<Int, Pair<Float, Int>>() }
+    LaunchedEffect(widgets.size) { tops.keys.retainAll(widgets.indices.toSet()) }
     val moveEarlier = stringResource(R.string.move_earlier)
     val moveLater = stringResource(R.string.move_later)
     val removeLabel = stringResource(R.string.widget_remove)
@@ -193,19 +194,7 @@ private fun TodayWidget(c: HomeController, widget: Widget, look: GlassLook, metr
     val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
     Box(Modifier.size(width, height).maskClip(shape)) {
         GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
-        val builtIn = widget.builtIn
-        if (builtIn != null) {
-            BuiltInWidgetContent(
-                builtIn, widget.size, look.dark, look.clear, metrics, c.actions,
-                Modifier.fillMaxSize().then(if (c.today.editing) Modifier else Modifier.clickable { c.actions.openBuiltIn(builtIn) }),
-            )
-        } else {
-            AndroidView(
-                factory = { context -> c.actions.widgetView(context, widget.appWidgetId) ?: View(context) },
-                modifier = Modifier.fillMaxSize(),
-                update = { view -> (view as? AppWidgetHostView)?.let { c.actions.resizeWidget(it, width.value, height.value) } },
-            )
-        }
+        WidgetMemberContent(widget, widget.size, width.value, height.value, c.today.editing, look, metrics, c.actions)
     }
 }
 

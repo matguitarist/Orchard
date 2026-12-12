@@ -45,4 +45,15 @@ class CalcTest {
         assertEquals("0.3333333333", Calc.format(1.0 / 3, Locale.US))
         assertEquals("1 234,5", Calc.format(1234.5, Locale.FRANCE))
     }
+
+    @Test fun offlineUnitConversions() {
+        assertEquals("22.22 °C", Calc.answer("72 f to c", Locale.US))
+        assertEquals("32 °F", Calc.answer("0 °C en °F", Locale.US))
+        assertEquals("8.05 km", Calc.answer("5 mi to km", Locale.US))
+        assertEquals("8,05 km", Calc.answer("5 mi en km", Locale.FRANCE))
+        assertEquals("68.04 kg", Calc.answer("150 lb to kg", Locale.US))
+        assertEquals("1,000 MB", Calc.answer("1 gb to mb", Locale.US))
+        assertNull(Calc.answer("5 km to kg", Locale.US))
+        assertNull(Calc.answer("5 km to km", Locale.US))
+    }
 }
