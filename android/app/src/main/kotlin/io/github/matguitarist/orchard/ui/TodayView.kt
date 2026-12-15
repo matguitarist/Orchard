@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -41,15 +42,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -128,60 +132,82 @@ fun TodayView(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop:
     }
 }
 
-/** The widgets, one under the other, each at its size; in edit mode they drag to a new place. */
+/** The widgets, with adjacent Small widgets paired side-by-side; in edit mode they drag to a new place. */
 @Composable
 private fun TodayColumn(c: HomeController, widgets: List<Widget>, look: GlassLook, metrics: HomeMetrics) {
     val s = metrics.scale
     val editing = c.today.editing
     var dragging by remember { mutableIntStateOf(-1) }
+    var dx by remember { mutableFloatStateOf(0f) }
     var dy by remember { mutableFloatStateOf(0f) }
-    val tops = remember { mutableStateMapOf<Int, Pair<Float, Int>>() }
-    LaunchedEffect(widgets.size) { tops.keys.retainAll(widgets.indices.toSet()) }
+    var columnCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val bounds = remember { mutableStateMapOf<Int, Rect>() }
+    LaunchedEffect(widgets.size) { bounds.keys.retainAll(widgets.indices.toSet()) }
     val moveEarlier = stringResource(R.string.move_earlier)
     val moveLater = stringResource(R.string.move_later)
     val removeLabel = stringResource(R.string.widget_remove)
-    Column(verticalArrangement = Arrangement.spacedBy((20 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        widgets.forEachIndexed { i, widget ->
-            key(i, widget.appWidgetId, widget.builtIn) {
-                val label = widgetLabel(c, widget)
-                Box(
-                    Modifier
-                        .zIndex(if (dragging == i) 1f else 0f)
-                        .onGloballyPositioned { tops[i] = it.positionInParent().y to it.size.height }
-                        .graphicsLayer { if (dragging == i) { translationY = dy; scaleX = 1.03f; scaleY = 1.03f } }
-                        .then(
-                            if (!editing) Modifier else Modifier.pointerInput(i, widgets.size) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { dragging = i; dy = 0f },
-                                    onDrag = { change, amount -> change.consume(); dy += amount.y },
-                                    onDragEnd = {
-                                        val (top, height) = tops[i] ?: (0f to 0)
-                                        val center = top + height / 2 + dy
-                                        val to = tops.entries.sortedBy { it.key }.indexOfFirst { (_, b) -> center < b.first + b.second }.let { if (it < 0) widgets.lastIndex else it }
-                                        if (to != i) c.actions.moveInToday(i, to)
-                                        dragging = -1; dy = 0f
-                                    },
-                                    onDragCancel = { dragging = -1; dy = 0f },
-                                )
-                            },
-                        )
-                        .semantics {
-                            contentDescription = label
-                            if (editing) customActions = listOfNotNull(
-                                CustomAccessibilityAction(removeLabel) { c.actions.removeFromToday(i); true },
-                                if (i > 0) CustomAccessibilityAction(moveEarlier) { c.actions.moveInToday(i, i - 1); true } else null,
-                                if (i < widgets.lastIndex) CustomAccessibilityAction(moveLater) { c.actions.moveInToday(i, i + 1); true } else null,
-                            )
-                        },
-                ) {
-                    TodayWidget(c, widget, look, metrics)
-                    if (editing) {
-                        RemoveBadge(
+    val fullWidth = metrics.widgetWidth(4)
+    val pairGap = (fullWidth - metrics.widgetWidth(2) * 2).coerceAtLeast((12 * s).dp)
+    val rows = remember(widgets) { Today.rows(widgets) }
+    Column(
+        Modifier.onGloballyPositioned { columnCoords = it },
+        verticalArrangement = Arrangement.spacedBy((20 * s).dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        rows.forEach { row ->
+            Row(
+                Modifier.width(fullWidth),
+                horizontalArrangement = Arrangement.spacedBy(pairGap),
+                verticalAlignment = Alignment.Top,
+            ) {
+                row.forEach { (i, widget) ->
+                    key(i, widget.appWidgetId, widget.builtIn) {
+                        val label = widgetLabel(c, widget)
+                        Box(
                             Modifier
-                                .offset(x = (-8 * s).dp, y = (-8 * s).dp)
-                                .size((26 * s).dp)
-                                .clickable(role = Role.Button) { c.actions.removeFromToday(i) },
-                        )
+                                .zIndex(if (dragging == i) 1f else 0f)
+                                .onGloballyPositioned { coords ->
+                                    val origin = columnCoords?.let { if (it.isAttached) it.localPositionOf(coords, Offset.Zero) else null } ?: return@onGloballyPositioned
+                                    bounds[i] = Rect(origin, Size(coords.size.width.toFloat(), coords.size.height.toFloat()))
+                                }
+                                .graphicsLayer { if (dragging == i) { translationX = dx; translationY = dy; scaleX = 1.03f; scaleY = 1.03f } }
+                                .then(
+                                    if (!editing) Modifier else Modifier.pointerInput(i, widgets.size) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { dragging = i; dx = 0f; dy = 0f },
+                                            onDrag = { change, amount -> change.consume(); dx += amount.x; dy += amount.y },
+                                            onDragEnd = {
+                                                val box = bounds[i]
+                                                if (box != null && bounds.isNotEmpty()) {
+                                                    val drop = Offset(box.center.x + dx, box.center.y + dy)
+                                                    val to = bounds.entries.minByOrNull { (_, r) -> (r.center - drop).getDistanceSquared() }?.key ?: i
+                                                    if (to != i) c.actions.moveInToday(i, to)
+                                                }
+                                                dragging = -1; dx = 0f; dy = 0f
+                                            },
+                                            onDragCancel = { dragging = -1; dx = 0f; dy = 0f },
+                                        )
+                                    },
+                                )
+                                .semantics {
+                                    contentDescription = label
+                                    if (editing) customActions = listOfNotNull(
+                                        CustomAccessibilityAction(removeLabel) { c.actions.removeFromToday(i); true },
+                                        if (i > 0) CustomAccessibilityAction(moveEarlier) { c.actions.moveInToday(i, i - 1); true } else null,
+                                        if (i < widgets.lastIndex) CustomAccessibilityAction(moveLater) { c.actions.moveInToday(i, i + 1); true } else null,
+                                    )
+                                },
+                        ) {
+                            TodayWidget(c, widget, look, metrics)
+                            if (editing) {
+                                RemoveBadge(
+                                    Modifier
+                                        .offset(x = (-8 * s).dp, y = (-8 * s).dp)
+                                        .size((26 * s).dp)
+                                        .clickable(role = Role.Button) { c.actions.removeFromToday(i) },
+                                )
+                            }
+                        }
                     }
                 }
             }

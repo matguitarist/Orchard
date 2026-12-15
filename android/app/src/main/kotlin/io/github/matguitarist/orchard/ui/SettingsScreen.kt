@@ -84,6 +84,7 @@ class SettingsModel(
     val onGlassStrength: (Float) -> Unit = {},
     val panWallpaper: Boolean = false,
     val onPanWallpaper: (Boolean) -> Unit = {},
+    val onChangeWallpaper: () -> Unit = {},
     /** Settings › Home Screen Grid and Show App Names. */
     val grid: Grid = Grid.Default,
     val onGrid: (Grid) -> Unit = {},
@@ -176,6 +177,8 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
             GlassSlider(colors, model.glassStrength, model.onGlassStrength)
         }
         Group(colors, footer = stringResource(R.string.settings_pan_wallpaper_footer)) {
+            Row(colors, stringResource(R.string.settings_change_wallpaper), onClick = model.onChangeWallpaper)
+            Divider(colors)
             ToggleRow(colors, stringResource(R.string.settings_pan_wallpaper), model.panWallpaper, model.onPanWallpaper)
         }
         Group(colors, header = stringResource(R.string.settings_grid), footer = stringResource(R.string.settings_grid_footer)) {

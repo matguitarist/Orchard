@@ -221,4 +221,17 @@
     <string name="app_lock_disable_title">Ne plus exiger la biométrie</string>
     <string name="app_lock_disable_subtitle">Confirmez pour ouvrir %1$s sans biométrie.</string>
     <string name="app_lock_unavailable">Configurez un verrouillage d’écran dans les paramètres pour verrouiller des apps.</string>
+    <string name="widget_photos">Photos</string>
+    <string name="widget_photos_description">Une photo favorite de votre téléphone, encadrée sur votre écran d’accueil.</string>
+    <string name="widget_photos_empty">Toucher pour choisir une photo</string>
+    <string name="customize_wallpaper">Fond d’écran</string>
+    <string name="wallpaper_choose_photo">Choisir une photo…</string>
+    <string name="wallpaper_choose_another">Choisir une autre photo…</string>
+    <string name="wallpaper_system">Fonds d’écran du système…</string>
+    <string name="wallpaper_target_home">Écran d’accueil</string>
+    <string name="wallpaper_target_lock">Écran verrouillé</string>
+    <string name="wallpaper_target_both">Les deux</string>
+    <string name="wallpaper_applied">Fond d’écran mis à jour</string>
+    <string name="wallpaper_failed">Impossible d’appliquer ce fond d’écran.</string>
+    <string name="settings_change_wallpaper">Changer le fond d’écran…</string>
 </resources>

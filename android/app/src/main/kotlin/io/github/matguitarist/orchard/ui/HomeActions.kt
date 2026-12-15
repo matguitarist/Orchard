@@ -21,6 +21,7 @@ import io.github.matguitarist.orchard.data.ShortcutKey
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.system.IconPack
+import io.github.matguitarist.orchard.system.WallpaperSource
 import io.github.matguitarist.orchard.system.WidgetApp
 import io.github.matguitarist.orchard.system.WidgetChoice
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,4 +117,12 @@ class HomeActions(
     val setAppIcon: (AppEntry, IconChoice?) -> Unit = { _, _ -> },
     /** Tinted's wallpaper color (S-033), off the main thread. */
     val wallpaperTint: () -> Int? = { null },
+    /** The user's chosen photo for the built-in Photos widget. */
+    val widgetPhoto: StateFlow<ImageBitmap?> = MutableStateFlow(null),
+    /** Wallpaper selector in Customize: preview of a picked photo, pickers, and applying. */
+    val pickedWallpaper: StateFlow<ImageBitmap?> = MutableStateFlow(null),
+    val pickWallpaper: () -> Unit = {},
+    val applyWallpaper: (WallpaperSource.WallpaperTarget) -> Unit = {},
+    val clearPickedWallpaper: () -> Unit = {},
+    val openSystemWallpaper: () -> Unit = {},
 )

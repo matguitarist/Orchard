@@ -265,4 +265,19 @@
     <string name="app_lock_disable_title">Don’t Require Biometrics</string>
     <string name="app_lock_disable_subtitle">Confirm to open %1$s without biometrics.</string>
     <string name="app_lock_unavailable">Set up a screen lock in Settings to lock apps.</string>
+    <!-- Orchard's offline Photos widget. -->
+    <string name="widget_photos">Photos</string>
+    <string name="widget_photos_description">A favorite photo from your phone, framed on your Home Screen.</string>
+    <string name="widget_photos_empty">Tap to choose a photo</string>
+    <!-- Wallpaper selector in Customize and Settings. -->
+    <string name="customize_wallpaper">Wallpaper</string>
+    <string name="wallpaper_choose_photo">Choose Photo…</string>
+    <string name="wallpaper_choose_another">Choose Another Photo…</string>
+    <string name="wallpaper_system">System Wallpapers…</string>
+    <string name="wallpaper_target_home">Home Screen</string>
+    <string name="wallpaper_target_lock">Lock Screen</string>
+    <string name="wallpaper_target_both">Both</string>
+    <string name="wallpaper_applied">Wallpaper updated</string>
+    <string name="wallpaper_failed">Couldn’t set that wallpaper.</string>
+    <string name="settings_change_wallpaper">Change Wallpaper…</string>
 </resources>

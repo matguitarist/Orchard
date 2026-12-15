@@ -40,6 +40,7 @@ enum class BuiltInWidget(val id: String, val sizes: List<WidgetSize>) {
     Clock("clock", listOf(WidgetSize.Small, WidgetSize.Medium, WidgetSize.Large)),
     Calendar("calendar", listOf(WidgetSize.Small, WidgetSize.Medium, WidgetSize.Large)),
     Battery("battery", listOf(WidgetSize.Small, WidgetSize.Medium)),
+    Photos("photos", listOf(WidgetSize.Small, WidgetSize.Medium, WidgetSize.Large)),
     ;
 
     /** How layout.db and the gallery name its provider. */

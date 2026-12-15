@@ -39,4 +39,12 @@ class TodayTest {
         val restored = LayoutBackup.restore(LayoutBackup.decode(json), emptyList(), { if (it == Profile.Personal) 0L else null })
         assertEquals(listOf("com.mail/.Inbox", "orchard/clock", "orchard/calendar"), restored.layout.today?.map { it.provider })
     }
+
+    @Test fun rowsPairsAdjacentSmallWidgets() {
+        val s1 = BuiltInWidget.Clock.widget(WidgetSize.Small)
+        val s2 = BuiltInWidget.Calendar.widget(WidgetSize.Small)
+        val s3 = BuiltInWidget.Battery.widget(WidgetSize.Small)
+        val rows = Today.rows(listOf(s1, s2, clock, s3, mail, s1))
+        assertEquals(listOf(listOf(0, 1), listOf(2), listOf(3, 4), listOf(5)), rows.map { r -> r.map { it.index } })
+    }
 }

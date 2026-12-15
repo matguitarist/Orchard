@@ -28,4 +28,19 @@ object Today {
         list.add(to.coerceIn(0, list.size), w)
         return layout.copy(today = list)
     }
+
+    /** Groups adjacent Small widgets into side-by-side pairs, as on iOS. */
+    fun rows(widgets: List<Widget>): List<List<IndexedValue<Widget>>> = buildList {
+        var i = 0
+        while (i < widgets.size) {
+            val current = IndexedValue(i, widgets[i])
+            if (current.value.size == WidgetSize.Small && i + 1 < widgets.size && widgets[i + 1].size == WidgetSize.Small) {
+                add(listOf(current, IndexedValue(i + 1, widgets[i + 1])))
+                i += 2
+            } else {
+                add(listOf(current))
+                i += 1
+            }
+        }
+    }
 }

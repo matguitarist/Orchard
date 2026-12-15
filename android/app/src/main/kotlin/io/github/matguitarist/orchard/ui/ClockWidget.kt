@@ -55,6 +55,10 @@ fun BuiltInWidgetContent(widget: BuiltInWidget, size: WidgetSize, dark: Boolean,
             CalendarWidget(size, today, dark, clear, metrics, modifier)
         }
         BuiltInWidget.Battery -> BatteryWidget(size, dark, clear, metrics, modifier)
+        BuiltInWidget.Photos -> {
+            val photo by actions.widgetPhoto.collectAsStateWithLifecycle()
+            PhotosWidget(photo, dark, clear, metrics, modifier)
+        }
     }
 }
 

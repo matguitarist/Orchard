@@ -14,8 +14,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import android.Manifest
 import android.content.ContentUris
 import android.provider.AlarmClock
@@ -64,6 +66,9 @@ class HomeActivity : ComponentActivity() {
     private val importLayout = registerForActivityResult(OpenDocument()) { uri -> uri?.let(model::importLayout) }
     /** Weekly Back Up's folder (S-051). */
     private val chooseBackupFolder = registerForActivityResult(OpenDocumentTree()) { uri -> uri?.let(model::chooseBackupFolder) }
+    /** Photo picker for Customize › Wallpaper and the built-in Photos widget. */
+    private val pickWallpaper = registerForActivityResult(PickVisualMedia()) { uri -> uri?.let(model::previewWallpaper) }
+    private val pickWidgetPhoto = registerForActivityResult(PickVisualMedia()) { uri -> uri?.let(model::setWidgetPhoto) }
 
     private val calendarAccess = registerForActivityResult(RequestPermission()) { model.calendar.refresh() }
 
@@ -80,6 +85,10 @@ class HomeActivity : ComponentActivity() {
                 Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(uri, System.currentTimeMillis()))
             }
             BuiltInWidget.Battery -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+            BuiltInWidget.Photos -> {
+                pickWidgetPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                return
+            }
         }
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -151,6 +160,8 @@ class HomeActivity : ComponentActivity() {
                 onAddWidget = ::addWidget,
                 onOpenBuiltIn = ::openBuiltIn,
                 onAskContacts = { if (model.shouldAskContacts()) contactsAccess.launch(Manifest.permission.READ_CONTACTS) },
+                onPickWallpaper = { pickWallpaper.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                onSystemWallpaper = { runCatching { startActivity(WallpaperSource.systemPickerIntent()) } },
                 onAuthenticate = ::authenticate,
             )
         }

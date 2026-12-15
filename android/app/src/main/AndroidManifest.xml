@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- App lock asks for biometrics or the phone's screen lock before opening a locked app. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Customize › Wallpaper applies a chosen photo directly to the Home or Lock Screen. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <queries>
         <!-- Icon packs (S-030) announce themselves with ADW's and Nova's actions. -->

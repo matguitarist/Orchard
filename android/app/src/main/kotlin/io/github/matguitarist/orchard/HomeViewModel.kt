@@ -67,6 +67,7 @@ import io.github.matguitarist.orchard.system.DockDefaults
 import io.github.matguitarist.orchard.system.GestureNavContract
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.IconPack
+import io.github.matguitarist.orchard.system.PhotosWidgetStore
 import io.github.matguitarist.orchard.system.WallpaperSource
 import io.github.matguitarist.orchard.system.WidgetApp
 import io.github.matguitarist.orchard.system.WidgetChoice
@@ -109,6 +110,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var cachedShortcuts: List<android.content.pm.ShortcutInfo>? = null
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
+    private val _widgetPhoto = MutableStateFlow<ImageBitmap?>(null)
+    val widgetPhoto: StateFlow<ImageBitmap?> = _widgetPhoto.asStateFlow()
+    private var pendingWallpaperUri: Uri? = null
+    private val _pickedWallpaper = MutableStateFlow<ImageBitmap?>(null)
+    val pickedWallpaper: StateFlow<ImageBitmap?> = _pickedWallpaper.asStateFlow()
     private val layout: HomeLayout get() = _state.value.layout
     private val backups = BackupCoordinator(
         context = app,
@@ -154,6 +160,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
         PinInbox.listener = { Handler(Looper.getMainLooper()).post { takePins() } }
+        viewModelScope.launch(Dispatchers.IO) { _widgetPhoto.value = PhotosWidgetStore.load(app) }
         loadApps()
     }
 
@@ -498,6 +505,43 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun wallpaperTint(): Int? = WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
         ?.primaryColor?.toArgb()?.let(TintMath::normalized)
 
+    /** Decodes a preview for a photo picked in Customize › Wallpaper. */
+    fun previewWallpaper(uri: Uri) {
+        pendingWallpaperUri = uri
+        viewModelScope.launch(Dispatchers.IO) {
+            _pickedWallpaper.value = WallpaperSource.decodePreview(context, uri)
+        }
+    }
+
+    fun clearPickedWallpaper() {
+        pendingWallpaperUri = null
+        _pickedWallpaper.value = null
+    }
+
+    /** Applies the picked wallpaper to Home, Lock, or Both and refreshes Orchard's glass immediately. */
+    fun applyWallpaper(target: WallpaperSource.WallpaperTarget) {
+        val uri = pendingWallpaperUri ?: return
+        clearPickedWallpaper()
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = WallpaperSource.apply(context, uri, target)
+            withContext(Dispatchers.Main) {
+                if (ok) {
+                    if (target != WallpaperSource.WallpaperTarget.Lock) loadWallpaper()
+                    Toast.makeText(context, context.getString(R.string.wallpaper_applied), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, context.getString(R.string.wallpaper_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    /** Saves a chosen photo for the built-in Photos widget into app-private storage. */
+    fun setWidgetPhoto(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            PhotosWidgetStore.save(context, uri)?.let { _widgetPhoto.value = it }
+        }
+    }
+
     fun setSystemDark(dark: Boolean) {
         if (dark == systemDark) return
         val style = _state.value.iconStyle
@@ -596,6 +640,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             choice(BuiltInWidget.Clock, R.string.widget_clock, R.string.widget_clock_description),
             choice(BuiltInWidget.Calendar, R.string.widget_calendar, R.string.widget_calendar_description),
             choice(BuiltInWidget.Battery, R.string.widget_battery, R.string.widget_battery_description),
+            choice(BuiltInWidget.Photos, R.string.widget_photos, R.string.widget_photos_description),
         )
         return WidgetApp(context.packageName, Process.myUserHandle(), context.getString(R.string.app_name), icon, choices)
     }

@@ -244,6 +244,7 @@ fun builtInName(widget: BuiltInWidget) = when (widget) {
     BuiltInWidget.Clock -> R.string.widget_clock
     BuiltInWidget.Calendar -> R.string.widget_calendar
     BuiltInWidget.Battery -> R.string.widget_battery
+    BuiltInWidget.Photos -> R.string.widget_photos
 }
 
 fun widgetSizeName(size: WidgetSize) = when (size) {

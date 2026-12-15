@@ -51,6 +51,8 @@ fun OrchardRoot(
     onAddWidget: (WidgetChoice, WidgetSize, Int) -> Unit,
     onOpenBuiltIn: (BuiltInWidget) -> Unit,
     onAskContacts: () -> Unit = {},
+    onPickWallpaper: () -> Unit = {},
+    onSystemWallpaper: () -> Unit = {},
     onAuthenticate: (String, String?, () -> Unit) -> Unit = { _, _, run -> run() },
 ) {
     val context = LocalContext.current
@@ -173,6 +175,12 @@ fun OrchardRoot(
                     ownIcon = model::ownIcon,
                     setAppIcon = model::setAppIcon,
                     wallpaperTint = model::wallpaperTint,
+                    widgetPhoto = model.widgetPhoto,
+                    pickedWallpaper = model.pickedWallpaper,
+                    pickWallpaper = onPickWallpaper,
+                    applyWallpaper = model::applyWallpaper,
+                    clearPickedWallpaper = model::clearPickedWallpaper,
+                    openSystemWallpaper = onSystemWallpaper,
                 )
             },
             modifier = Modifier.fillMaxSize(),
@@ -216,6 +224,7 @@ fun OrchardRoot(
                     onGlassStrength = model::setGlassStrength,
                     panWallpaper = state.panWallpaper,
                     onPanWallpaper = model::setPanWallpaper,
+                    onChangeWallpaper = onSystemWallpaper,
                     grid = state.layout.grid,
                     onGrid = model::setGrid,
                     showLabels = state.showLabels,

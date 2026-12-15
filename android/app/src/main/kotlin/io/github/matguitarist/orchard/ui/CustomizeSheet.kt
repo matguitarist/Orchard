@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -65,6 +68,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
 import io.github.matguitarist.orchard.data.PackFallback
 import io.github.matguitarist.orchard.system.IconPack
+import io.github.matguitarist.orchard.system.WallpaperSource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -84,15 +88,19 @@ import io.github.matguitarist.orchard.ui.theme.composeShape
 @Composable
 fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics: HomeMetrics) {
     GlassSheet(c.customizing, look, metrics, onClose = c.actions.closeCustomize) { ink, s ->
-        // One page at a time: the main page, or Icon Pack's or Icon Shape's.
+        // One page at a time: the main page, or Icon Pack's, Icon Shape's, or Wallpaper's.
         var page by remember { mutableStateOf(SheetPage.Main) }
-        if (page != SheetPage.Main) BackHandler { page = SheetPage.Main }
+        if (page != SheetPage.Main) BackHandler {
+            if (page == SheetPage.Wallpaper) c.actions.clearPickedWallpaper()
+            page = SheetPage.Main
+        }
         when (page) {
             SheetPage.Packs -> IconPacksPage(c, style, ink, s, onBack = { page = SheetPage.Main })
             SheetPage.Shape -> Column(Modifier.fillMaxWidth().padding((16 * s).dp)) {
                 SheetHeader(stringResource(R.string.customize_shape), ink, s, onBack = { page = SheetPage.Main })
                 ShapeRow(c, style, ink, s)
             }
+            SheetPage.Wallpaper -> WallpaperPage(c, ink, s, onBack = { c.actions.clearPickedWallpaper(); page = SheetPage.Main })
             SheetPage.Main -> Column(
                 Modifier.fillMaxWidth().padding(vertical = (18 * s).dp, horizontal = (16 * s).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -105,12 +113,66 @@ fun CustomizeSheet(c: HomeController, style: IconStyle, look: GlassLook, metrics
                 val packName = packs.firstOrNull { it.packageName == style.pack }?.label ?: stringResource(R.string.icon_pack_none)
                 SheetRow(stringResource(R.string.icon_pack), packName, ink, s, onClick = { page = SheetPage.Packs })
                 SheetRow(stringResource(R.string.customize_shape), shapeName(style.shape), ink, s, onClick = { page = SheetPage.Shape })
+                SheetRow(stringResource(R.string.customize_wallpaper), "", ink, s, onClick = { page = SheetPage.Wallpaper })
             }
         }
     }
 }
 
-private enum class SheetPage { Main, Packs, Shape }
+private enum class SheetPage { Main, Packs, Shape, Wallpaper }
+
+/** Customize › Wallpaper: pick a photo and apply to Home/Lock/Both, or open Android's system wallpaper picker. */
+@Composable
+private fun WallpaperPage(c: HomeController, ink: Color, s: Float, onBack: () -> Unit) {
+    val preview by c.actions.pickedWallpaper.collectAsStateWithLifecycle()
+    Column(
+        Modifier.fillMaxWidth().padding((16 * s).dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy((12 * s).dp),
+    ) {
+        SheetHeader(stringResource(R.string.customize_wallpaper), ink, s, onBack = onBack)
+        val photo = preview
+        if (photo != null) {
+            Image(
+                bitmap = photo,
+                contentDescription = stringResource(R.string.customize_wallpaper),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(width = (128 * s).dp, height = (200 * s).dp)
+                    .clip(RoundedCornerShape((18 * s).dp)),
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                WallpaperTargetButton(stringResource(R.string.wallpaper_target_home), ink, s, Modifier.weight(1f)) {
+                    c.actions.applyWallpaper(WallpaperSource.WallpaperTarget.Home)
+                }
+                WallpaperTargetButton(stringResource(R.string.wallpaper_target_lock), ink, s, Modifier.weight(1f)) {
+                    c.actions.applyWallpaper(WallpaperSource.WallpaperTarget.Lock)
+                }
+                WallpaperTargetButton(stringResource(R.string.wallpaper_target_both), ink, s, Modifier.weight(1f)) {
+                    c.actions.applyWallpaper(WallpaperSource.WallpaperTarget.Both)
+                }
+            }
+            SheetRow(stringResource(R.string.wallpaper_choose_another), "", ink, s, onClick = c.actions.pickWallpaper)
+        } else {
+            SheetRow(stringResource(R.string.wallpaper_choose_photo), "", ink, s, onClick = c.actions.pickWallpaper)
+            SheetRow(stringResource(R.string.wallpaper_system), "", ink, s, onClick = c.actions.openSystemWallpaper)
+        }
+    }
+}
+
+@Composable
+private fun WallpaperTargetButton(label: String, ink: Color, s: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .clip(CircleShape)
+            .background(ink.copy(alpha = 0.16f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = (10 * s).dp, vertical = (10 * s).dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, maxLines = 1, textAlign = TextAlign.Center, style = TextStyle(color = ink, fontSize = sheetSp(13f, s), fontWeight = FontWeight.SemiBold))
+    }
+}
 
 /** Small or Large icons (S-034): a name, then the two choices as capsules. */
 @Composable
