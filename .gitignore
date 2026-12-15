@@ -12,3 +12,5 @@ tools/ios-reference/*.xcodeproj/
 docs/screens/light/
 docs/screens/dark/
 android/macrobenchmark/build/
+__pycache__/
+*.pyc

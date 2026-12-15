@@ -7,6 +7,7 @@ import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import io.github.matguitarist.orchard.data.AppFilter
+import java.util.concurrent.ConcurrentHashMap
 import org.xmlpull.v1.XmlPullParser
 import android.content.res.XmlResourceParser
 
@@ -17,8 +18,13 @@ class IconPack(val packageName: String, val label: String, val icon: ImageBitmap
 
 /** A pack ready to draw from: its resources and its appfilter. */
 class LoadedPack(val packageName: String, val res: Resources, val filter: AppFilter) {
+    private val ids = ConcurrentHashMap<String, Int>()
+
     fun drawable(name: String): Drawable? {
-        val id = res.getIdentifier(name, "drawable", packageName).takeIf { it != 0 } ?: res.getIdentifier(name, "mipmap", packageName)
+        val id = ids.computeIfAbsent(name) {
+            res.getIdentifier(it, "drawable", packageName).takeIf { id -> id != 0 }
+                ?: res.getIdentifier(it, "mipmap", packageName)
+        }
         if (id == 0) return null
         return runCatching { res.getDrawable(id, null) }.getOrNull()
     }

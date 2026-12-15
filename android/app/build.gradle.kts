@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.matguitarist.orchard"
         minSdk = 33
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.1.0"
         // The release's name; debug and test copies set their own below.
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // The benchmark copy skips the welcome cards: it never holds the Home role.
