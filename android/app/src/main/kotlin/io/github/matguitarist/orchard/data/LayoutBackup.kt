@@ -26,14 +26,29 @@ object LayoutBackup {
     )
 
     /** A decoded backup: the layout with apps still named by [AppRef] (in [apps], by a stand-in key). */
-    data class Decoded(val layout: HomeLayout, val apps: Map<AppKey, AppRef>, val appearance: Appearance)
+    data class Decoded(
+        val layout: HomeLayout,
+        val apps: Map<AppKey, AppRef>,
+        val appearance: Appearance,
+        /** Custom App Library categories (S-017), or null in backups from before they were included. */
+        val categories: Map<String, Category>? = null,
+        /** Per-app icon choices (S-031), or null in backups from before they were included. */
+        val iconChoices: Map<String, IconChoice>? = null,
+    )
 
     /** What import made: the layout, the apps it skipped (by label), and widgets that need a new host id. */
     data class Restored(val layout: HomeLayout, val missing: List<String>, val widgetsToBind: List<WidgetKey>)
 
     class BadBackup(message: String) : Exception(message)
 
-    fun encode(layout: HomeLayout, appearance: Appearance, refOf: (AppKey) -> AppRef, profileOf: (Long) -> Profile): String {
+    fun encode(
+        layout: HomeLayout,
+        appearance: Appearance,
+        refOf: (AppKey) -> AppRef,
+        profileOf: (Long) -> Profile,
+        categories: Map<String, Category> = emptyMap(),
+        iconChoices: Map<String, IconChoice> = emptyMap(),
+    ): String {
         fun place(p: Place) = JSONObject().apply {
             when (p) {
                 is Place.Cell -> { put("page", p.page); put("x", p.x); put("y", p.y) }
@@ -92,6 +107,8 @@ object LayoutBackup {
                 put("panWallpaper", appearance.panWallpaper)
                 put("showLabels", appearance.showLabels)
             })
+            put("categories", JSONObject().apply { categories.forEach { (pkg, cat) -> put(pkg, cat.id) } })
+            put("iconChoices", JSONObject().apply { iconChoices.forEach { (comp, choice) -> put(comp, IconChoices.encode(choice)) } })
         }.toString(2)
     }
 
@@ -172,7 +189,15 @@ object LayoutBackup {
             panWallpaper = a.optBoolean("panWallpaper", false),
             showLabels = a.optBoolean("showLabels", true),
         )
-        return Decoded(layout, refs.entries.associate { (ref, key) -> key to ref }, appearance)
+        val categories = root.optJSONObject("categories")?.let { o ->
+            val raw = buildMap { o.keys().forEach { k -> put(k, o.optString(k)) } }
+            CategoryChoices.decode(raw)
+        }
+        val iconChoices = root.optJSONObject("iconChoices")?.let { o ->
+            val raw = buildMap { o.keys().forEach { k -> put(k, o.optString(k)) } }
+            IconChoices.decode(raw)
+        }
+        return Decoded(layout, refs.entries.associate { (ref, key) -> key to ref }, appearance, categories, iconChoices)
     }
 
     /**

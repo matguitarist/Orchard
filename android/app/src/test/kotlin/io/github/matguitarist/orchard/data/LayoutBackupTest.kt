@@ -101,4 +101,23 @@ class LayoutBackupTest {
         assertTrue(refused is LayoutBackup.BadBackup)
         assertTrue(runCatching { LayoutBackup.decode("not json") }.exceptionOrNull() is LayoutBackup.BadBackup)
     }
+
+    @Test fun categoriesAndIconChoicesRoundTrip() {
+        val cats = mapOf("com.mail" to Category.Productivity, "com.game" to Category.Games)
+        val icons = mapOf("com.maps/com.maps.Main" to IconChoice("com.pack.icons", "ic_maps"))
+        val json = LayoutBackup.encode(layout, appearance, ::ref, profileOf, cats, icons)
+        val decoded = LayoutBackup.decode(json)
+        assertEquals(cats, decoded.categories)
+        assertEquals(icons, decoded.iconChoices)
+    }
+
+    @Test fun olderBackupWithoutCategoriesOrIconsDecodesNull() {
+        val raw = org.json.JSONObject(LayoutBackup.encode(layout, appearance, ::ref, profileOf)).apply {
+            remove("categories")
+            remove("iconChoices")
+        }.toString()
+        val decoded = LayoutBackup.decode(raw)
+        assertEquals(null, decoded.categories)
+        assertEquals(null, decoded.iconChoices)
+    }
 }

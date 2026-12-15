@@ -22,13 +22,15 @@ data class IconKey(val source: String, val packageName: String, val version: Lon
 class IconCache<V : Any>(private val capacity: Int) {
     private val map = LinkedHashMap<IconKey, V>(capacity, 0.75f, true)
 
-    @Synchronized
     fun getOrPut(key: IconKey, draw: () -> V): V {
-        map[key]?.let { return it }
+        synchronized(this) { map[key]?.let { return it } }
         val value = draw()
-        map[key] = value
-        while (map.size > capacity) map.remove(map.keys.first())
-        return value
+        synchronized(this) {
+            map[key]?.let { return it }
+            map[key] = value
+            while (map.size > capacity) map.remove(map.keys.first())
+            return value
+        }
     }
 
     /** Drops every icon of [packageName]: it was updated, removed or changed. */

@@ -17,6 +17,10 @@ import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import java.text.Collator
 
 /** The app's activity as icon packs and per-app choices name it: "pkg/fully.qualified.Cls". */
@@ -122,10 +126,13 @@ class AppsRepository(private val context: Context) {
     val icons = IconRepository(context)
     val packs get() = icons.packs
 
+    /** Bounded pool for parallel icon rendering across CPU cores. */
+    private val renderPool = Dispatchers.Default.limitedParallelism(4)
+
     /** The style and theme the last load drew in: shortcuts read later are drawn the same. */
     @Volatile private var drawing = IconStyle() to false
 
-    fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle(), icons: Map<String, IconChoice> = emptyMap(), systemDark: Boolean = false): InstalledApps {
+    suspend fun load(chosen: Map<String, Category> = emptyMap(), style: IconStyle = IconStyle(), icons: Map<String, IconChoice> = emptyMap(), systemDark: Boolean = false): InstalledApps = coroutineScope {
         val me = android.os.Process.myUserHandle()
         drawing = style to systemDark
         val collator = Collator.getInstance()
@@ -135,28 +142,30 @@ class AppsRepository(private val context: Context) {
         val states = all.filter { it != me }.map { user ->
             ProfileState(kinds.getValue(user), users.getSerialNumberForUser(user), locked = user !in profiles)
         }
-        val apps = profiles
-            .flatMap { user ->
-                val serial = users.getSerialNumberForUser(user)
-                val kind = kinds.getValue(user)
-                launcherApps.getActivityList(null, user).map { info ->
-                    AppEntry(
-                        key = AppKey(info.componentName.flattenToString(), serial),
-                        component = info.componentName,
-                        user = user,
-                        label = info.label.toString(),
-                        icon = this.icons.app(info, serial, style, systemDark, icons),
-                        isWork = kind == Profile.Work,
-                        profile = kind,
-                        canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
-                        category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),
-                        installedAt = info.firstInstallTime,
-                    )
-                }
+        val raw = profiles.flatMap { user ->
+            val serial = users.getSerialNumberForUser(user)
+            val kind = kinds.getValue(user)
+            launcherApps.getActivityList(null, user)
+                .filter { it.componentName.packageName != context.packageName }
+                .map { info -> Triple(info, serial, kind) }
+        }
+        val apps = raw.map { (info, serial, kind) ->
+            async(renderPool) {
+                AppEntry(
+                    key = AppKey(info.componentName.flattenToString(), serial),
+                    component = info.componentName,
+                    user = info.user,
+                    label = info.label.toString(),
+                    icon = this@AppsRepository.icons.app(info, serial, style, systemDark, icons),
+                    isWork = kind == Profile.Work,
+                    profile = kind,
+                    canUninstall = info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0,
+                    category = categories.of(info.componentName.packageName, info.applicationInfo.category, chosen),
+                    installedAt = info.firstInstallTime,
+                )
             }
-            .filter { it.component.packageName != context.packageName }
-            .sortedWith(compareBy(collator) { it.label })
-        return InstalledApps(apps, profiles.mapTo(HashSet()) { users.getSerialNumberForUser(it) }, users.getSerialNumberForUser(me), states)
+        }.awaitAll().sortedWith(compareBy(collator) { it.label })
+        InstalledApps(apps, profiles.mapTo(HashSet()) { users.getSerialNumberForUser(it) }, users.getSerialNumberForUser(me), states)
     }
 
     /** [app]'s own icon in [style]'s shape, without the pack or its choice: Edit Icon's first row (S-031). */

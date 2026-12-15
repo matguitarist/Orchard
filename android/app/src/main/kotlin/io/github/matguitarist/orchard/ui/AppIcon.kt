@@ -28,7 +28,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.pluralStringResource
 import io.github.matguitarist.orchard.data.BadgeKey
 import io.github.matguitarist.orchard.data.badgeKey
@@ -92,7 +96,9 @@ fun AppIcon(
     // TalkBack reads the label, plus "work" for an app of the work profile; a double-tap opens it.
     val name = appDescription(app)
     val locked = app.key in LocalLockedApps.current
-    val badge = LocalBadges.current[app.key.badgeKey] ?: 0
+    val badges = LocalBadges.current
+    val badgeKey = app.key.badgeKey
+    val badge by remember(badges, badgeKey) { derivedStateOf { badges.value[badgeKey] ?: 0 } }
     val description = if (badge > 0 && !locked) pluralStringResource(R.plurals.app_badge_description, badge, name, badge) else name
     HomeIcon(
         label = app.label,
@@ -288,7 +294,7 @@ fun NotificationBadge(count: Int, metrics: HomeMetrics, modifier: Modifier = Mod
 }
 
 /** Each app's notification count, from [io.github.matguitarist.orchard.system.BadgeListener]. */
-val LocalBadges = compositionLocalOf<Map<BadgeKey, Int>> { emptyMap() }
+val LocalBadges = staticCompositionLocalOf<State<Map<BadgeKey, Int>>> { mutableStateOf(emptyMap()) }
 
 /** Apps that require biometrics to open; their badges hide numeric counts. */
 val LocalLockedApps = compositionLocalOf<Set<io.github.matguitarist.orchard.data.AppKey>> { emptySet() }

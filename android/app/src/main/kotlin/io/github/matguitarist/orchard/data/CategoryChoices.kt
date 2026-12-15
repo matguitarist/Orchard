@@ -15,6 +15,14 @@ class CategoryChoices(context: Context) {
         prefs.edit().putString(packageName, category.id).apply()
     }
 
+    /** Replaces every saved category choice (used when restoring a layout backup). */
+    fun replaceAll(choices: Map<String, Category>) {
+        prefs.edit().apply {
+            clear()
+            choices.forEach { (pkg, cat) -> putString(pkg, cat.id) }
+        }.apply()
+    }
+
     companion object {
         /** Unknown ids (from a later version, say) are skipped. */
         fun decode(stored: Map<String, String>): Map<String, Category> =

@@ -151,7 +151,7 @@ object LayoutPlanner {
         val without = if (fromFolder) takeFromFolder(layout, key) else lift(layout, key)
         return when (target) {
             is Place.Dock -> intoDock(without, key, target.slot)
-            is Place.Cell -> if (key is WidgetKey) placeWidget(without, key, target.page, target) else insert(without, key, target)
+            is Place.Cell -> if (key is WidgetKey) WidgetPlanner.placeWidget(without, key, target.page, target) else insert(without, key, target)
         }
     }
 
@@ -310,7 +310,7 @@ object LayoutPlanner {
     }
 
     /** Puts a one-cell item at [cell], or the first cell after it a widget doesn't cover, pushing the others on. */
-    private fun insert(layout: HomeLayout, key: ItemKey, cell: Place.Cell): HomeLayout {
+    internal fun insert(layout: HomeLayout, key: ItemKey, cell: Place.Cell): HomeLayout {
         val pageCount = maxOf(layout.pageCount, cell.page + 1)
         val g = layout.grid
         val free = freeCells(layout, cell.page)
@@ -355,170 +355,34 @@ object LayoutPlanner {
         return g.cellAt(page, free)
     }
 
-    /**
-     * Adds an Android widget (S-021) to [page]: at the first spot its size fits beside the page's other
-     * widgets, the top-left first, as on iOS. The icons there move on to the next free cells, and those
-     * past the page's end to the start of the next page. A page with no room for it passes it on.
-     */
-    fun addWidget(layout: HomeLayout, widget: Widget, page: Int): HomeLayout = onShown(layout) { shown ->
-        val key = WidgetKey((shown.widgets.keys.maxOfOrNull { it.id } ?: 0) + 1)
-        val with = shown.copy(widgets = shown.widgets + (key to widget))
-        (page.coerceIn(0, with.pageCount - 1) until with.pageCount + 1).firstNotNullOf { placeWidget(with, key, it, null) }
-    }!!
+    fun addWidget(layout: HomeLayout, widget: Widget, page: Int): HomeLayout = WidgetPlanner.addWidget(layout, widget, page)
 
-    /**
-     * Resizes widget [key] to [size] where it sits (S-022): a size four columns wide moves to the first
-     * column, one that would pass the page's bottom moves up. The icons it now covers move on. Null when it
-     * would cover another widget.
-     */
-    fun resizeWidget(layout: HomeLayout, key: WidgetKey, size: WidgetSize): HomeLayout? = onShown(layout) { l ->
-        val widget = l.widgets[key] ?: return@onShown null
-        val cell = l.placeOf(key) as? Place.Cell ?: return@onShown null
-        if (widget.size == size) return@onShown l
-        placeWidget(l.copy(widgets = l.widgets + (key to widget.copy(size = size))), key, cell.page, cell)
-    }
+    fun resizeWidget(layout: HomeLayout, key: WidgetKey, size: WidgetSize): HomeLayout? = WidgetPlanner.resizeWidget(layout, key, size)
 
-    /**
-     * Drops widget [key] on widget [onto] (S-027): same size only. Its widgets join the stack at the end and
-     * the dropped one shows; its cells are left free. Null when they can't stack.
-     */
-    fun stackWidget(layout: HomeLayout, key: WidgetKey, onto: WidgetKey): HomeLayout? {
-        if (key == onto) return null
-        val dropped = layout.widgets[key] ?: return null
-        val target = layout.widgets[onto] ?: return null
-        if (dropped.size != target.size || layout.placeOf(onto) !is Place.Cell) return null
-        val joined = target.copy(stack = target.stack + dropped.members, shown = target.members.size)
-        return remove(layout, key).copy(widgets = layout.widgets - key + (onto to joined))
-    }
+    fun stackWidget(layout: HomeLayout, key: WidgetKey, onto: WidgetKey): HomeLayout? = WidgetPlanner.stackWidget(layout, key, onto)
 
-    /** The stack [key] shows its widget at [index] (S-027). */
-    fun showInStack(layout: HomeLayout, key: WidgetKey, index: Int): HomeLayout {
-        val widget = layout.widgets[key] ?: return layout
-        val shown = index.coerceIn(0, widget.stack.size)
-        return if (shown == widget.shown) layout else layout.copy(widgets = layout.widgets + (key to widget.copy(shown = shown)))
-    }
+    fun showInStack(layout: HomeLayout, key: WidgetKey, index: Int): HomeLayout = WidgetPlanner.showInStack(layout, key, index)
 
-    /**
-     * "Remove from Stack" (S-027): the widget showing leaves stack [key] and goes on the same page as a widget
-     * of its own, at the first spot it fits. Null when [key] isn't a stack.
-     */
-    fun unstack(layout: HomeLayout, key: WidgetKey): HomeLayout? {
-        val widget = layout.widgets[key] ?: return null
-        if (widget.stack.isEmpty()) return null
-        val page = (layout.placeOf(key) as? Place.Cell)?.page ?: return null
-        val members = widget.members
-        val out = members[widget.shown.coerceIn(members.indices)]
-        val rest = members.filterIndexed { i, _ -> i != widget.shown.coerceIn(members.indices) }
-        val left = rest.first().copy(size = widget.size, stack = rest.drop(1), shown = widget.shown.coerceAtMost(rest.size - 1), smartRotate = widget.smartRotate && rest.size > 1)
-        return addWidget(layout.copy(widgets = layout.widgets + (key to left)), out.copy(size = widget.size), page)
-    }
+    fun unstack(layout: HomeLayout, key: WidgetKey): HomeLayout? = WidgetPlanner.unstack(layout, key)
 
-    /** Turns Smart Rotate (S-048) on or off for stack [key]. */
-    fun setSmartRotate(layout: HomeLayout, key: WidgetKey, on: Boolean): HomeLayout {
-        val widget = layout.widgets[key] ?: return layout
-        return layout.copy(widgets = layout.widgets + (key to widget.copy(smartRotate = on)))
-    }
+    fun setSmartRotate(layout: HomeLayout, key: WidgetKey, on: Boolean): HomeLayout = WidgetPlanner.setSmartRotate(layout, key, on)
 
-    /** Moves member [from] to [to] inside a widget stack. */
-    fun reorderStack(layout: HomeLayout, key: WidgetKey, from: Int, to: Int): HomeLayout {
-        val widget = layout.widgets[key] ?: return layout
-        val members = widget.members.toMutableList()
-        if (from !in members.indices || to !in members.indices || from == to) return layout
-        val moved = members.removeAt(from)
-        members.add(to, moved)
-        val shownMember = widget.front
-        val nextShown = members.indexOf(shownMember).coerceAtLeast(0)
-        val updated = members.first().copy(stack = members.drop(1), shown = nextShown, smartRotate = widget.smartRotate)
-        return layout.copy(widgets = layout.widgets + (key to updated))
-    }
+    fun reorderStack(layout: HomeLayout, key: WidgetKey, from: Int, to: Int): HomeLayout = WidgetPlanner.reorderStack(layout, key, from, to)
 
-    /** Removes member [index] from a widget stack; returns the new layout and the removed widget (if any). */
-    fun removeFromStack(layout: HomeLayout, key: WidgetKey, index: Int): Pair<HomeLayout, Widget?> {
-        val widget = layout.widgets[key] ?: return layout to null
-        val members = widget.members.toMutableList()
-        if (index !in members.indices) return layout to null
-        val removed = members.removeAt(index)
-        if (members.isEmpty()) return removeWidget(layout, key) to removed
-        val nextShown = widget.shown.coerceIn(0, members.lastIndex)
-        val updated = members.first().copy(
-            stack = members.drop(1),
-            shown = if (members.size == 1) 0 else nextShown,
-            smartRotate = if (members.size == 1) false else widget.smartRotate,
-        )
-        return layout.copy(widgets = layout.widgets + (key to updated)) to removed
-    }
+    fun removeFromStack(layout: HomeLayout, key: WidgetKey, index: Int): Pair<HomeLayout, Widget?> = WidgetPlanner.removeFromStack(layout, key, index)
 
-    /** Takes a widget off its page and forgets it (S-023). */
-    fun removeWidget(layout: HomeLayout, key: WidgetKey): HomeLayout = remove(layout, key).copy(widgets = layout.widgets - key)
+    fun removeWidget(layout: HomeLayout, key: WidgetKey): HomeLayout = WidgetPlanner.removeWidget(layout, key)
 
-    /**
-     * Puts widget [key] on [page] at [anchor] (rounded to an even column, and kept inside the page), or at
-     * the first spot it fits when [anchor] is null. Null when it would cover another widget.
-     */
-    private fun placeWidget(layout: HomeLayout, key: WidgetKey, page: Int, anchor: Place.Cell?): HomeLayout? {
-        val size = layout.widgets[key]?.size ?: return null
-        val g = layout.grid
-        val others = covered(layout, page, except = key)
-        fun fits(x: Int, y: Int) = x in 0..g.columns - size.columns && y in 0..g.rows - size.rows &&
-            cellsOf(g, x, y, size).none { it in others }
-        val spot = if (anchor != null) {
-            val x = ((anchor.x.coerceIn(0, g.columns - size.columns) + 1) / 2 * 2).coerceAtMost(g.columns - size.columns)
-            val y = anchor.y.coerceIn(0, g.rows - size.rows)
-            (x to y).takeIf { fits(x, y) } ?: return null
-        } else {
-            (0 until g.cells).map { it % g.columns to it / g.columns }.firstOrNull { (x, y) -> fits(x, y) } ?: return null
-        }
-        val placed = layout.copy(
-            pageCount = maxOf(layout.pageCount, page + 1),
-            items = layout.items.filter { it.key != key } + HomeItem(key, Place.Cell(page, spot.first, spot.second)),
-        )
-        return reflow(placed, page)
-    }
-
-    /**
-     * Moves the icons a widget now covers on [page] to the next free cells, keeping their order and every
-     * one before them where it is; those that no longer fit start the next page.
-     */
-    private fun reflow(layout: HomeLayout, page: Int): HomeLayout {
-        val g = layout.grid
-        val blocked = covered(layout, page)
-        val moved = HashMap<ItemKey, Place>()
-        val overflow = mutableListOf<HomeItem>()
-        var cursor = 0
-        for (item in singles(layout.items, page).sortedBy { g.index(it.place as Place.Cell) }) {
-            var at = maxOf(g.index(item.place as Place.Cell), cursor)
-            while (at < g.cells && at in blocked) at++
-            if (at >= g.cells) { overflow += item; continue }
-            moved[item.key] = g.cellAt(page, at)
-            cursor = at + 1
-        }
-        var out = layout.copy(items = (layout.items - overflow.toSet()).map { moved[it.key]?.let { p -> it.copy(place = p) } ?: it })
-        for (item in overflow.asReversed()) out = insert(out, item.key, Place.Cell(page + 1, 0, 0))
-        return out
-    }
-
-    /** The cells, as indexes, that [layout]'s widgets cover on [page], leaving out [except]. */
-    fun covered(layout: HomeLayout, page: Int, except: WidgetKey? = null): Set<Int> = buildSet {
-        for (item in layout.items) {
-            val key = item.key as? WidgetKey ?: continue
-            val cell = item.place as? Place.Cell ?: continue
-            if (key == except || cell.page != page) continue
-            val size = layout.widgets[key]?.size ?: continue
-            addAll(cellsOf(layout.grid, cell.x, cell.y, size))
-        }
-    }
-
-    private fun cellsOf(g: Grid, x: Int, y: Int, size: WidgetSize): List<Int> =
-        (0 until size.rows).flatMap { dy -> (0 until size.columns).map { dx -> (y + dy) * g.columns + x + dx } }
+    fun covered(layout: HomeLayout, page: Int, except: WidgetKey? = null): Set<Int> = WidgetPlanner.covered(layout, page, except)
 
     /** The cells of [page] an icon can take, in order. */
-    private fun freeCells(layout: HomeLayout, page: Int): List<Int> {
+    internal fun freeCells(layout: HomeLayout, page: Int): List<Int> {
         val blocked = covered(layout, page)
         return (0 until layout.grid.cells).filter { it !in blocked }
     }
 
     /** The one-cell items on [page]: everything but widgets. */
-    private fun singles(items: List<HomeItem>, page: Int) = items.filter { it.key !is WidgetKey && (it.place as? Place.Cell)?.page == page }
+    internal fun singles(items: List<HomeItem>, page: Int) = items.filter { it.key !is WidgetKey && (it.place as? Place.Cell)?.page == page }
 
     /** Every cell taken on every page: by an icon, or under a widget. */
     private fun occupiedCells(layout: HomeLayout): HashSet<Place.Cell> {
@@ -528,110 +392,11 @@ object LayoutPlanner {
         return out
     }
 
-    /**
-     * Settings › Home Screen Grid: lays every page out again on [grid]. Widgets go first, each as near its
-     * old top-left as fits; then every icon whose cell still exists and is free stays where it was, gaps
-     * included; then the others take the free cells after the icon before them, in reading order. What no
-     * longer fits goes on a page of its own right after. Hidden pages stay hidden, after the shown ones.
-     */
-    fun regrid(layout: HomeLayout, grid: Grid): HomeLayout {
-        if (layout.grid == grid) return layout
-        val cells = layout.items.filter { it.place is Place.Cell }
-        var out = layout.copy(grid = grid, items = layout.items - cells.toSet(), pageCount = 0, hiddenPages = 0)
-        var shownEnd = 0
-        for (page in 0 until layout.allPages) {
-            val start = out.pageCount
-            val here = cells.filter { (it.place as Place.Cell).page == page }
-                .sortedWith(compareBy({ (it.place as Place.Cell).y }, { (it.place as Place.Cell).x }))
-            for (w in here.filter { it.key is WidgetKey }) {
-                val key = w.key as WidgetKey
-                val cell = w.place as Place.Cell
-                val l = out
-                out = placeWidget(l, key, start, Place.Cell(start, cell.x, cell.y))
-                    ?: (start..l.pageCount).firstNotNullOf { placeWidget(l, key, it, null) }
-            }
-            val icons = here.filter { it.key !is WidgetKey }
-            val blocked = covered(out, start).toMutableSet()
-            out.items.filter { it.key !is WidgetKey && (it.place as? Place.Cell)?.page == start }.mapTo(blocked) { grid.index(it.place as Place.Cell) }
-            val stays = icons.filter { val c = it.place as Place.Cell; c.x < grid.columns && c.y < grid.rows && grid.index(c) !in blocked }
-            stays.forEach { blocked += grid.index(it.place as Place.Cell) }
-            out = out.copy(
-                pageCount = maxOf(out.pageCount, if (stays.isEmpty()) out.pageCount else start + 1),
-                items = out.items + stays.map { HomeItem(it.key, (it.place as Place.Cell).copy(page = start)) },
-            )
-            val overflow = mutableListOf<ItemKey>()
-            var after = -1 // the cell of the icon before, in reading order
-            for (item in icons) {
-                if (item in stays) { after = grid.index(item.place as Place.Cell); continue }
-                val free = ((after + 1 until grid.cells) + (0..after)).firstOrNull { it !in blocked }
-                if (free == null) { overflow += item.key; continue }
-                blocked += free
-                after = free
-                out = out.copy(pageCount = maxOf(out.pageCount, start + 1), items = out.items + HomeItem(item.key, grid.cellAt(start, free)))
-            }
-            for (key in overflow) out = appendIcon(out, key, start + 1)
-            if (page == layout.pageCount - 1) shownEnd = out.pageCount
-        }
-        val shown = maxOf(1, shownEnd)
-        return out.copy(pageCount = shown, hiddenPages = (out.pageCount - shown).coerceAtLeast(0))
-    }
+    fun regrid(layout: HomeLayout, grid: Grid): HomeLayout = GridPlanner.regrid(layout, grid)
 
-    /** Puts a one-cell item in the first free cell from page [from] on, adding a page when they're full. */
-    private fun appendIcon(layout: HomeLayout, key: ItemKey, from: Int): HomeLayout {
-        val g = layout.grid
-        var page = from
-        while (true) {
-            val taken = singles(layout.items, page).mapTo(HashSet()) { g.index(it.place as Place.Cell) }
-            val free = freeCells(layout, page).firstOrNull { it !in taken }
-            if (free != null) return layout.copy(pageCount = maxOf(layout.pageCount, page + 1), items = layout.items + HomeItem(key, g.cellAt(page, free)))
-            page++
-        }
-    }
+    fun compact(layout: HomeLayout): HomeLayout = GridPlanner.compact(layout)
 
-    /**
-     * Removes pages with nothing on them, shown or hidden, keeping at least one shown page: on reconcile, and
-     * when edit mode ends.
-     */
-    fun compact(layout: HomeLayout): HomeLayout {
-        val used = layout.items.mapNotNull { (it.place as? Place.Cell)?.page }.toSortedSet()
-        val shown = used.filter { it < layout.pageCount }
-        val hidden = used.filter { it >= layout.pageCount }
-        if (shown.size == layout.pageCount && hidden.size == layout.hiddenPages && hidden.all { it < layout.allPages }) return layout
-        val shownCount = maxOf(1, shown.size)
-        val renumber = shown.withIndex().associate { (new, old) -> old to new } +
-            hidden.withIndex().associate { (new, old) -> old to shownCount + new }
-        return layout.copy(pageCount = shownCount, hiddenPages = hidden.size, items = renumbered(layout.items, renumber))
-    }
+    fun arrangePages(layout: HomeLayout, order: List<Int>, shown: Set<Int>): HomeLayout = GridPlanner.arrangePages(layout, order, shown)
 
-    /**
-     * Edit Pages (S-020): [order] lists every page, shown and hidden, as the owner arranged them; [shown] holds
-     * the ones checked. Shown pages come first in that order, then the hidden ones. At least one stays shown.
-     */
-    fun arrangePages(layout: HomeLayout, order: List<Int>, shown: Set<Int>): HomeLayout {
-        val all = order.filter { it in 0 until layout.allPages }.distinct() + (0 until layout.allPages).filter { it !in order }
-        val visible = all.filter { it in shown }.ifEmpty { all.take(1) }
-        val hidden = all - visible.toSet()
-        val renumber = (visible + hidden).withIndex().associate { (new, old) -> old to new }
-        return layout.copy(pageCount = visible.size, hiddenPages = hidden.size, items = renumbered(layout.items, renumber))
-    }
-
-    private fun renumbered(items: List<HomeItem>, renumber: Map<Int, Int>): List<HomeItem> = items.map { item ->
-        val cell = item.place as? Place.Cell ?: return@map item
-        item.copy(place = cell.copy(page = renumber[cell.page] ?: cell.page))
-    }
-
-    /**
-     * Runs [change] on the shown pages alone. The hidden ones (S-020) are set aside, then put back after the
-     * shown pages, however many [change] left.
-     */
-    private fun onShown(layout: HomeLayout, change: (HomeLayout) -> HomeLayout?): HomeLayout? {
-        if (layout.hiddenPages == 0) return change(layout)
-        val hidden = layout.items.filter { (it.place as? Place.Cell)?.let { c -> c.page >= layout.pageCount } == true }
-        val out = change(layout.copy(items = layout.items - hidden.toSet(), hiddenPages = 0)) ?: return null
-        val shift = out.pageCount - layout.pageCount
-        return out.copy(
-            items = out.items + hidden.map { it.copy(place = (it.place as Place.Cell).let { c -> c.copy(page = c.page + shift) }) },
-            hiddenPages = layout.hiddenPages,
-        )
-    }
+    private fun onShown(layout: HomeLayout, change: (HomeLayout) -> HomeLayout?): HomeLayout? = GridPlanner.onShown(layout, change)
 }

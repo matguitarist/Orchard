@@ -58,18 +58,41 @@ data class HomeLayout(
     /** Shown and hidden pages, as Edit Pages lists them. */
     val allPages: Int get() = pageCount + hiddenPages
 
-    val dock: List<HomeItem> get() = items.filter { it.place is Place.Dock }.sortedBy { (it.place as Place.Dock).slot }
-    fun page(index: Int): List<HomeItem> = items.filter { (it.place as? Place.Cell)?.page == index }
-    fun placeOf(key: ItemKey): Place? = items.firstOrNull { it.key == key }?.place
+    private val dockItems: List<HomeItem> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        items.filter { it.place is Place.Dock }.sortedBy { (it.place as Place.Dock).slot }
+    }
+    private val itemsByPage: Map<Int, List<HomeItem>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        items.filter { it.place is Place.Cell }.groupBy { (it.place as Place.Cell).page }
+    }
+    private val placeByKey: Map<ItemKey, Place> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        items.associate { it.key to it.place }
+    }
+    private val folderByApp: Map<AppKey, FolderKey> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildMap {
+            for ((fKey, folder) in folders) {
+                for (app in folder.apps) putIfAbsent(app, fKey)
+            }
+        }
+    }
+    private val homeAppsSet: Set<AppKey> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildSet {
+            for (item in items) (item.key as? AppKey)?.let(::add)
+            for (folder in folders.values) addAll(folder.apps)
+        }
+    }
+
+    val dock: List<HomeItem> get() = dockItems
+    fun page(index: Int): List<HomeItem> = itemsByPage[index].orEmpty()
+    fun placeOf(key: ItemKey): Place? = placeByKey[key]
 
     /** The cells [key] covers across and down: its widget size, or one cell. */
     fun spanOf(key: ItemKey): Pair<Int, Int> = (key as? WidgetKey)?.let { widgets[it] }?.size?.let { it.columns to it.rows } ?: (1 to 1)
 
     /** The folder [app] is in, or null when it sits on a page or in the dock itself. */
-    fun folderOf(app: AppKey): FolderKey? = folders.entries.firstOrNull { app in it.value.apps }?.key
+    fun folderOf(app: AppKey): FolderKey? = folderByApp[app]
 
     /** Every app on the Home Screen, folders included. */
-    val homeApps: Set<AppKey> get() = items.mapNotNullTo(HashSet()) { it.key as? AppKey } + folders.values.flatMap { it.apps }
+    val homeApps: Set<AppKey> get() = homeAppsSet
 
     companion object {
         val Empty = HomeLayout(1, emptyList())

@@ -62,7 +62,7 @@ fun OrchardRoot(
     tintPreview.rendered = state.renderedTint
     tintPreview.tinted = state.iconStyle.look == io.github.matguitarist.orchard.data.IconLook.Tinted && state.iconStyle.pack == null
     val iconShape = state.iconStyle.shape.composeShape()
-    val badges by io.github.matguitarist.orchard.system.BadgeListener.badges.collectAsStateWithLifecycle()
+    val badges = io.github.matguitarist.orchard.system.BadgeListener.badges.collectAsStateWithLifecycle()
     CompositionLocalProvider(
         LocalBadges provides badges,
         LocalLockedApps provides state.layout.locked,

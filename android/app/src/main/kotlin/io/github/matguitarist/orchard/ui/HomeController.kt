@@ -28,6 +28,7 @@ import io.github.matguitarist.orchard.data.Place
 import io.github.matguitarist.orchard.data.ShortcutEntry
 import io.github.matguitarist.orchard.data.ShortcutKey
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -110,6 +111,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var libraryShare: () -> Float = { 0f }
     /** The open folder's zoom, 0 (its icon) to 1 (the panel): the panel and the blur behind it follow it (S-013). */
     val folderZoom = Animatable(0f)
+    private var folderJob: Job? = null
     /** An app dragged out of the open folder: the panel fades but stays until the finger lifts. */
     var folderHandedOff by mutableStateOf(false)
         private set
@@ -119,7 +121,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
 
     /** Something on top takes the touches, so the Home Screen's own gestures wait. */
     val overlayOpen: Boolean get() = panelOpen || iconMenu != null || editMenu || removing != null || removingWidget != null ||
-        openFolder != null || today.isOpen || categoryMenu != null || customizing || editingIcon != null
+        openFolder != null || today.isOpen || categoryMenu != null || customizing || editingIcon != null || editingStack != null
 
     /** The pages hold still while an item is dragged, or a menu or panel needs them where they are. */
     val pagerLocked: Boolean get() = drag != null || categoryMenu != null || pagesDraft != null || widgetGallery
@@ -176,7 +178,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         iconMenu = null
         folderHandedOff = false
         openFolder = OpenFolder(key, iconTopLeft)
-        scope.launch {
+        folderJob?.cancel()
+        folderJob = scope.launch {
             folderZoom.snapTo(0f)
             if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(1f, Motion.fade) }
             else folderZoom.animateTo(1f, Motion.folderOpen)
@@ -186,7 +189,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** Closes the open folder, shrinking it back into its icon. */
     fun closeFolder() {
         val open = openFolder ?: return
-        scope.launch {
+        folderJob?.cancel()
+        folderJob = scope.launch {
             if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(0f, Motion.fade) }
             else folderZoom.animateTo(0f, Motion.folderClose)
             if (openFolder === open) openFolder = null
@@ -196,7 +200,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** An app dragged past the panel's edge carries on over the Home Screen (S-013). */
     fun handOffFromFolder(app: AppKey, grab: Offset, finger: Offset) {
         folderHandedOff = true
-        scope.launch { folderZoom.animateTo(0f, Motion.folderClose) }
+        folderJob?.cancel()
+        folderJob = scope.launch { folderZoom.animateTo(0f, Motion.folderClose) }
         startDrag(app, grab, finger)
     }
 

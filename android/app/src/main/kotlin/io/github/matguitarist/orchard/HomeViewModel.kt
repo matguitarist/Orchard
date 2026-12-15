@@ -1,7 +1,6 @@
 package io.github.matguitarist.orchard
 
 import io.github.matguitarist.androidlib.shell.AppLanguage
-import io.github.matguitarist.androidlib.shell.BackupFolder
 
 import io.github.matguitarist.orchard.system.onGpu
 import android.app.Application
@@ -31,7 +30,6 @@ import androidx.lifecycle.viewModelScope
 import io.github.matguitarist.orchard.data.AppEntry
 import io.github.matguitarist.orchard.data.AppKey
 import io.github.matguitarist.orchard.data.AppsRepository
-import io.github.matguitarist.androidlib.shell.AutoBackup
 import io.github.matguitarist.orchard.data.BuiltInWidget
 import io.github.matguitarist.orchard.data.Category
 import io.github.matguitarist.orchard.data.CategoryChoices
@@ -69,7 +67,6 @@ import io.github.matguitarist.orchard.system.DockDefaults
 import io.github.matguitarist.orchard.system.GestureNavContract
 import io.github.matguitarist.orchard.system.HomeRole
 import io.github.matguitarist.orchard.system.IconPack
-import io.github.matguitarist.orchard.system.LayoutFiles
 import io.github.matguitarist.orchard.system.WallpaperSource
 import io.github.matguitarist.orchard.system.WidgetApp
 import io.github.matguitarist.orchard.system.WidgetChoice
@@ -97,9 +94,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val launchLog = LaunchLog(app)
     private val categoryChoices = CategoryChoices(app)
     private val iconChoices = IconChoices(app)
-    private val files = LayoutFiles(app)
-    private val autoBackup = AutoBackup("Orchard")
-    private val backupFolder = BackupFolder(app, autoBackup)
     /** The Android widgets on the pages (S-021). */
     val widgets = WidgetHost(app)
     /** Today's events for the Calendar widget (S-026); reads nothing until the person allows it. */
@@ -111,9 +105,35 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Every read and write of layout.db, one at a time and in order. */
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private var layoutLoaded = false
+    /** Cached shortcuts for Spotlight Search; invalidated when packages or shortcuts change. */
+    @Volatile private var cachedShortcuts: List<android.content.pm.ShortcutInfo>? = null
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
     private val layout: HomeLayout get() = _state.value.layout
+    private val backups = BackupCoordinator(
+        context = app,
+        scope = viewModelScope,
+        disk = disk,
+        loading = loading,
+        state = _state,
+        prefs = prefs,
+        categoryChoices = categoryChoices,
+        iconChoices = iconChoices,
+        widgets = widgets,
+        commitLayout = ::commit,
+        applyAppearance = { appearance, choicesChanged ->
+            setGlassStrength(appearance.glassStrength)
+            setPanWallpaper(appearance.panWallpaper)
+            setShowLabels(appearance.showLabels)
+            if (appearance.iconStyle != _state.value.iconStyle) {
+                setIconStyle(appearance.iconStyle)
+            } else if (choicesChanged) {
+                loadApps()
+            } else {
+                refreshShortcuts()
+            }
+        },
+    )
 
     /** The phone's dark theme: icons in the Auto appearance follow it (S-032). */
     private var systemDark = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -130,7 +150,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         WallpaperManager.getInstance(app).addOnColorsChangedListener(colorsListener, Handler(Looper.getMainLooper()))
         app.registerReceiver(powerReceiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
         _state.update { it.copy(powerSave = power.isPowerSaveMode, iconStyle = prefs.iconStyle, glassStrength = prefs.glassStrength, panWallpaper = prefs.panWallpaper, showLabels = prefs.showLabels, newApps = prefs.newApps) }
-        loadBackupFolder()
+        backups.loadBackupFolder()
         apps.onChange = { loadApps() }
         apps.onShortcutsChange = { refreshShortcuts() }
         PinInbox.listener = { Handler(Looper.getMainLooper()).post { takePins() } }
@@ -367,24 +387,26 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             loading.withLock {
                 val style = _state.value.iconStyle
                 val (categories, customIcons) = withContext(disk) { categoryChoices.read() to iconChoices.read() }
-                // Icon rendering runs on IO so it doesn't serialize behind or block SQLite writes on `disk`.
+                // Icon rendering runs in parallel on IO/Default so it doesn't serialize behind or block SQLite writes on `disk`.
+                cachedShortcuts = null
                 val installed = withContext(Dispatchers.IO) { apps.load(categories, style, customIcons, systemDark) }
                 val launches = withContext(disk) { launchLog.read() }
                 // The private space's apps never go on the pages (S-042).
                 val keys = installed.apps.filter { it.profile != Profile.Private }.map { it.key }
-                // Read after the apps, so a move made meanwhile is kept.
+                // Apps gone from a profile that was read stop counting; a paused profile's apps keep theirs.
+                val gone = launches.keys.filter { it.userSerial in installed.readSerials } - keys.toSet()
+                if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
+                // Read layout after all suspensions so any user move made while loading is never overwritten.
                 val firstLoad = !layoutLoaded
-                val saved = if (layoutLoaded) layout else withContext(disk) { store.load() }
+                val diskSaved = if (layoutLoaded) null else withContext(disk) { store.load() }
+                val dockDefaults = if (firstLoad && diskSaved == null) withContext(Dispatchers.IO) { DockDefaults.packages(context) } else emptyList()
+                val saved = if (layoutLoaded) layout else diskSaved
                 val next = if (saved == null) {
-                    val dock = withContext(Dispatchers.IO) { DockDefaults.packages(context) }
-                    LayoutPlanner.first(keys, dock, installed.personalSerial)
+                    LayoutPlanner.first(keys, dockDefaults, installed.personalSerial)
                 } else {
                     LayoutPlanner.reconcile(saved, keys, installed.readSerials, prefs.newApps)
                 }
                 layoutLoaded = true
-                // Apps gone from a profile that was read stop counting; a paused profile's apps keep theirs.
-                val gone = launches.keys.filter { it.userSerial in installed.readSerials } - keys.toSet()
-                if (gone.isNotEmpty()) withContext(disk) { launchLog.forget(gone) }
                 _state.update {
                     it.copy(
                         layout = next,
@@ -516,6 +538,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun refreshShortcuts() {
+        cachedShortcuts = null
         viewModelScope.launch { loading.withLock { readShortcuts() } }
     }
 
@@ -534,7 +557,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** [app]'s shortcuts for its long-press menu. Reads LauncherApps: call it off the main thread. */
     fun shortcutsOf(app: AppEntry): List<ShortcutEntry> = apps.shortcutsOf(app)
-    fun allShortcuts(): List<android.content.pm.ShortcutInfo> = apps.allShortcuts()
+    fun allShortcuts(): List<android.content.pm.ShortcutInfo> =
+        cachedShortcuts ?: apps.allShortcuts().also { cachedShortcuts = it }
     fun shortcutEntry(info: android.content.pm.ShortcutInfo): ShortcutEntry = apps.entry(info)
 
     fun openShortcut(shortcut: ShortcutEntry, bounds: Rect?, options: Bundle?) {
@@ -654,121 +678,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // endregion
-    // region Export and import (S-044)
+    // region Export, import, and Weekly Back Up (S-044, S-051)
 
-    /** Export Layout: the pages, dock, folders, widgets and look, as JSON, to the file the owner picked. */
-    fun exportLayout(uri: Uri) {
-        viewModelScope.launch {
-            val ok = files.write(uri, encodedLayout())
-            _state.update { it.copy(backup = if (ok) BackupResult.Exported else BackupResult.Failed) }
-        }
-    }
-
-    private fun encodedLayout(): String {
-        val s = _state.value
-        return LayoutBackup.encode(
-            s.layout,
-            LayoutBackup.Appearance(s.iconStyle, s.glassStrength, prefs.newApps, s.panWallpaper, s.showLabels),
-            refOf = { key -> LayoutBackup.AppRef(key.component, s.profiles.kindOf(key.userSerial), s.apps[key]?.label ?: key.packageName) },
-            profileOf = s.profiles::kindOf,
-        )
-    }
-
-    // endregion
-    // region Weekly Back Up (S-051)
-
-    /** The owner picked a folder: keep access to it and make the first copy now. */
-    fun chooseBackupFolder(tree: Uri) {
-        prefs.backupFolder?.let { old -> if (old != tree.toString()) backupFolder.release(Uri.parse(old)) }
-        runCatching { backupFolder.keep(tree) }.onFailure {
-            _state.update { it.copy(backupFailed = true) }
-            return
-        }
-        prefs.backupFolder = tree.toString()
-        prefs.lastBackup = null
-        viewModelScope.launch {
-            _state.update { it.copy(backupFolder = backupFolder.name(tree) ?: "", lastBackup = null, backupFailed = false) }
-            backUp(force = true)
-        }
-    }
-
-    fun stopWeeklyBackup() {
-        prefs.backupFolder?.let { backupFolder.release(Uri.parse(it)) }
-        prefs.backupFolder = null
-        prefs.lastBackup = null
-        _state.update { it.copy(backupFolder = null, lastBackup = null, backupFailed = false) }
-    }
-
-    /** Orchard went to the background: a copy, if one is due. */
-    fun backUpIfDue() {
-        viewModelScope.launch { backUp(force = false) }
-    }
-
-    private suspend fun backUp(force: Boolean) {
-        val tree = prefs.backupFolder?.let(Uri::parse) ?: return
-        val today = java.time.LocalDate.now()
-        if (!force && !autoBackup.due(prefs.lastBackup, today)) return
-        // Never a copy of a layout that hasn't loaded yet: it would push a good copy out.
-        val s = _state.value
-        if (s.apps.isEmpty() || s.layout.items.isEmpty()) return
-        val ok = backupFolder.save(tree, context.getString(R.string.backup_file_name, today.toString()), encodedLayout())
-        if (ok) prefs.lastBackup = today
-        _state.update { it.copy(lastBackup = prefs.lastBackup, backupFailed = !ok) }
-    }
-
-    private fun loadBackupFolder() {
-        val tree = prefs.backupFolder?.let(Uri::parse) ?: return
-        viewModelScope.launch {
-            _state.update { it.copy(backupFolder = backupFolder.name(tree) ?: "", lastBackup = prefs.lastBackup) }
-        }
-    }
-
-    /**
-     * Import Layout: replaces the Home Screen with the file's, matching its apps to this phone's. Apps
-     * that aren't here are skipped and named; Android widgets are bound again when Android allows it.
-     */
-    fun importLayout(uri: Uri) {
-        viewModelScope.launch {
-            val decoded = files.read(uri)?.let { runCatching { LayoutBackup.decode(it) }.getOrNull() }
-            if (decoded == null) {
-                _state.update { it.copy(backup = BackupResult.Failed) }
-                return@launch
-            }
-            val newApps = decoded.appearance.newApps
-            loading.withLock {
-                val s = _state.value
-                val installed = s.apps.values.filter { it.profile != Profile.Private }.map { it.key }
-                val restored = LayoutBackup.restore(decoded, installed, s.profiles::importSerialOf, newApps)
-                val (imported, lost) = withContext(disk) { bindImported(restored, s.layout) }
-                commit(s.layout, imported)
-                prefs.newApps = newApps
-                _state.update { it.copy(newApps = newApps, backup = BackupResult.Imported(restored.missing, lost)) }
-            }
-            setGlassStrength(decoded.appearance.glassStrength)
-            setPanWallpaper(decoded.appearance.panWallpaper)
-            setShowLabels(decoded.appearance.showLabels)
-            setIconStyle(decoded.appearance.iconStyle)
-            readShortcuts()
-        }
-    }
-
-    /**
-     * Binds the imported layout's Android widgets, on the pages and in the Today View, and lets go of the
-     * [replaced] layout's. Returns the layout and how many widgets couldn't be bound.
-     */
-    private fun bindImported(restored: LayoutBackup.Restored, replaced: HomeLayout): Pair<HomeLayout, Int> {
-        var (rebound, lost) = LayoutBackup.rebind(restored.layout, restored.widgetsToBind) { widgets.rebind(it.provider, it.userSerial) }
-        rebound.today?.let { list ->
-            val bound = list.mapNotNull { w -> if (w.builtIn != null) w else widgets.rebind(w.provider, w.userSerial)?.let { w.copy(appWidgetId = it) } }
-            lost += list.size - bound.size
-            rebound = rebound.copy(today = bound)
-        }
-        replaced.today.orEmpty().filter { it.builtIn == null }.forEach { widgets.delete(it.appWidgetId) }
-        replaced.widgets.values.flatMap { it.members }.filter { it.builtIn == null }.forEach { widgets.delete(it.appWidgetId) }
-        return rebound to lost
-    }
-
-    fun clearBackupResult() = _state.update { it.copy(backup = null) }
+    fun exportLayout(uri: Uri) = backups.exportLayout(uri)
+    fun importLayout(uri: Uri) = backups.importLayout(uri)
+    fun chooseBackupFolder(tree: Uri) = backups.chooseBackupFolder(tree)
+    fun stopWeeklyBackup() = backups.stopWeeklyBackup()
+    fun backUpIfDue() = backups.backUpIfDue()
+    fun clearBackupResult() = backups.clearBackupResult()
 
     // endregion
 }

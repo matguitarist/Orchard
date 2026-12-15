@@ -34,6 +34,14 @@ class IconChoices(context: Context) {
         prefs.edit().apply { if (choice == null) remove(component) else putString(component, encode(choice)) }.apply()
     }
 
+    /** Replaces every saved per-app icon choice (used when restoring a layout backup). */
+    fun replaceAll(choices: Map<String, IconChoice>) {
+        prefs.edit().apply {
+            clear()
+            choices.forEach { (component, choice) -> putString(component, encode(choice)) }
+        }.apply()
+    }
+
     companion object {
         fun encode(choice: IconChoice) = "${choice.pack}|${choice.drawable}"
 

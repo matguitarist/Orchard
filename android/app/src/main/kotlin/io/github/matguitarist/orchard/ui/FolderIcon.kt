@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +48,8 @@ fun FolderIcon(
 ) {
     val name = folderName(folder)
     val shown = folder.apps.mapNotNull { apps[it] }
-    val badge = Badges.folder(folder.apps, LocalBadges.current)
+    val badges = LocalBadges.current
+    val badge by remember(badges, folder.apps) { derivedStateOf { Badges.folder(folder.apps, badges.value) } }
     val summary = pluralStringResource(R.plurals.folder_description, shown.size, name, shown.size)
     HomeIcon(
         label = name,

@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
 import io.github.matguitarist.androidlib.shell.AppLanguage
+import io.github.matguitarist.androidlib.shell.label
 import io.github.matguitarist.androidlib.glass.GlassStrength
 
 import android.app.Activity
@@ -308,12 +309,7 @@ private fun GlassSlider(colors: SettingsColors, value: Float, onChange: (Float) 
 
 @Composable
 private fun LanguageRow(colors: SettingsColors, language: AppLanguage, selected: Boolean, onClick: () -> Unit) {
-    val label = when (language) {
-        AppLanguage.System -> stringResource(R.string.language_system)
-        AppLanguage.English -> stringResource(R.string.language_english)
-        AppLanguage.French -> stringResource(R.string.language_french)
-    }
-    CheckRow(colors, label, selected, onClick)
+    CheckRow(colors, language.label(), selected, onClick)
 }
 
 /** An on and off setting, with an iOS-style switch. */
