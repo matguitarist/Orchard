@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
 import io.github.matguitarist.androidlib.glass.LocalGlassStrength
 import io.github.matguitarist.androidlib.glass.LocalTiltLight
 import io.github.matguitarist.androidlib.glass.LocalWallpaperZoom
@@ -9,7 +10,6 @@ import io.github.matguitarist.androidlib.glass.rememberTiltLight
 import io.github.matguitarist.orchard.ui.theme.LocalTintPreview
 import io.github.matguitarist.orchard.ui.theme.TintPreview
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -195,8 +195,8 @@ fun OrchardRoot(
         )
         AnimatedVisibility(
             state.settings,
-            enter = fadeIn(tween(200)) + scaleIn(tween(250), initialScale = 0.94f),
-            exit = fadeOut(tween(180)) + scaleOut(tween(200), targetScale = 0.94f),
+            enter = fadeIn(LocalOrchardTheme.current.motion.fadeIn.spec()) + scaleIn(LocalOrchardTheme.current.motion.scaleIn.spec(), initialScale = 0.94f),
+            exit = fadeOut(LocalOrchardTheme.current.motion.fadeOut.spec()) + scaleOut(LocalOrchardTheme.current.motion.scaleOut.spec(), targetScale = 0.94f),
         ) {
             SettingsScreen(
                 SettingsModel(

@@ -1,7 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,7 @@ fun RemoveAlert(
     val ink = if (look.dark) Color.White else Color.Black
     val shape = RoundedCornerShape(metrics.alertCorner)
     Box(modifier.width(metrics.alertWidth).semantics { paneTitle = title }) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Platter(Surface.Alert, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), shape))
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -84,7 +85,7 @@ fun RemoveWidgetAlert(
     val ink = if (look.dark) Color.White else Color.Black
     val shape = RoundedCornerShape(metrics.alertCorner)
     Box(modifier.width(metrics.alertWidth).semantics { paneTitle = title }) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Platter(Surface.Alert, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), shape))
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(

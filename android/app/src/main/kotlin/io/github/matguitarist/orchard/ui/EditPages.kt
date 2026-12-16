@@ -1,14 +1,13 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateIntOffsetAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
@@ -88,7 +87,7 @@ fun EditPages(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop:
     var last by remember { mutableStateOf(c.pagesDraft) }
     c.pagesDraft?.let { last = it }
     val draft = last ?: return
-    AnimatedVisibility(c.pagesDraft != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
+    AnimatedVisibility(c.pagesDraft != null, enter = fadeIn(LocalOrchardTheme.current.motion.fadeIn.spec()), exit = fadeOut(LocalOrchardTheme.current.motion.fadeOut.spec())) {
         BackHandler { c.closeEditPages() }
         val density = LocalDensity.current
         val haptics = LocalHapticFeedback.current
@@ -133,7 +132,7 @@ fun EditPages(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop:
                         val target = slot(index)
                         val animated by animateIntOffsetAsState(
                             IntOffset(target.x.roundToInt(), target.y.roundToInt()),
-                            spring(stiffness = Spring.StiffnessMediumLow), label = "thumb",
+                            LocalOrchardTheme.current.motion.itemMove.spec(), label = "thumb",
                         )
                         val lifted = dragging == page
                         Box(
@@ -217,7 +216,7 @@ private fun PageThumbnail(
             // Taps on a thumbnail don't close Edit Pages.
             .clickable(remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Platter(Surface.EditPages, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         val icon = metrics.iconSize * f
         c.layout.page(page).forEach { item ->
             val cell = item.place as? Place.Cell ?: return@forEach

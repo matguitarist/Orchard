@@ -1,12 +1,12 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.ThemeMotion
 import android.graphics.Rect
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.WidgetSize
 import android.os.Bundle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -86,7 +86,9 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     /** Search from any page (S-049). */
     var spotlight by mutableStateOf(false)
     /** The Today View left of the first page (S-050), and whether the gallery adds to it. */
-    val today = TodayReveal(scope)
+    /** How the Home Screen moves: the theme's, set as the screen composes (S-059). */
+    var motion: ThemeMotion = ThemeMotion.Ios
+    val today = TodayReveal(scope) { motion }
     var galleryForToday by mutableStateOf(false)
     /** The category menu of an app long-pressed in the App Library (S-017). */
     var categoryMenu by mutableStateOf<CategoryMenu?>(null)
@@ -181,8 +183,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         folderJob?.cancel()
         folderJob = scope.launch {
             folderZoom.snapTo(0f)
-            if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(1f, Motion.fade) }
-            else folderZoom.animateTo(1f, Motion.folderOpen)
+            if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(1f, motion.fade.spec()) }
+            else folderZoom.animateTo(1f, motion.folderOpen.spec())
         }
     }
 
@@ -191,8 +193,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         val open = openFolder ?: return
         folderJob?.cancel()
         folderJob = scope.launch {
-            if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(0f, Motion.fade) }
-            else folderZoom.animateTo(0f, Motion.folderClose)
+            if (reduceMotion) withContext(Motion.Unscaled) { folderZoom.animateTo(0f, motion.fade.spec()) }
+            else folderZoom.animateTo(0f, motion.folderClose.spec())
             if (openFolder === open) openFolder = null
         }
     }
@@ -201,7 +203,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     fun handOffFromFolder(app: AppKey, grab: Offset, finger: Offset) {
         folderHandedOff = true
         folderJob?.cancel()
-        folderJob = scope.launch { folderZoom.animateTo(0f, Motion.folderClose) }
+        folderJob = scope.launch { folderZoom.animateTo(0f, motion.folderClose.spec()) }
         startDrag(app, grab, finger)
     }
 
@@ -461,7 +463,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         val joining = Joining(app.first, app.second)
         d.extras += joining
         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        scope.launch { joining.progress.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
+        scope.launch { joining.progress.animateTo(1f, motion.flightJoin.spec()) }
         retarget(d)
     }
 
@@ -475,7 +477,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         landing = flights.map { it.first }
         flights.forEach { (flight, dest) ->
             scope.launch {
-                flight.position.animateTo(dest, spring(dampingRatio = 0.85f, stiffness = 500f))
+                flight.position.animateTo(dest, motion.flightLand.spec())
                 landing = landing - flight
             }
         }
@@ -501,7 +503,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         val flight = Settling(d.key, Animatable(d.finger - d.grab, Offset.VectorConverter))
         settling = flight
         scope.launch {
-            flight.position.animateTo(dest, spring(dampingRatio = if (accepted) 0.85f else 0.45f, stiffness = 500f))
+            flight.position.animateTo(dest, (if (accepted) motion.flightLand else motion.flightReject).spec())
             if (settling === flight) settling = null
         }
     }

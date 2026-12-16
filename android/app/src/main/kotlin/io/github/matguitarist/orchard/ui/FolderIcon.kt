@@ -1,7 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.graphics.Rect
@@ -64,7 +65,7 @@ fun FolderIcon(
         highlighted = highlighted,
     ) { imageModifier ->
         Box(imageModifier) {
-            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
+            Platter(Surface.Folder, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
             FolderPreview(shown.take(FOLDER_PREVIEW), metrics)
         }
     }

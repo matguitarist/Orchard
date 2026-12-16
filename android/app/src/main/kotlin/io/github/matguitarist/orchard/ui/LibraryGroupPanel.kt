@@ -1,11 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.ContinuousRoundedShape
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -67,8 +67,8 @@ fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, 
     val fontScale = LocalDensity.current.fontScale
     AnimatedVisibility(
         c.libraryGroup != null,
-        enter = fadeIn(tween(200)) + scaleIn(tween(250), initialScale = 0.9f),
-        exit = fadeOut(tween(180)) + scaleOut(tween(200), targetScale = 0.9f),
+        enter = fadeIn(LocalOrchardTheme.current.motion.fadeIn.spec()) + scaleIn(LocalOrchardTheme.current.motion.scaleIn.spec(), initialScale = 0.9f),
+        exit = fadeOut(LocalOrchardTheme.current.motion.fadeOut.spec()) + scaleOut(LocalOrchardTheme.current.motion.scaleOut.spec(), targetScale = 0.9f),
     ) {
         BackHandler { c.libraryGroup = null }
         val name = libraryGroupName(tile.group)
@@ -98,11 +98,11 @@ fun LibraryGroupPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, 
                     // Taps inside the panel don't close it.
                     .clickable(remember { MutableInteractionSource() }, indication = null) {},
             ) {
-                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, ContinuousRoundedShape(PANEL_CORNER / PANEL_WIDTH), metrics.glassBlur, Modifier.matchParentSize())
+                Platter(Surface.LibraryPanel, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalOrchardTheme.current.shapes.libraryPanel, metrics.glassBlur, Modifier.matchParentSize())
                 LazyVerticalGrid(
                     GridCells.Fixed(3),
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = (24 * s).dp, horizontal = ((PANEL_WIDTH - 3 * HomeMetrics.COLUMN_PITCH) / 2 * s).dp),
+                    contentPadding = PaddingValues(vertical = (24 * s).dp, horizontal = ((PANEL_WIDTH - 3 * metrics.spec.columnPitch) / 2 * s).dp),
                 ) {
                     items(tile.apps.mapNotNull { c.apps[it] }, key = { it.key.toString() }) { app ->
                         val haptics = LocalHapticFeedback.current
@@ -146,6 +146,5 @@ private const val PANEL_TOP = 227.5f
 private const val PANEL_SIDE = 32.5f
 private const val PANEL_WIDTH = 375f
 private const val PANEL_HEIGHT = 420f
-private const val PANEL_CORNER = 38f
 private const val TITLE_ABOVE = 79.8f
 private const val TITLE_FONT = 34f

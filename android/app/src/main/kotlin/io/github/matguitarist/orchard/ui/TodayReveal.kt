@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.ThemeMotion
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.derivedStateOf
@@ -15,7 +16,7 @@ import kotlinx.coroutines.launch
  * How far the Today View (S-050) has come in over the first page: 0 hidden, 1 in. A pull past the first page
  * and a swipe on the view itself move it; letting go settles it in or out with a spring.
  */
-class TodayReveal(private val scope: CoroutineScope) : EdgePull {
+class TodayReveal(private val scope: CoroutineScope, private val motion: () -> ThemeMotion = { ThemeMotion.Ios }) : EdgePull {
     var share by mutableFloatStateOf(0f)
         private set
     var width = 1f
@@ -43,6 +44,6 @@ class TodayReveal(private val scope: CoroutineScope) : EdgePull {
     private fun to(target: Float) {
         settle?.cancel()
         if (target == 0f) editing = false
-        settle = scope.launch { animate(share, target, animationSpec = spring(dampingRatio = 0.9f, stiffness = 400f)) { v, _ -> share = v } }
+        settle = scope.launch { animate(share, target, animationSpec = motion().todaySettle.spec()) { v, _ -> share = v } }
     }
 }

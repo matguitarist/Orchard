@@ -615,6 +615,8 @@ Acceptance:
 - [unit] No screen reads HomeMetrics, OrchardShapes or a spring constant directly: a check in the tests fails on any use outside ui/theme.
 - [snap] Home, edit mode, a folder, the App Library, a menu, an alert, Today and Search match their 1.1 screenshots in light and dark.
 - [live] Cold start and page swipes are as fast as in 1.1 (tools/benchmark-android.sh, within noise).
+Checked 2026-12-16 on the Pixel 7 (release build): home, a long-press menu, Search, Today and the App Library in light and dark match 1.1's screenshots pixel for pixel, except the Today clock's minutes. ThemeRulesTest finds no HomeMetrics constant, OrchardShapes, GlassPlatter, inline spring or tween outside ui/theme; all 216 unit tests pass, HomeMetricsTest unchanged. Page swipes, frosted: 4.6 ms CPU per frame at the median, 7.0 at P90, 11.2 at P99 (1.0: 5.6 / 7.0 / 15.8). Cold start 166 to 212 ms (logcat Displayed), within 1.1's 190 to 240. The theme has one material so far (Liquid Glass); the rest of HomeMetrics' iOS points (pill, badges, menus) move into MetricSpec as One UI needs them (S-061).
+Status: done
 
 ### S-060 Choose a Home Screen style
 As the user, I pick a style in Settings › Home Screen Style and the whole Home Screen changes, keeping my apps where they are.

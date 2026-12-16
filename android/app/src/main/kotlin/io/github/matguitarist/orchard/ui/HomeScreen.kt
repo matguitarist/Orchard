@@ -1,7 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.orchard.ui.theme.OrchardShapes
-import io.github.matguitarist.androidlib.glass.GlassPlatter
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.androidlib.glass.LocalWallpaperZoom
 import io.github.matguitarist.androidlib.glass.WallpaperCopy
 
@@ -11,15 +12,12 @@ import io.github.matguitarist.orchard.ui.theme.LocalLargeIcons
 import androidx.compose.runtime.CompositionLocalProvider
 import android.graphics.RectF
 import io.github.matguitarist.orchard.data.IconStyle
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import io.github.matguitarist.orchard.data.ShortcutEntry
@@ -124,6 +122,8 @@ fun HomeScreen(
 
     val c = remember { HomeController(scope, haptics) }
     c.reduceMotion = reduceMotion
+    val theme = LocalOrchardTheme.current
+    c.motion = theme.motion
     // The wallpaper zooms in as an app opens and settles when Orchard shows again (S-040); not with Remove animations.
     val zoom = LocalWallpaperZoom.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -175,7 +175,7 @@ fun HomeScreen(
 
     c.wobble = if (editing && !reduceMotion) {
         rememberInfiniteTransition(label = "jiggle").animateFloat(
-            0f, 1f, infiniteRepeatable(tween(JIGGLE_MS, easing = LinearEasing)), label = "jiggle",
+            0f, 1f, infiniteRepeatable(LocalOrchardTheme.current.motion.jiggle.spec()), label = "jiggle",
         )
     } else null
 
@@ -213,8 +213,8 @@ fun HomeScreen(
             val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val grid = layout.grid
-            val metrics = remember(maxWidth, maxHeight, navBar, safeTop, grid) {
-                HomeMetrics(maxWidth.value, HomeMetrics.liftFor(maxWidth.value, navBar.value), grid, maxHeight.value, safeTop.value)
+            val metrics = remember(theme, maxWidth, maxHeight, navBar, safeTop, grid) {
+                theme.metrics(maxWidth.value, navBar.value, grid, maxHeight.value, safeTop.value)
             }
             val geometry = remember(metrics, safeTop, constraints) {
                 HomeGeometry(metrics, density, safeTop, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
@@ -292,7 +292,7 @@ fun HomeScreen(
               // Everything behind an open folder blurs and dims as it zooms open (S-013).
               val folderBlur = with(density) { metrics.glassBlur.toPx() } * 1.4f
               // An App Library tile opened blurs it the same way.
-              val groupOpen by animateFloatAsState(if (c.panelOpen) 1f else 0f, tween(220), label = "group")
+              val groupOpen by animateFloatAsState(if (c.panelOpen) 1f else 0f, LocalOrchardTheme.current.motion.groupFade.spec(), label = "group")
               Box(
                   Modifier
                       .fillMaxSize()
@@ -320,8 +320,8 @@ fun HomeScreen(
                     // a page of icons and names took 10 ms to lay out and 14 ms to record.
                     beyondViewportPageCount = 1,
                     userScrollEnabled = !c.pagerLocked,
-                    flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.pageSettle),
-                    overscrollEffect = remember { RubberBandOverscroll(c.today) },
+                    flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = LocalOrchardTheme.current.motion.pageSettle.spec()),
+                    overscrollEffect = remember { RubberBandOverscroll(c.today) { c.motion } },
                 ) { index ->
                     if (index >= c.pageCount) {
                         AppLibraryPage(tiles, apps, look, metrics, safeTop, onOpen = c::open, onExpand = { c.libraryGroup = it }, onSearch = { c.librarySearch = true }, onLongPress = { app, r -> c.categoryMenu = CategoryMenu(app, r) }, onUnlock = { actions.setProfileLocked(it, false) })
@@ -340,7 +340,7 @@ fun HomeScreen(
                                     )
                                 }
                                 // Other items slide aside with a spring as the dragged one moves.
-                                val position by animateIntOffsetAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "cell")
+                                val position by animateIntOffsetAsState(target, LocalOrchardTheme.current.motion.itemMove.spec(), label = "cell")
                                 Item(item.key, showLabel = showLabels, Modifier.offset { position })
                             }
                         }
@@ -351,12 +351,13 @@ fun HomeScreen(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.pillBottom).graphicsLayer { alpha = 1f - libraryShare() },
                 )
                 // The dock stays still while the pages slide.
-                GlassPlatter(
+                Platter(
+                    surface = Surface.Dock,
                     wallpaper = wallpaper,
                     wallpaperX = wallpaperX,
                     frosted = frostedGlass,
                     dark = dark,
-                    shape = OrchardShapes.Dock,
+                    shape = LocalOrchardTheme.current.shapes.dock,
                     blur = metrics.clearGlass,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -372,7 +373,7 @@ fun HomeScreen(
                     if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
                     key(item.key) {
                         val target = geometry.dockIcon((item.place as Place.Dock).slot, dock.size) - Offset(columnInset, 0f)
-                        val position by animateIntOffsetAsState(target.round(), spring(stiffness = Spring.StiffnessMediumLow), label = "dock")
+                        val position by animateIntOffsetAsState(target.round(), LocalOrchardTheme.current.motion.itemMove.spec(), label = "dock")
                         Item(item.key, showLabel = false, Modifier.placedUnless { onLibrary }.offset { position }.graphicsLayer { alpha = 1f - libraryShare() })
                     }
                 }
@@ -443,4 +444,3 @@ private const val EDGE_HOLD_MS = 600L
 private const val MERGE_HOLD_MS = 400L
 /** How long a dragged item must rest before the others move aside. */
 private const val REORDER_HOLD_MS = 220L
-private const val JIGGLE_MS = 560

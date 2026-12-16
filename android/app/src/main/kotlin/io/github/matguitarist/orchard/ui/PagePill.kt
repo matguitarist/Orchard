@@ -1,10 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -88,14 +89,14 @@ fun PagePill(
         // One glass that morphs from the pill into the dots, as on iOS: only its size moves and its contents fade,
         // so a swipe's first frames don't build a second platter and its layers.
         val shape = RoundedCornerShape(50)
-        val width by animateDpAsState(if (showDots) metrics.dotsWidth(pageCount) else metrics.pillWidth, tween(MORPH_MS), label = "pillWidth")
-        val height by animateDpAsState(if (showDots) metrics.dotsHeight else metrics.pillHeight, tween(MORPH_MS), label = "pillHeight")
-        val dots by animateFloatAsState(if (showDots) 1f else 0f, tween(MORPH_MS), label = "pillDots")
+        val width by animateDpAsState(if (showDots) metrics.dotsWidth(pageCount) else metrics.pillWidth, LocalOrchardTheme.current.motion.pillMorph.spec(), label = "pillWidth")
+        val height by animateDpAsState(if (showDots) metrics.dotsHeight else metrics.pillHeight, LocalOrchardTheme.current.motion.pillMorph.spec(), label = "pillHeight")
+        val dots by animateFloatAsState(if (showDots) 1f else 0f, LocalOrchardTheme.current.motion.pillMorph.spec(), label = "pillDots")
         Box(
             if (showDots) Modifier else Modifier.clip(shape).clickable(onClick = onSearch),
             contentAlignment = Alignment.Center,
         ) {
-            GlassPlatter(wallpaper, wallpaperX, frosted, dark, shape, metrics.clearGlass, Modifier.width(width).height(height))
+            Platter(Surface.Pill, wallpaper, wallpaperX, frosted, dark, shape, metrics.clearGlass, Modifier.width(width).height(height))
             if (dots < 1f) Box(Modifier.graphicsLayer { alpha = 1f - dots }) { SearchLabel(search, metrics) }
             if (dots > 0f) Box(Modifier.graphicsLayer { alpha = dots }) { Dots(pageCount, position, onPage, metrics) }
         }
@@ -135,7 +136,6 @@ private fun Dots(pageCount: Int, position: () -> Float, onPage: (Int) -> Unit, m
     }
 }
 
-private const val MORPH_MS = 200
 private val PillInk = Color.White.copy(alpha = 0.85f)
 
 /** A magnifying glass: a ring and a short handle down to the right. */

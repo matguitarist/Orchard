@@ -1,13 +1,14 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.app.ActivityOptions
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -93,7 +94,7 @@ private sealed interface SearchRow {
  */
 @Composable
 fun LibrarySearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop: Dp) {
-    AnimatedVisibility(c.librarySearch, enter = fadeIn(tween(180)), exit = fadeOut(tween(160))) {
+    AnimatedVisibility(c.librarySearch, enter = fadeIn(LocalOrchardTheme.current.motion.quickFadeIn.spec()), exit = fadeOut(LocalOrchardTheme.current.motion.quickFadeOut.spec())) {
         val s = metrics.scale
         val fontScale = LocalDensity.current.fontScale
         var query by remember { mutableStateOf("") }
@@ -195,7 +196,7 @@ internal fun SearchField(
     val shape = RoundedCornerShape(50)
     val style = TextStyle(color = SearchInk, fontSize = (20 * s / fontScale).sp)
     Box(modifier.clip(shape), contentAlignment = Alignment.CenterStart) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Platter(Surface.SearchField, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Row(Modifier.padding(horizontal = (18 * s).dp), verticalAlignment = Alignment.CenterVertically) {
             MagnifierGlyph(SearchInk, Modifier.size((20 * s).dp))
             Spacer(Modifier.width((10 * s).dp))

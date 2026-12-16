@@ -1,7 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.ThemeMotion
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -23,7 +23,11 @@ import kotlin.math.sign
  * iOS's rubber band for a horizontal pager: pulling past the first or last page moves the pages less and
  * less, and letting go springs them back. Replaces Android's stretch.
  */
-class RubberBandOverscroll(private val start: EdgePull? = null) : OverscrollEffect {
+class RubberBandOverscroll(
+    private val start: EdgePull? = null,
+    /** The theme's motion, read when a pull lets go (S-059). */
+    private val motion: () -> ThemeMotion = { ThemeMotion.Ios },
+) : OverscrollEffect {
     /** How far the finger went past the edge, before resistance. Positive pulls from the left edge. */
     private var pull by mutableFloatStateOf(0f)
     private var width = 1f
@@ -70,7 +74,7 @@ class RubberBandOverscroll(private val start: EdgePull? = null) : OverscrollEffe
             performFling(velocity)
             return
         }
-        animate(pull, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 300f)) { value, _ -> pull = value }
+        animate(pull, 0f, animationSpec = motion().rubberBand.spec()) { value, _ -> pull = value }
         performFling(Velocity.Zero)
     }
 

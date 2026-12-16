@@ -1,8 +1,9 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.orchard.ui.theme.OrchardShapes
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
@@ -90,7 +91,7 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
     val shape = RoundedCornerShape(metrics.menuCorner)
     val ink = if (look.dark) Color.White else Color.Black
     Box(modifier.width(metrics.menuWidth)) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Platter(Surface.Menu, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.55f), shape))
         // A menu with checks leaves room for them on the left, as on iOS.
         val checks = rows.any { it.checked }
@@ -118,7 +119,7 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                     if (row.checked) CheckMark(rowColor, Modifier.offset(x = (-26).dp).size(14.dp))
                     if (row.icon != null) {
                         // A shortcut's icon sits at the end of its row, as on iOS (S-018).
-                        Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(OrchardShapes.Icon))
+                        Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(LocalOrchardTheme.current.shapes.icon))
                     } else if (row.glyph != null) {
                         MenuGlyphIcon(row.glyph, rowColor.copy(alpha = rowAlpha * 0.9f), Modifier.align(Alignment.CenterEnd).size(20.dp))
                     }
@@ -198,7 +199,7 @@ fun GlassCapsuleButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.widthIn(min = metrics.topButtonWidth).height(height), contentAlignment = Alignment.Center) {
-            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, RoundedCornerShape(50), metrics.glassBlur, Modifier.matchParentSize())
+            Platter(Surface.MenuButton, look.wallpaper, look.wallpaperX, look.frosted, look.dark, RoundedCornerShape(50), metrics.glassBlur, Modifier.matchParentSize())
             Text(
                 label,
                 maxLines = 1,

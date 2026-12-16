@@ -1,7 +1,9 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.androidlib.glass.ContinuousCornerShape
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 import io.github.matguitarist.androidlib.glass.maskClip
 
 import android.appwidget.AppWidgetHostView
@@ -43,7 +45,6 @@ import io.github.matguitarist.orchard.data.WidgetSize
 import io.github.matguitarist.orchard.data.WidgetKey
 import io.github.matguitarist.orchard.data.Widget
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.pager.VerticalPager
@@ -111,7 +112,7 @@ fun WidgetItem(
             // A widget without a background of its own shows the glass; in the Clear look, every widget does.
             val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
             Box(Modifier.fillMaxSize().maskClip(shape)) {
-                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
+                Platter(Surface.Widget, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
                 @Composable
                 fun Member(member: Widget) = WidgetMemberContent(member, widget.size, width.value, height.value, c.editing, look, metrics, c.actions)
                 if (stack == null) Member(widget) else WidgetStack(c, key, widget, live, stack) { Member(it) }
@@ -201,7 +202,7 @@ private fun StackDots(count: Int, pager: PagerState, editing: Boolean, dark: Boo
     LaunchedEffect(pager.isScrollInProgress) {
         if (pager.isScrollInProgress) moving = true else { delay(1200); moving = false }
     }
-    val alpha by animateFloatAsState(if (moving || editing) 1f else 0f, tween(250), label = "stackDots")
+    val alpha by animateFloatAsState(if (moving || editing) 1f else 0f, LocalOrchardTheme.current.motion.stackDots.spec(), label = "stackDots")
     Column(modifier.graphicsLayer { this.alpha = alpha }, verticalArrangement = Arrangement.spacedBy((4 * metrics.scale).dp)) {
         repeat(count) { i ->
             val on = i == pager.currentPage

@@ -1,11 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
 import io.github.matguitarist.androidlib.glass.ContinuousCornerShape
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -82,8 +82,8 @@ import kotlinx.coroutines.withContext
 fun WidgetGallery(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop: Dp) {
     AnimatedVisibility(
         c.widgetGallery,
-        enter = fadeIn(tween(200)) + slideInVertically(tween(320)) { it / 3 },
-        exit = fadeOut(tween(180)) + slideOutVertically(tween(240)) { it / 3 },
+        enter = fadeIn(LocalOrchardTheme.current.motion.fadeIn.spec()) + slideInVertically(LocalOrchardTheme.current.motion.slideIn.spec()) { it / 3 },
+        exit = fadeOut(LocalOrchardTheme.current.motion.fadeOut.spec()) + slideOutVertically(LocalOrchardTheme.current.motion.slideOut.spec()) { it / 3 },
     ) {
         val s = metrics.scale
         val density = LocalDensity.current
@@ -121,7 +121,8 @@ fun WidgetGallery(c: HomeController, look: GlassLook, metrics: HomeMetrics, safe
                         .background(ink.copy(alpha = 0.22f))
                         .clickable(onClick = close),
                 )
-                AnimatedContent(open, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) }, label = "gallery") { app ->
+                val motion = LocalOrchardTheme.current.motion
+                AnimatedContent(open, transitionSpec = { fadeIn(motion.quickFadeIn.spec()) togetherWith fadeOut(motion.crossfadeOut.spec()) }, label = "gallery") { app ->
                     if (app == null) {
                         AppList(apps, ink, metrics) { open = it }
                     } else {

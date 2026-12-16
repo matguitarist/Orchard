@@ -1,7 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import android.app.ActivityOptions
@@ -130,7 +131,7 @@ fun LibrarySearchField(look: GlassLook, metrics: HomeMetrics, onClick: () -> Uni
             .semantics { contentDescription = title },
         contentAlignment = Alignment.Center,
     ) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
+        Platter(Surface.SearchField, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Row(verticalAlignment = Alignment.CenterVertically) {
             MagnifierGlyph(LibraryInk, Modifier.size((20 * s).dp))
             Spacer(Modifier.width((10 * s).dp))
@@ -169,7 +170,7 @@ private fun LibraryTileView(
     val rest = shown.drop(large.size)
     Column(Modifier.width((TILE * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((TILE * s).dp).then(whole)) {
-            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
+            Platter(Surface.LibraryTile, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
             if (tile.locked && profile != null) ProfileGlyph(profile, LibraryInk, Modifier.align(Alignment.Center).size((GLYPH * s).dp))
             else repeat(SLOTS) { slot ->
                 val x = ((TILE_PADDING + (slot % 2) * (SLOT + SLOT_GAP) + (SLOT - IMAGE) / 2) * s).dp

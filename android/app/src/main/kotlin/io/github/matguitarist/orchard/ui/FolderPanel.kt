@@ -1,12 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.ContinuousRoundedShape
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateIntOffsetAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -217,7 +216,7 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
                     .offset { panel.topLeft.round() }
                     .size(with(density) { panel.width.toDp() }, with(density) { panel.height.toDp() }),
             ) {
-                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, PanelShape, metrics.glassBlur, Modifier.matchParentSize())
+                Platter(Surface.FolderPanel, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalOrchardTheme.current.shapes.folderPanel, metrics.glassBlur, Modifier.matchParentSize())
                 HorizontalPager(pager, Modifier.matchParentSize(), userScrollEnabled = dragging == null) { index ->
                     Box(Modifier.fillMaxSize()) {
                         pages.getOrNull(index)?.forEachIndexed { i, appKey ->
@@ -225,7 +224,7 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
                             val app = c.apps[appKey] ?: return@forEachIndexed
                             key(appKey) {
                                 val target = (slot(i) - panel.topLeft - Offset(columnInset, 0f)).round()
-                                val position by animateIntOffsetAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "folder")
+                                val position by animateIntOffsetAsState(target, LocalOrchardTheme.current.motion.itemMove.spec(), label = "folder")
                                 AppIcon(
                                     app, metrics,
                                     onOpen = if (c.editing) null else c::open,
@@ -294,7 +293,7 @@ private fun FolderTitle(name: String, editing: Boolean, look: GlassLook, metrics
         if (!editing) {
             Text(name, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = start, end = start))
         } else {
-            GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, RoundedCornerShape(50), metrics.glassBlur, Modifier.matchParentSize())
+            Platter(Surface.FolderTitle, look.wallpaper, look.wallpaperX, look.frosted, look.dark, RoundedCornerShape(50), metrics.glassBlur, Modifier.matchParentSize())
             BasicTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -342,4 +341,3 @@ private const val TITLE_TEXT_INSET = 31.7f
 private const val TITLE_FONT = 34f
 private const val CLEAR_BUTTON = 22.3f
 private const val LONG_PRESS_MS = 450L
-private val PanelShape = ContinuousRoundedShape(38f / PANEL_WIDTH)

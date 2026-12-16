@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
 import io.github.matguitarist.orchard.system.onGpu
 import android.app.ActivityOptions
 import android.content.Intent
@@ -7,7 +8,6 @@ import android.graphics.Rect
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -80,7 +80,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun SpotlightSearch(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTop: Dp, launches: Map<AppKey, LaunchStats>) {
-    AnimatedVisibility(c.spotlight, enter = fadeIn(tween(180)), exit = fadeOut(tween(160))) {
+    AnimatedVisibility(c.spotlight, enter = fadeIn(LocalOrchardTheme.current.motion.quickFadeIn.spec()), exit = fadeOut(LocalOrchardTheme.current.motion.quickFadeOut.spec())) {
         val s = metrics.scale
         val fontScale = LocalDensity.current.fontScale
         val context = LocalContext.current

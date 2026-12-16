@@ -1,7 +1,7 @@
 package io.github.matguitarist.orchard
 
-import io.github.matguitarist.orchard.ui.theme.OrchardShapes
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
 import android.content.pm.LauncherApps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -73,7 +73,7 @@ class PinShortcutActivity : ComponentActivity() {
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    entry.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(64.dp).clip(OrchardShapes.Icon)) }
+                    entry.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(64.dp).clip(LocalOrchardTheme.current.shapes.icon)) }
                     Text(
                         entry.label,
                         modifier = Modifier.padding(top = 12.dp),

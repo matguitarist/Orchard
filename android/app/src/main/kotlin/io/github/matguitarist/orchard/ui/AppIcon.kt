@@ -1,7 +1,9 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
 import io.github.matguitarist.orchard.ui.theme.LocalIconClip
 import io.github.matguitarist.orchard.ui.theme.LocalTintPreview
@@ -12,8 +14,6 @@ import android.graphics.Rect
 import android.os.Bundle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -154,10 +154,10 @@ fun HomeIcon(
     val pressed by interaction.collectIsPressedAsState()
     val dim by animateFloatAsState(
         targetValue = if (pressed && onClick != null) PRESSED_DIM else 0f,
-        animationSpec = if (pressed) snap() else tween(RELEASE_MS),
+        animationSpec = if (pressed) snap() else LocalOrchardTheme.current.motion.iconRelease.spec(),
         label = "dim",
     )
-    val outline by animateFloatAsState(if (highlighted) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "outline")
+    val outline by animateFloatAsState(if (highlighted) 1f else 0f, LocalOrchardTheme.current.motion.iconOutline.spec(), label = "outline")
     val inset = (metrics.columnPitch - metrics.iconSize) / 2
     val large = LocalLargeIcons.current
     // Layers only when they do something: two dozen icons a page, each built again as the page scrolls in.
@@ -177,7 +177,7 @@ fun HomeIcon(
                 val tintPreview = LocalTintPreview.current
                 val clipShape = LocalIconClip.current
                 LocalIconGlass.current?.let { g ->
-                    GlassPlatter(g.wallpaper, g.wallpaperX, g.frosted, g.dark, LocalIconShape.current, metrics.clearGlass, Modifier.size(metrics.iconSize))
+                    Platter(Surface.ClearIcon, g.wallpaper, g.wallpaperX, g.frosted, g.dark, LocalIconShape.current, metrics.clearGlass, Modifier.size(metrics.iconSize))
                 }
                 image(
                     Modifier
@@ -256,6 +256,7 @@ fun IconLabel(text: String, metrics: HomeMetrics, modifier: Modifier = Modifier)
         textAlign = TextAlign.Center,
         style = TextStyle(
             color = Color.White, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp,
+            fontFamily = LocalOrchardTheme.current.type.label,
             fontSize = (metrics.labelFont.value / LocalDensity.current.fontScale).sp,
             shadow = Shadow(Color(0x59000000), blurRadius = 3f),
         ),
@@ -313,4 +314,3 @@ private val NotificationRed = Color(0xFFFF3B30)
 private val BadgeFill = Color(0xF0E5E5EA)
 private val BadgeInk = Color(0xFF1C1C1E)
 private const val PRESSED_DIM = 0.35f
-private const val RELEASE_MS = 200

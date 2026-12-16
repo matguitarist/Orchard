@@ -1,10 +1,11 @@
 package io.github.matguitarist.orchard.ui
 
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -54,8 +55,8 @@ import io.github.matguitarist.orchard.ui.theme.HomeMetrics
 fun GlassSheet(visible: Boolean, look: GlassLook, metrics: HomeMetrics, onClose: () -> Unit, content: @Composable (ink: Color, s: Float) -> Unit) {
     AnimatedVisibility(
         visible,
-        enter = fadeIn(tween(200)) + slideInVertically(tween(320)) { it / 4 },
-        exit = fadeOut(tween(180)) + slideOutVertically(tween(240)) { it / 4 },
+        enter = fadeIn(LocalOrchardTheme.current.motion.fadeIn.spec()) + slideInVertically(LocalOrchardTheme.current.motion.slideIn.spec()) { it / 4 },
+        exit = fadeOut(LocalOrchardTheme.current.motion.fadeOut.spec()) + slideOutVertically(LocalOrchardTheme.current.motion.slideOut.spec()) { it / 4 },
     ) {
         val s = metrics.scale
         BackHandler(onBack = onClose)
@@ -70,7 +71,7 @@ fun GlassSheet(visible: Boolean, look: GlassLook, metrics: HomeMetrics, onClose:
                     .clip(shape)
                     .clickable(remember { MutableInteractionSource() }, indication = null) {},
             ) {
-                GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, true, shape, metrics.glassBlur, Modifier.matchParentSize())
+                Platter(Surface.Sheet, look.wallpaper, look.wallpaperX, look.frosted, true, shape, metrics.glassBlur, Modifier.matchParentSize())
                 content(Color.White, s)
             }
         }

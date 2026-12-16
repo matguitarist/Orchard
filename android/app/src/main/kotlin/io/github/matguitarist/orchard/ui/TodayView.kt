@@ -1,7 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.Platter
+import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.androidlib.glass.ContinuousCornerShape
-import io.github.matguitarist.androidlib.glass.GlassPlatter
 import io.github.matguitarist.androidlib.glass.maskClip
 
 import kotlinx.coroutines.flow.first
@@ -222,7 +223,7 @@ private fun TodayWidget(c: HomeController, widget: Widget, look: GlassLook, metr
     val height = metrics.widgetHeight(widget.size.rows)
     val shape = remember(metrics) { ContinuousCornerShape(metrics.widgetCorner) }
     Box(Modifier.size(width, height).maskClip(shape)) {
-        GlassPlatter(look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
+        Platter(Surface.Today, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
         WidgetMemberContent(widget, widget.size, width.value, height.value, c.today.editing, look, metrics, c.actions)
     }
 }
