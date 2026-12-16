@@ -176,12 +176,13 @@ private fun MenuIconButton(row: MenuRow, ink: Color, metrics: HomeMetrics, modif
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            style = TextStyle(color = color, fontSize = (12f * metrics.scale).sp, lineHeight = (14f * metrics.scale).sp),
+            style = TextStyle(color = color, fontSize = (12f * metrics.scale).sp, lineHeight = (14f * metrics.scale).sp, hyphens = androidx.compose.ui.text.style.Hyphens.Auto),
         )
     }
 }
 
-private const val MENU_ICONS_PER_ROW = 4
+// Three across leave a long name (Customize, Personnaliser) room to break between syllables, not letters.
+private const val MENU_ICONS_PER_ROW = 3
 
 /**
  * Places [menu] at [anchor]'s left (in window pixels), under it when it fits above [bottom], else over it when
