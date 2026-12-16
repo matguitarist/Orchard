@@ -173,7 +173,7 @@ private fun MenuIconButton(row: MenuRow, ink: Color, metrics: HomeMetrics, modif
         Spacer(Modifier.height(6.dp))
         Text(
             row.label,
-            maxLines = 2,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             style = TextStyle(color = color, fontSize = (12f * metrics.scale).sp, lineHeight = (14f * metrics.scale).sp),
