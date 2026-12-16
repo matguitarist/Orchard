@@ -53,6 +53,9 @@
     <string name="settings_style">Home Screen Style</string>
     <string name="settings_style_footer">Changes the pages, dock and page dots. Your apps stay where they are.</string>
     <string name="style_ios">iOS</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_search">Search</string>
+    <string name="apps_tab_personal">Personal</string>
     <string name="folder_color_default">Default</string>
     <string name="folder_color_red">Red</string>
     <string name="folder_color_orange">Orange</string>

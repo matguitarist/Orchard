@@ -25,7 +25,8 @@ enum class PageIndicator { SearchPill, Dots }
 enum class Surface { Dock, Pill, Folder, FolderPanel, FolderTitle, Menu, MenuButton, Sheet, Alert, Widget, LibraryTile, LibraryPanel, SearchField, ClearIcon, EditPages, Today }
 
 /** Which screen lists every app: iOS's App Library page; One UI's Apps screen comes with S-063. */
-enum class AppsScreen { Library }
+/** Where a swipe left past the last page, or a swipe up, leads: iOS's App Library page, or One UI's Apps screen (S-063). */
+enum class AppsScreen { Library, Apps }
 
 /** The shapes everything takes; the icon shape itself is Customize's choice (S-028), [icon] is its default. */
 class ThemeShapes(val icon: Shape, val dock: Shape, val folderPanel: Shape, val libraryPanel: Shape)
@@ -78,7 +79,7 @@ class OrchardTheme(
         /**
          * One UI 7 and 8, by eye from Samsung's published screens (S-061): a 4 × 6 grid of rounder squircles, a dock with
          * no platter whose apps line up with the grid's columns, and page dots just above it. Frosted panels, menus with
-         * an icon row, bottom alerts and colored folders (S-062). The Apps screen (S-063) and motion (S-064) are still iOS's.
+         * an icon row, bottom alerts and colored folders (S-062). A swipe up opens the Apps screen (S-063). The motion (S-064) is still iOS's.
          */
         val OneUi = OrchardTheme(
             style = HomeStyle.OneUi,
@@ -86,7 +87,7 @@ class OrchardTheme(
             shapes = ThemeShapes(OrchardShapes.OneUiIcon, OrchardShapes.Dock, OrchardShapes.FolderPanel, OrchardShapes.LibraryPanel),
             motion = ThemeMotion.Ios,
             type = ThemeType(label = null),
-            appsScreen = AppsScreen.Library,
+            appsScreen = AppsScreen.Apps,
             pageIndicator = PageIndicator.Dots,
             menuLayout = MenuLayout.ShortcutsThenIcons,
             alertLayout = AlertLayout.Bottom,

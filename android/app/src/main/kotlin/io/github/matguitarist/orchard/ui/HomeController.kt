@@ -85,6 +85,8 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
     var librarySearch by mutableStateOf(false)
     /** Search from any page (S-049). */
     var spotlight by mutableStateOf(false)
+    /** One UI's Apps screen (S-063). */
+    var appsOpen by mutableStateOf(false)
     /** The Today View left of the first page (S-050), and whether the gallery adds to it. */
     /** How the Home Screen moves: the theme's, set as the screen composes (S-059). */
     var motion: ThemeMotion = ThemeMotion.Ios
@@ -119,7 +121,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         private set
 
     /** A panel over the pages (a Search, an App Library group, Edit Pages, the gallery): the pages blur behind it. */
-    val panelOpen: Boolean get() = libraryGroup != null || librarySearch || spotlight || pagesDraft != null || widgetGallery
+    val panelOpen: Boolean get() = libraryGroup != null || librarySearch || spotlight || appsOpen || pagesDraft != null || widgetGallery
 
     /** Something on top takes the touches, so the Home Screen's own gestures wait. */
     val overlayOpen: Boolean get() = panelOpen || iconMenu != null || editMenu || removing != null || removingWidget != null ||
@@ -156,6 +158,7 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
             libraryGroup != null -> libraryGroup = null
             librarySearch -> librarySearch = false
             spotlight -> spotlight = false
+            appsOpen -> appsOpen = false
             today.isOpen -> today.close()
             else -> return false
         }
@@ -217,10 +220,17 @@ class HomeController(private val scope: CoroutineScope, private val haptics: Hap
         // From an opened tile or the search list too: they close as the app lifts.
         libraryGroup = null
         librarySearch = false
+        // From One UI's Apps screen, the app lands on the page under it (S-063).
+        val fromApps = appsOpen
+        appsOpen = false
         val app = menu.app.key
         if (!drawable(app)) return
         val a = menu.anchor
         val scale = if (a.width > 0f) geometry.icon / a.width else 1f
+        if (fromApps) {
+            startDrag(app, (touched - a.topLeft) * scale, finger)
+            return
+        }
         leavingLibrary = true
         startDrag(app, (touched - a.topLeft) * scale, finger)
         scope.launch {

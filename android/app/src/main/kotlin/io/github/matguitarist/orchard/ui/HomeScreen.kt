@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui
 
+import io.github.matguitarist.orchard.ui.theme.AppsScreen
 import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
 import io.github.matguitarist.orchard.ui.theme.PageIndicator
 import io.github.matguitarist.orchard.ui.theme.Platter
@@ -151,7 +152,9 @@ fun HomeScreen(
     c.customizing = customizing
     // The App Library is the page past the last one, out of reach in edit mode (S-015).
     // An app picked up there keeps it until the pages have slid back under it (S-058).
-    val pager = rememberPagerState { c.pageCount + if (c.editing && !c.leavingLibrary) 0 else 1 }
+    // One UI has no App Library page: its apps are on the Apps screen (S-063).
+    val libraryPage = LocalOrchardTheme.current.appsScreen == AppsScreen.Library
+    val pager = rememberPagerState { c.pageCount + if ((c.editing && !c.leavingLibrary) || !libraryPage) 0 else 1 }
     c.pager = pager
     val libraryShare = remember(pager) { { (pager.currentPage + pager.currentPageOffsetFraction - (c.pageCount - 1)).coerceIn(0f, 1f) } }
     c.libraryShare = libraryShare
@@ -276,14 +279,14 @@ fun HomeScreen(
                         enabled = { at -> !c.editing && !c.today.isOpen && c.gestures.enabled && c.drag == null && libraryShare() == 0f && !c.stackAt(at) },
                         // Up from the page dots, the dock or below belongs to Android's gesture bar, not to Search.
                         takesUp = { at -> at.y < geometry.pillTop },
-                        // Up opens Search (S-049); down, from anywhere, the notification shade (S-010).
-                        onSwipe = { up -> if (up) c.spotlight = true else NotificationShade.expand(context) },
+                        // Up opens Search (S-049), or One UI's Apps (S-063); down, from anywhere, the notification shade (S-010).
+                        onSwipe = { up -> if (!up) NotificationShade.expand(context) else if (libraryPage) c.spotlight = true else c.appsOpen = true },
                         key = geometry,
                     )
                     .homeGestures(c.gestures)
                     .libraryDrag(
                         // On the library itself, an opened tile, or its search list.
-                        onLibrary = { onLibrary && !c.spotlight && c.pagesDraft == null && !c.widgetGallery },
+                        onLibrary = { (onLibrary || c.appsOpen) && !c.spotlight && c.pagesDraft == null && !c.widgetGallery },
                         held = { c.categoryMenu },
                         onPickUp = c::pickUpFromLibrary,
                         onDrag = c::dragTo,
@@ -387,6 +390,7 @@ fun HomeScreen(
                 FolderPanel(c, look, metrics, safeTop)
                 LibraryGroupPanel(c, look, metrics, safeTop)
                 LibrarySearch(c, look, metrics, safeTop)
+                AppsScreen(c, apps, profiles, layout.hidden, look, metrics, safeTop)
                 SpotlightSearch(c, look, metrics, safeTop, launches)
                 EditPages(c, look, metrics, safeTop)
                 TodayView(c, look, metrics, safeTop)

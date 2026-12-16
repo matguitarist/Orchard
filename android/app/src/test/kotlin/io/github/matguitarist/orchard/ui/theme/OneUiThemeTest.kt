@@ -52,5 +52,7 @@ class OneUiThemeTest {
         assertEquals(AlertLayout.Bottom, t.alertLayout)
         assertTrue(t.folderColors)
         assertFalse(OrchardTheme.Ios.folderColors)
+        assertEquals(AppsScreen.Apps, t.appsScreen)
+        assertEquals(AppsScreen.Library, OrchardTheme.Ios.appsScreen)
     }
 }

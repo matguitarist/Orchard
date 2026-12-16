@@ -668,6 +668,8 @@ Acceptance:
 - [live] Dragging an app out of Apps puts it on a page, as S-058 does from the App Library.
 UX:
 - Words: "Apps" / « Applications »; "Search" / « Rechercher »; "Sort: A to Z / Custom" / « Trier : de A à Z / Personnalisé »
+Checked 2026-12-16 on the Pixel 7: with One UI, a swipe up opens Apps over the frosted wallpaper, A to Z in pages of the grid's columns by six rows with dots, and tabs for Personal and Private Space (locked: an Unlock button), light and dark. The bar opens Orchard's Search, closing Apps under it; a swipe down, Back or Home closes Apps. Holding Camera and moving on carried it to the page under. One UI has no App Library page. AppsListTest covers French sorting, tabs, hidden apps and pages. Not built: a custom order (Sort: A to Z / Custom), moved to Later.
+Status: in review
 
 ### S-064 One UI motion
 As the user with One UI on, things move as on a Galaxy: quicker, smoother, with little bounce.
@@ -678,6 +680,7 @@ Acceptance:
 - [live] Opening a folder or Apps, turning pages and dropping an icon feel smooth on the Pixel 7, with no dropped frames in tools/benchmark-android.sh.
 
 ## Later
+- One UI Apps screen: a custom order (Sort: A to Z / Custom), dragging apps within Apps in its own edit mode (from S-063).
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.
 - Swipe home into the icon, again: a control test with Lawnchair on Android 17, and the icon surface and finish callback in the reply (S-009 finding).
