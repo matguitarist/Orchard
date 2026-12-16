@@ -18,6 +18,7 @@ android {
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // The benchmark copy skips the welcome cards: it never holds the Home role.
         buildConfigField("boolean", "SKIP_WELCOME", "false")
+        buildConfigField("boolean", "BENCHMARK", "false")
     }
     // The release key lives outside the repo, in ~/Library/Developer/Orchard/; keystore.properties
     // (git-ignored) points to it. Without the file, release builds come out unsigned.
@@ -49,6 +50,7 @@ android {
             manifestPlaceholders["appLabel"] = "Orchard Bench"
             proguardFiles("benchmark-rules.pro")
             buildConfigField("boolean", "SKIP_WELCOME", "true")
+            buildConfigField("boolean", "BENCHMARK", "true")
         }
         // The copy the owner uses as Home app (.test), built like a release for speed: R8, not debuggable, and
         // signed with the debug key so it installs over the debug .test copy and keeps its layout.

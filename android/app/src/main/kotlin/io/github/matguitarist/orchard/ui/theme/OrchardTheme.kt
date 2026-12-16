@@ -79,13 +79,13 @@ class OrchardTheme(
         /**
          * One UI 7 and 8, by eye from Samsung's published screens (S-061): a 4 × 6 grid of rounder squircles, a dock with
          * no platter whose apps line up with the grid's columns, and page dots just above it. Frosted panels, menus with
-         * an icon row, bottom alerts and colored folders (S-062). A swipe up opens the Apps screen (S-063). The motion (S-064) is still iOS's.
+         * an icon row, bottom alerts and colored folders (S-062). A swipe up opens the Apps screen (S-063). Quicker motion with little bounce (S-064).
          */
         val OneUi = OrchardTheme(
             style = HomeStyle.OneUi,
             spec = MetricSpec.OneUi,
             shapes = ThemeShapes(OrchardShapes.OneUiIcon, OrchardShapes.Dock, OrchardShapes.FolderPanel, OrchardShapes.LibraryPanel),
-            motion = ThemeMotion.Ios,
+            motion = ThemeMotion.OneUi,
             type = ThemeType(label = null),
             appsScreen = AppsScreen.Apps,
             pageIndicator = PageIndicator.Dots,

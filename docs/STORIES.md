@@ -678,6 +678,8 @@ Depends: S-061
 Acceptance:
 - [unit] The One UI theme's springs are stiffer and damped further than iOS's; Remove animations (S-039) still turns both off.
 - [live] Opening a folder or Apps, turning pages and dropping an icon feel smooth on the Pixel 7, with no dropped frames in tools/benchmark-android.sh.
+Checked 2026-12-16: ThemeMotion.OneUi has every spring at least as stiff and as damped as iOS's (0.75 or more) and every timed curve no longer (OneUiThemeTest); Remove animations still swaps zooms for the fade in either style. tools/benchmark-android.sh gained swipePagesOneUi (the benchmark copy starts in a style from its launch): frame CPU P50 3.8, P90 5.9, P99 9.5 ms, overrun P99 −0.2 ms, so no dropped frames; iOS frosted P50 4.9, P90 7.2, P99 11.4; tinted P50 4.0, P90 5.9, P99 20.1. How it feels waits for the owner.
+Status: in review
 
 ## Later
 - One UI Apps screen: a custom order (Sort: A to Z / Custom), dragging apps within Apps in its own edit mode (from S-063).

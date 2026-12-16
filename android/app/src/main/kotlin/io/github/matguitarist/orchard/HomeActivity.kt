@@ -142,6 +142,8 @@ class HomeActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // The macrobenchmarks measure each style (S-064): only the benchmark copy reads this.
+        if (BuildConfig.BENCHMARK) intent.getStringExtra(EXTRA_BENCHMARK_STYLE)?.let { model.benchmarkInStyle(io.github.matguitarist.orchard.data.HomeStyle.fromId(it)) }
         // Back on the Home Screen does nothing, as on iOS.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
@@ -201,3 +203,6 @@ class HomeActivity : ComponentActivity() {
         const val CONFIGURE_WIDGET = 41
     }
 }
+
+/** The style the benchmark copy starts in: "ios" or "oneui". */
+private const val EXTRA_BENCHMARK_STYLE = "io.github.matguitarist.orchard.BENCHMARK_STYLE"

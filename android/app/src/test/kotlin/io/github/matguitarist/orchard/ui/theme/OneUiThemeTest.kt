@@ -55,4 +55,18 @@ class OneUiThemeTest {
         assertEquals(AppsScreen.Apps, t.appsScreen)
         assertEquals(AppsScreen.Library, OrchardTheme.Ios.appsScreen)
     }
+
+    /** S-064: One UI moves quicker than iOS, with less bounce. Remove animations swaps zooms for [ThemeMotion.fade] in either. */
+    @Test fun oneUiSpringsAreStifferAndCalmer() {
+        fun springs(m: ThemeMotion) = listOf(m.pageSettle, m.folderOpen, m.folderClose, m.itemMove, m.flightJoin, m.flightLand, m.flightReject, m.todaySettle, m.rubberBand, m.iconOutline)
+        fun timings(m: ThemeMotion) = listOf(m.fade, m.iconRelease, m.pillMorph, m.fadeIn, m.fadeOut, m.quickFadeIn, m.quickFadeOut, m.slideIn, m.slideOut, m.scaleIn, m.scaleOut, m.crossfadeOut, m.groupFade, m.stackDots)
+        assertEquals(ThemeMotion.OneUi, OrchardTheme.OneUi.motion)
+        springs(ThemeMotion.OneUi).zip(springs(ThemeMotion.Ios)).forEach { (one, ios) ->
+            assertTrue(one.stiffness >= ios.stiffness)
+            assertTrue(one.dampingRatio >= ios.dampingRatio && one.dampingRatio <= 1f)
+        }
+        assertTrue(springs(ThemeMotion.OneUi).all { it.dampingRatio >= 0.75f })
+        timings(ThemeMotion.OneUi).zip(timings(ThemeMotion.Ios)).forEach { (one, ios) -> assertTrue(one.millis <= ios.millis) }
+        assertTrue(ThemeMotion.OneUi.fade.millis > 0)
+    }
 }

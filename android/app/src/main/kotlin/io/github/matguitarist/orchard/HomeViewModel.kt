@@ -280,6 +280,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         change { it.copy(style = style) }
     }
 
+    /** The benchmark copy's style, from its launch (S-064): set as the layout loads, so the first frames are in it. */
+    private var benchmarkStyle: io.github.matguitarist.orchard.data.HomeStyle? = null
+
+    fun benchmarkInStyle(style: io.github.matguitarist.orchard.data.HomeStyle) {
+        benchmarkStyle = style
+        if (layoutLoaded) setStyle(style)
+    }
+
     /** Settings › Home Screen Grid: every page is laid out again on [grid], in the same order. */
     fun setGrid(grid: io.github.matguitarist.orchard.data.Grid) {
         change { LayoutPlanner.regrid(it, grid) }
@@ -417,11 +425,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val diskSaved = if (layoutLoaded) null else withContext(disk) { store.load() }
                 val dockDefaults = if (firstLoad && diskSaved == null) withContext(Dispatchers.IO) { DockDefaults.packages(context) } else emptyList()
                 val saved = if (layoutLoaded) layout else diskSaved
-                val next = if (saved == null) {
+                val planned = if (saved == null) {
                     LayoutPlanner.first(keys, dockDefaults, installed.personalSerial)
                 } else {
                     LayoutPlanner.reconcile(saved, keys, installed.readSerials, prefs.newApps)
                 }
+                val next = benchmarkStyle?.let { planned.copy(style = it) } ?: planned
                 layoutLoaded = true
                 _state.update {
                     it.copy(

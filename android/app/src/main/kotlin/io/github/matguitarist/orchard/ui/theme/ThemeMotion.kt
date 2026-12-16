@@ -107,5 +107,37 @@ class ThemeMotion(
             groupFade = Timed(220),
             stackDots = Timed(250),
         )
+
+        /**
+         * One UI's: quicker and smoother than iOS's, with little bounce (S-064). Every spring is at least as stiff
+         * and as damped as iOS's, and every timed curve no longer; judged by eye against published Galaxy screens.
+         */
+        val OneUi = ThemeMotion(
+            pageSettle = Springy(1f, 600f),
+            folderOpen = Springy(0.95f, 260f),
+            folderClose = Springy(1f, 320f),
+            fade = Timed(160),
+            itemMove = Springy(1f, 700f),
+            flightJoin = Springy(0.9f, 700f),
+            flightLand = Springy(0.95f, 700f),
+            flightReject = Springy(0.75f, 700f),
+            todaySettle = Springy(1f, 550f),
+            rubberBand = Springy(1f, 450f),
+            iconOutline = Springy(0.85f, 600f),
+            iconRelease = Timed(150),
+            jiggle = Timed(560, LinearEasing),
+            pillMorph = Timed(160),
+            fadeIn = Timed(170),
+            fadeOut = Timed(140),
+            quickFadeIn = Timed(150),
+            quickFadeOut = Timed(120),
+            slideIn = Timed(260),
+            slideOut = Timed(200),
+            scaleIn = Timed(200),
+            scaleOut = Timed(160),
+            crossfadeOut = Timed(120),
+            groupFade = Timed(180),
+            stackDots = Timed(200),
+        )
     }
 }

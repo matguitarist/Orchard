@@ -23,14 +23,18 @@ class PageSwipeBenchmark {
     @Test
     fun swipePagesTinted() = swipePages(wallpaperAccess = false)
 
-    private fun swipePages(wallpaperAccess: Boolean) = rule.measureRepeated(
+    /** S-064: One UI's frosted panels and quicker springs. */
+    @Test
+    fun swipePagesOneUi() = swipePages(wallpaperAccess = true, style = "oneui")
+
+    private fun swipePages(wallpaperAccess: Boolean, style: String = "ios") = rule.measureRepeated(
         packageName = TARGET,
         metrics = listOf(FrameTimingMetric()),
         iterations = 5,
         setupBlock = {
             // The glass is frosted only with All files access (WallpaperSource).
             device.executeShellCommand("appops set $TARGET MANAGE_EXTERNAL_STORAGE ${if (wallpaperAccess) "allow" else "default"}")
-            startActivityAndWait()
+            startActivityAndWait { it.putExtra("io.github.matguitarist.orchard.BENCHMARK_STYLE", style) }
             Thread.sleep(1500) // the wallpaper copy and the icons load after the first frame
         },
     ) {
