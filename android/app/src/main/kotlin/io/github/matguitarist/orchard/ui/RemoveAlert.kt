@@ -1,6 +1,10 @@
 package io.github.matguitarist.orchard.ui
 
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.AlertLayout
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Row
 import io.github.matguitarist.orchard.ui.theme.Platter
 import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.compose.foundation.background
@@ -48,7 +52,8 @@ fun RemoveAlert(
     val title = stringResource(R.string.remove_title, app.label)
     val ink = if (look.dark) Color.White else Color.Black
     val shape = RoundedCornerShape(metrics.alertCorner)
-    Box(modifier.width(metrics.alertWidth).semantics { paneTitle = title }) {
+    val bottom = LocalOrchardTheme.current.alertLayout == AlertLayout.Bottom
+    Box((if (bottom) modifier.fillMaxWidth() else modifier.width(metrics.alertWidth)).semantics { paneTitle = title }) {
         Platter(Surface.Alert, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), shape))
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -64,9 +69,18 @@ fun RemoveAlert(
                 textAlign = TextAlign.Center,
                 style = TextStyle(color = ink.copy(alpha = 0.8f), fontSize = (13f * metrics.scale).sp),
             )
-            if (app.canUninstall) AlertButton(stringResource(R.string.uninstall), DestructiveRed, look, metrics, onUninstall)
-            AlertButton(stringResource(R.string.remove_from_home), ink, look, metrics, onRemoveFromHome)
-            AlertButton(stringResource(R.string.cancel), ink, look, metrics, onCancel, bold = true)
+            if (bottom) {
+                // One UI: the buttons side by side, Cancel first.
+                Row(Modifier.fillMaxWidth()) {
+                    SideButton(stringResource(R.string.cancel), ink, metrics, onCancel, Modifier.weight(1f))
+                    SideButton(stringResource(R.string.remove_from_home), ink, metrics, onRemoveFromHome, Modifier.weight(1f))
+                    if (app.canUninstall) SideButton(stringResource(R.string.uninstall), DestructiveRed, metrics, onUninstall, Modifier.weight(1f))
+                }
+            } else {
+                if (app.canUninstall) AlertButton(stringResource(R.string.uninstall), DestructiveRed, look, metrics, onUninstall)
+                AlertButton(stringResource(R.string.remove_from_home), ink, look, metrics, onRemoveFromHome)
+                AlertButton(stringResource(R.string.cancel), ink, look, metrics, onCancel, bold = true)
+            }
         }
     }
 }
@@ -84,7 +98,8 @@ fun RemoveWidgetAlert(
     val title = stringResource(R.string.widget_remove_title, label)
     val ink = if (look.dark) Color.White else Color.Black
     val shape = RoundedCornerShape(metrics.alertCorner)
-    Box(modifier.width(metrics.alertWidth).semantics { paneTitle = title }) {
+    val bottom = LocalOrchardTheme.current.alertLayout == AlertLayout.Bottom
+    Box((if (bottom) modifier.fillMaxWidth() else modifier.width(metrics.alertWidth)).semantics { paneTitle = title }) {
         Platter(Surface.Alert, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), shape))
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,9 +115,36 @@ fun RemoveWidgetAlert(
                 textAlign = TextAlign.Center,
                 style = TextStyle(color = ink.copy(alpha = 0.8f), fontSize = (13f * metrics.scale).sp),
             )
-            AlertButton(stringResource(R.string.widget_remove_button), DestructiveRed, look, metrics, onRemove)
-            AlertButton(stringResource(R.string.cancel), ink, look, metrics, onCancel, bold = true)
+            if (bottom) {
+                Row(Modifier.fillMaxWidth()) {
+                    SideButton(stringResource(R.string.cancel), ink, metrics, onCancel, Modifier.weight(1f))
+                    SideButton(stringResource(R.string.widget_remove_button), DestructiveRed, metrics, onRemove, Modifier.weight(1f))
+                }
+            } else {
+                AlertButton(stringResource(R.string.widget_remove_button), DestructiveRed, look, metrics, onRemove)
+                AlertButton(stringResource(R.string.cancel), ink, look, metrics, onCancel, bold = true)
+            }
         }
+    }
+}
+
+/** One UI's text button: no capsule, its words in bold, in a 48 dp target. */
+@Composable
+private fun SideButton(label: String, color: Color, metrics: HomeMetrics, onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            style = TextStyle(color = color, fontSize = (16f * metrics.scale).sp, fontWeight = FontWeight.SemiBold),
+        )
     }
 }
 

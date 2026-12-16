@@ -95,6 +95,7 @@ fun OrchardRoot(
                     mergeGroup = model::mergeGroup,
                     reorderInFolder = model::reorderInFolder,
                     renameFolder = model::renameFolder,
+                    recolorFolder = model::recolorFolder,
                     startEditing = model::startEditing,
                     finishEditing = model::finishEditing,
                     removeFromHome = model::removeFromHome,

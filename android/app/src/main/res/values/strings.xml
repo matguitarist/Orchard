@@ -53,6 +53,15 @@
     <string name="settings_style">Home Screen Style</string>
     <string name="settings_style_footer">Changes the pages, dock and page dots. Your apps stay where they are.</string>
     <string name="style_ios">iOS</string>
+    <string name="folder_color_default">Default</string>
+    <string name="folder_color_red">Red</string>
+    <string name="folder_color_orange">Orange</string>
+    <string name="folder_color_yellow">Yellow</string>
+    <string name="folder_color_green">Green</string>
+    <string name="folder_color_blue">Blue</string>
+    <string name="folder_color_purple">Purple</string>
+    <string name="folder_color_pink">Pink</string>
+    <string name="settings_style_footer_no_glass">Changes the pages, dock and page dots. Your apps stay where they are. One UI has no glass, so Glass Strength is hidden.</string>
     <string name="style_one_ui">One UI</string>
     <string name="settings_grid">Home Screen Grid</string>
     <string name="settings_grid_size">%1$d × %2$d</string>

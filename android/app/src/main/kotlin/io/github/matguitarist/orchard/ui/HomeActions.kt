@@ -39,6 +39,8 @@ class HomeActions(
     val moveGroup: (ItemKey, List<AppKey>, Place) -> Boolean = { _, _, _ -> false },
     val mergeGroup: (List<AppKey>, ItemKey) -> Boolean = { _, _ -> false },
     val renameFolder: (FolderKey, String) -> Unit,
+    /** One UI's folder color (S-062). */
+    val recolorFolder: (FolderKey, io.github.matguitarist.orchard.data.FolderColor?) -> Unit = { _, _ -> },
     val startEditing: () -> Unit,
     val finishEditing: () -> Unit,
     /** The remove alert (S-008). */

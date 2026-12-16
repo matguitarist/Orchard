@@ -1,5 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.AlertLayout
 import android.app.ActivityOptions
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxScope
@@ -96,7 +99,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
             onRemoveFromHome = { c.removing = null; c.actions.removeFromHome(app.key) },
             onUninstall = { c.removing = null; c.actions.uninstall(app) },
             onCancel = { c.removing = null },
-            modifier = Modifier.align(Alignment.Center),
+            modifier = alertPlacement(),
         )
     }
     c.removingWidget?.let { key ->
@@ -108,7 +111,7 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
             label, look, metrics,
             onRemove = { c.removingWidget = null; c.actions.removeWidget(key) },
             onCancel = { c.removingWidget = null },
-            modifier = Modifier.align(Alignment.Center),
+            modifier = alertPlacement(),
         )
     }
     c.categoryMenu?.let { menu -> CategoryMenuOverlay(c, menu, look, metrics, safeTop) }
@@ -131,3 +134,10 @@ fun BoxScope.HomeOverlays(c: HomeController, look: GlassLook, metrics: HomeMetri
         )
     }
 }
+
+/** iOS centers its alerts; One UI sets them at the bottom, above the navigation bar (S-062). */
+@Composable
+private fun BoxScope.alertPlacement(): Modifier =
+    if (LocalOrchardTheme.current.alertLayout == AlertLayout.Bottom) {
+        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 12.dp)
+    } else Modifier.align(Alignment.Center)

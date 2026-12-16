@@ -1,6 +1,14 @@
 package io.github.matguitarist.orchard.ui
 
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import io.github.matguitarist.orchard.data.FolderColor
 import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
 import io.github.matguitarist.orchard.ui.theme.Platter
 import io.github.matguitarist.orchard.ui.theme.Surface
@@ -102,6 +110,10 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
         Size(pt(PANEL_WIDTH), pt(PANEL_HEIGHT)),
     )
     val title = Rect(Offset(pt(TITLE_LEFT), panel.top - pt(TITLE_ABOVE_PANEL)), Size(pt(TITLE_WIDTH), pt(TITLE_HEIGHT)))
+    // One UI's folder colors (S-062): two rows of swatches under the panel.
+    val colors = LocalOrchardTheme.current.folderColors
+    val swatchRow = with(density) { 48.dp.toPx() }
+    val palette = Rect(Offset(panel.left, panel.bottom + pt(PALETTE_GAP)), Size(panel.width, swatchRow * 2))
     val inner = pt(PANEL_INSET)
     val colPitch = with(density) { metrics.columnPitch.toPx() }
     val rowPitch = with(density) { metrics.rowPitch.toPx() }
@@ -138,6 +150,7 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
                     if (!panel.contains(down.position)) {
                         // Outside the panel (and its name's field): a tap closes the folder.
                         if (c.editing && title.contains(down.position)) return@awaitEachGesture
+                        if (colors && palette.contains(down.position)) return@awaitEachGesture
                         waitForUpOrCancellation(PointerEventPass.Initial)?.let { it.consume(); c.closeFolder() }
                         return@awaitEachGesture
                     }
@@ -211,12 +224,13 @@ fun FolderPanel(c: HomeController, look: GlassLook, metrics: HomeMetrics, safeTo
                 },
         ) {
             FolderTitle(name, c.editing, look, metrics, title, onRename = { c.actions.renameFolder(open.key, it) })
+            if (colors) FolderPalette(folder.color, palette) { c.actions.recolorFolder(open.key, it) }
             Box(
                 Modifier
                     .offset { panel.topLeft.round() }
                     .size(with(density) { panel.width.toDp() }, with(density) { panel.height.toDp() }),
             ) {
-                Platter(Surface.FolderPanel, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalOrchardTheme.current.shapes.folderPanel, metrics.glassBlur, Modifier.matchParentSize())
+                Platter(Surface.FolderPanel, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalOrchardTheme.current.shapes.folderPanel, metrics.glassBlur, Modifier.matchParentSize(), tint = folderTint(folder))
                 HorizontalPager(pager, Modifier.matchParentSize(), userScrollEnabled = dragging == null) { index ->
                     Box(Modifier.fillMaxSize()) {
                         pages.getOrNull(index)?.forEachIndexed { i, appKey ->
@@ -324,6 +338,55 @@ private fun FolderTitle(name: String, editing: Boolean, look: GlassLook, metrics
         }
     }
 }
+
+/** One UI's folder colors (S-062): Default, then the seven colors, four to a row, the chosen one ringed. */
+@Composable
+private fun FolderPalette(chosen: FolderColor?, frame: Rect, onChoose: (FolderColor?) -> Unit) {
+    val density = LocalDensity.current
+    val options = listOf<FolderColor?>(null) + FolderColor.entries
+    Column(
+        Modifier
+            .offset { frame.topLeft.round() }
+            .size(with(density) { frame.width.toDp() }, with(density) { frame.height.toDp() }),
+    ) {
+        options.chunked(4).forEach { line ->
+            Row(Modifier.fillMaxWidth().height(48.dp)) {
+                line.forEach { color ->
+                    val label = stringResource(color.nameRes)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .selectable(selected = color == chosen, role = Role.RadioButton) { onChoose(color) }
+                            .semantics { contentDescription = label },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Canvas(Modifier.size(30.dp)) {
+                            val r = size.minDimension / 2
+                            if (color == chosen) drawCircle(Color.White, r, style = Stroke(width = 2.5.dp.toPx()))
+                            drawCircle(color?.let { Color(it.argb) } ?: Color.White.copy(alpha = 0.85f), r - 5.dp.toPx())
+                            if (color == null) drawCircle(Color.Black.copy(alpha = 0.2f), r - 5.dp.toPx(), style = Stroke(width = 1.dp.toPx()))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val FolderColor?.nameRes: Int get() = when (this) {
+    null -> R.string.folder_color_default
+    FolderColor.Red -> R.string.folder_color_red
+    FolderColor.Orange -> R.string.folder_color_orange
+    FolderColor.Yellow -> R.string.folder_color_yellow
+    FolderColor.Green -> R.string.folder_color_green
+    FolderColor.Blue -> R.string.folder_color_blue
+    FolderColor.Purple -> R.string.folder_color_purple
+    FolderColor.Pink -> R.string.folder_color_pink
+}
+
+/** Under One UI's swatches, below the panel. */
+private const val PALETTE_GAP = 16f
 
 // The folder's measurements on iOS 27, in points (docs/METRICS.md).
 private const val PANEL_WIDTH = 333.5f

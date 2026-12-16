@@ -18,7 +18,8 @@ data class ShortcutKey(val packageName: String, val id: String, val userSerial: 
  * A folder's apps in order, the category it was named after, and the name typed for it (S-014).
  * With no name of its own, it shows its category's name, in the current language.
  */
-data class Folder(val apps: List<AppKey>, val category: Category, val name: String? = null)
+/** [color] is One UI's folder color (S-062); iOS ignores it. */
+data class Folder(val apps: List<AppKey>, val category: Category, val name: String? = null, val color: FolderColor? = null)
 
 /** Where an item sits: a cell on a Home page, or a slot in the dock. */
 sealed interface Place {

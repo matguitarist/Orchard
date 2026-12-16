@@ -1,6 +1,8 @@
 package io.github.matguitarist.orchard.ui
 
 
+import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import androidx.compose.ui.graphics.Color
 import io.github.matguitarist.orchard.ui.theme.Platter
 import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.orchard.ui.theme.LocalIconShape
@@ -65,7 +67,7 @@ fun FolderIcon(
         highlighted = highlighted,
     ) { imageModifier ->
         Box(imageModifier) {
-            Platter(Surface.Folder, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize())
+            Platter(Surface.Folder, look.wallpaper, look.wallpaperX, look.frosted, look.dark, LocalIconShape.current, metrics.glassBlur, Modifier.matchParentSize(), tint = folderTint(folder))
             FolderPreview(shown.take(FOLDER_PREVIEW), metrics)
         }
     }
@@ -86,6 +88,11 @@ private fun FolderPreview(apps: List<AppEntry>, metrics: HomeMetrics) {
         if (apps.isEmpty()) Spacer(Modifier.size(mini))
     }
 }
+
+/** One UI's folder color (S-062), or nothing in a style without folder colors. */
+@Composable
+fun folderTint(folder: Folder): Color? =
+    if (LocalOrchardTheme.current.folderColors) folder.color?.let { Color(it.argb) } else null
 
 /** A folder's own name, or its category's name in the current language (S-014). */
 @Composable

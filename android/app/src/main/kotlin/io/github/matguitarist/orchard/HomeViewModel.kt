@@ -358,6 +358,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         change { LayoutPlanner.reorderInFolder(it, folder, app, index) }
     }
 
+    fun recolorFolder(folder: FolderKey, color: io.github.matguitarist.orchard.data.FolderColor?) {
+        change { LayoutPlanner.recolorFolder(it, folder, color) }
+    }
+
     fun renameFolder(folder: FolderKey, name: String) {
         change { LayoutPlanner.renameFolder(it, folder, name) }
     }

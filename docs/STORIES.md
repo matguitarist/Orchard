@@ -642,8 +642,8 @@ Acceptance:
 - [unit] The One UI theme gives its own icon size, pitch and margins on Orchard's grids (4 × 6 by default, as One UI 7), One UI's rounder squircle when Customize keeps the default shape, and a dock with no platter whose apps sit in the grid's columns.
 - [live] Names are white with a soft shadow, in the system font; page dots sit just above the dock. Drag, folders, widgets, badges and Search work as with iOS.
 - [snap] Compared side by side with a One UI reference screen for structure and measurements only, in light and dark.
-Checked 2026-12-16 on the Pixel 7, light and dark: 60-point icons in One UI's rounder squircle, white names, no dock platter, dock apps in the grid's columns, page dots just above the dock. No Galaxy at hand, so the measurements are by eye from Samsung's published screens, not side by side with a reference. OneUiThemeTest checks the grid is centered, the dock lines up in 4 and 5 columns, and six rows end above the dots on the Pixel 7 Pro. Waiting on the owner's look.
-Status: in review
+Checked 2026-12-16 on the Pixel 7, light and dark: 60-point icons in One UI's rounder squircle, white names, no dock platter, dock apps in the grid's columns, page dots just above the dock. No Galaxy at hand, so the measurements are by eye from Samsung's published screens, not side by side with a reference. OneUiThemeTest checks the grid is centered, the dock lines up in 4 and 5 columns, and six rows end above the dots on the Pixel 7 Pro. The owner tried it on the Pixel 7 the same day: works without issues.
+Status: done
 
 ### S-062 One UI folders and menus
 As the user with One UI on, folders and long-press menus open as on a Galaxy.
@@ -655,6 +655,8 @@ Acceptance:
 - [unit] The folder color is saved with the folder and in exported layouts; iOS ignores it.
 UX:
 - Words: "Folder color" / « Couleur du dossier »; "Select" / « Sélectionner »; "App info" / « Infos sur l’app »
+Checked 2026-12-16 on the Pixel 7: with One UI, a long press opens a frosted card with the shortcuts listed and the app's actions (Edit Icon, App Info, Require Biometrics, Edit Home Screen, Remove App) as a row of icons; the remove alert sits at the bottom with Cancel and Remove from Home Screen side by side, light and dark; Settings hides Glass Strength and says why. Folders are frosted, open with two rows of color swatches under the panel, and take the color on their icon; the color is in layout.db (version 15) and exported layouts (LayoutBackupTest), iOS ignores it. Making a folder needs a drag adb can't give, so the folder look waits for the owner. Every surface but the dock and the dots is frosted in One UI: blurred wallpaper, no rim, a milky tint.
+Status: in review
 
 ### S-063 One UI Apps screen
 As the user with One UI on, a swipe up opens an Apps screen of pages A to Z with a search bar, instead of the App Library page.

@@ -245,6 +245,12 @@ object LayoutPlanner {
     }
 
     /** Names a folder (S-014). A blank name gives it back its category's name. */
+    /** One UI's folder color (S-062); null gives back the plain folder. */
+    fun recolorFolder(layout: HomeLayout, folder: FolderKey, color: FolderColor?): HomeLayout {
+        val f = layout.folders[folder] ?: return layout
+        return layout.copy(folders = layout.folders + (folder to f.copy(color = color)))
+    }
+
     fun renameFolder(layout: HomeLayout, folder: FolderKey, name: String): HomeLayout {
         val f = layout.folders[folder] ?: return layout
         return layout.copy(folders = layout.folders + (folder to f.copy(name = name.trim().ifEmpty { null })))

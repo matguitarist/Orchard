@@ -2,6 +2,7 @@ package io.github.matguitarist.orchard.ui
 
 
 import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.MenuLayout
 import io.github.matguitarist.orchard.ui.theme.Platter
 import io.github.matguitarist.orchard.ui.theme.Surface
 import androidx.compose.foundation.Canvas
@@ -12,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -95,6 +98,10 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.55f), shape))
         // A menu with checks leaves room for them on the left, as on iOS.
         val checks = rows.any { it.checked }
+        // One UI lists shortcuts, then the app's own actions as a row of icons (S-062).
+        val iconRow = LocalOrchardTheme.current.menuLayout == MenuLayout.ShortcutsThenIcons
+        val actions = if (iconRow) rows.filter { it.glyph != null } else emptyList()
+        val listed = if (iconRow) rows.filter { it.glyph == null } else rows
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             if (title != null) {
                 Text(
@@ -103,7 +110,7 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                     style = TextStyle(color = ink.copy(alpha = 0.55f), fontSize = (13f * metrics.scale).sp),
                 )
             }
-            rows.forEachIndexed { i, row ->
+            listed.forEachIndexed { i, row ->
                 if (i > 0 || title != null) HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = ink.copy(alpha = 0.15f))
                 Box(
                     Modifier
@@ -137,9 +144,44 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                     )
                 }
             }
+            if (actions.isNotEmpty()) {
+                if (listed.isNotEmpty() || title != null) HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = ink.copy(alpha = 0.15f))
+                actions.chunked(MENU_ICONS_PER_ROW).forEach { line ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                        line.forEach { row -> MenuIconButton(row, ink, metrics, Modifier.weight(1f)) }
+                        repeat(MENU_ICONS_PER_ROW - line.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
         }
     }
 }
+
+/** One of One UI's action icons under a menu: the glyph, its name under it, and a 48 dp target at least. */
+@Composable
+private fun MenuIconButton(row: MenuRow, ink: Color, metrics: HomeMetrics, modifier: Modifier) {
+    val color = (if (row.destructive) MenuDestructiveRed else ink).copy(alpha = if (row.onClick != null) 1f else 0.35f)
+    Column(
+        modifier
+            .heightIn(min = 64.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = row.onClick != null, role = Role.Button) { row.onClick?.invoke() }
+            .padding(vertical = 8.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        row.glyph?.let { MenuGlyphIcon(it, color, Modifier.size(22.dp)) }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            row.label,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            style = TextStyle(color = color, fontSize = (12f * metrics.scale).sp, lineHeight = (14f * metrics.scale).sp),
+        )
+    }
+}
+
+private const val MENU_ICONS_PER_ROW = 4
 
 /**
  * Places [menu] at [anchor]'s left (in window pixels), under it when it fits above [bottom], else over it when

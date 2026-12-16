@@ -41,4 +41,16 @@ class OneUiThemeTest {
         assertTrue("last name ends at $lastNameBottom, dots start at $dotsTop", lastNameBottom <= dotsTop)
         assertFalse(pixel.iconSize.value < 50f)
     }
+
+    /** S-062: One UI's panels are frosted, its menus end in a row of icons, its alerts sit at the bottom. */
+    @Test fun oneUiIsFrostedNotGlass() {
+        val t = OrchardTheme.OneUi
+        listOf(Surface.Menu, Surface.Folder, Surface.FolderPanel, Surface.Alert, Surface.Sheet).forEach { assertEquals(Material.Frosted, t.material(it)) }
+        assertFalse(t.usesGlass)
+        assertTrue(OrchardTheme.Ios.usesGlass)
+        assertEquals(MenuLayout.ShortcutsThenIcons, t.menuLayout)
+        assertEquals(AlertLayout.Bottom, t.alertLayout)
+        assertTrue(t.folderColors)
+        assertFalse(OrchardTheme.Ios.folderColors)
+    }
 }

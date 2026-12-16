@@ -71,6 +71,7 @@ object LayoutBackup {
                     val f = layout.folders[key] ?: continue
                     o.put("folder", JSONObject().apply {
                         f.name?.let { put("name", it) }
+                        f.color?.let { put("color", it.id) }
                         put("category", f.category.id)
                         put("apps", JSONArray(f.apps.map(::app)))
                     })
@@ -142,7 +143,10 @@ object LayoutBackup {
                     val f = o.getJSONObject("folder")
                     val key = FolderKey(i + 1L)
                     val apps = f.getJSONArray("apps").let { a -> (0 until a.length()).map { app(a.getJSONObject(it)) } }
-                    folders[key] = Folder(apps, Category.fromId(f.optString("category")) ?: Category.Other, if (!f.isNull("name")) f.getString("name") else null)
+                    folders[key] = Folder(
+                        apps, Category.fromId(f.optString("category")) ?: Category.Other, if (!f.isNull("name")) f.getString("name") else null,
+                        FolderColor.fromId(f.optString("color", "")),
+                    )
                     items += HomeItem(key, at)
                 }
                 o.has("shortcut") -> {

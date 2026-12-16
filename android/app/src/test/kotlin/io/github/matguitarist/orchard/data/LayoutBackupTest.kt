@@ -28,7 +28,7 @@ class LayoutBackupTest {
             HomeItem(app("chat"), Place.Dock(1)),
         ),
         offHome = setOf(app("bank"), app("game")),
-        folders = mapOf(folder to Folder(listOf(app("notes"), app("bank2")), Category.Productivity, "Desk")),
+        folders = mapOf(folder to Folder(listOf(app("notes"), app("bank2")), Category.Productivity, "Desk", FolderColor.Green)),
         widgets = mapOf(
             clock to BuiltInWidget.Clock.widget(WidgetSize.Small),
             weather to Widget(42, "com.weather/.Big", 0, WidgetSize.Small, stack = listOf(Widget(43, "com.news/.Top", 0, WidgetSize.Small)), shown = 1),
@@ -59,7 +59,7 @@ class LayoutBackupTest {
         assertEquals(Place.Cell(1, 3, 5), l.placeOf(app("work", 10)))
         val (fKey, f) = l.folders.entries.single()
         assertEquals(Place.Cell(0, 1, 2), l.placeOf(fKey))
-        assertEquals(Folder(listOf(app("notes"), app("bank2")), Category.Productivity, "Desk"), f)
+        assertEquals(Folder(listOf(app("notes"), app("bank2")), Category.Productivity, "Desk", FolderColor.Green), f)
         val widgets = l.widgets.values.sortedBy { it.provider }
         assertEquals(listOf("com.weather/.Big", "orchard/clock"), widgets.map { it.provider })
         assertEquals(BuiltInWidget.Clock, widgets[1].builtIn)
@@ -129,5 +129,14 @@ class LayoutBackupTest {
         val older = org.json.JSONObject(json).apply { remove("style") }.toString()
         assertEquals(HomeStyle.Ios, LayoutBackup.decode(older).layout.style)
         assertEquals(HomeStyle.OneUi, roundTrip(listOf(app("maps"), app("mail"))).layout.style)
+    }
+
+    /** S-062: a folder's One UI color comes back; a folder saved without one stays plain. */
+    @Test fun folderColorsComeBack() {
+        val json = LayoutBackup.encode(layout, appearance, ::ref, profileOf)
+        assertEquals(FolderColor.Green, LayoutBackup.decode(json).layout.folders.values.single().color)
+        val plain = LayoutBackup.encode(layout.copy(folders = layout.folders.mapValues { it.value.copy(color = null) }), appearance, ::ref, profileOf)
+        assertEquals(null, LayoutBackup.decode(plain).layout.folders.values.single().color)
+        assertEquals(FolderColor.Green, LayoutPlanner.recolorFolder(layout.copy(folders = layout.folders.mapValues { it.value.copy(color = null) }), folder, FolderColor.Green).folders[folder]?.color)
     }
 }

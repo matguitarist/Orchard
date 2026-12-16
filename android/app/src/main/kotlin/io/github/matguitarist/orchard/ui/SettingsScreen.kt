@@ -181,7 +181,7 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
                 onClick = model.onDoubleTapLock,
             )
         }
-        Group(colors, header = stringResource(R.string.settings_style), footer = stringResource(R.string.settings_style_footer)) {
+        Group(colors, header = stringResource(R.string.settings_style), footer = stringResource(if (model.glassShown) R.string.settings_style_footer else R.string.settings_style_footer_no_glass)) {
             HomeStyle.entries.forEachIndexed { i, style ->
                 if (i > 0) Divider(colors)
                 StyleRow(colors, stringResource(style.label), style, selected = style == model.style) { model.onStyle(style) }

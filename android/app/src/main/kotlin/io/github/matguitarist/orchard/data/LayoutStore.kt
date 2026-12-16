@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 14) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 15) {
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.enableWriteAheadLogging()
@@ -61,6 +61,8 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         if (oldVersion < 13) createLocked(db)
         // Settings › Home Screen Style (S-060), version 14; null is iOS.
         if (oldVersion < 14) db.execSQL("ALTER TABLE meta ADD COLUMN style TEXT")
+        // One UI folder colors (S-062), version 15; null is the plain folder.
+        if (oldVersion < 15) db.execSQL("ALTER TABLE folders ADD COLUMN color TEXT")
     }
 
     /** Apps that require biometrics to open, version 13. */
@@ -102,7 +104,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
     private fun createFolders(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE folders (id INTEGER PRIMARY KEY, name TEXT, category TEXT NOT NULL, " +
-                "page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL)",
+                "page INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, color TEXT)",
         )
         db.execSQL(
             "CREATE TABLE folder_apps (folder_id INTEGER NOT NULL, position INTEGER NOT NULL, " +
@@ -161,7 +163,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
             buildList { while (c.moveToNext()) add(c.getLong(0) to AppKey(c.getString(1), c.getLong(2))) }
         }.groupBy({ it.first }, { it.second })
         val folders = HashMap<FolderKey, Folder>()
-        val folderItems = rawQuery("SELECT id, name, category, page, x, y FROM folders", null).use { c ->
+        val folderItems = rawQuery("SELECT id, name, category, page, x, y, color FROM folders", null).use { c ->
             buildList {
                 while (c.moveToNext()) {
                     val key = FolderKey(c.getLong(0))
@@ -169,6 +171,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                         apps = folderApps[key.id].orEmpty(),
                         category = Category.fromId(c.getString(2)) ?: Category.Other,
                         name = if (c.isNull(1)) null else c.getString(1),
+                        color = FolderColor.fromId(c.getString(6)),
                     )
                     add(HomeItem(key, place(c.getInt(3), c.getInt(4), c.getInt(5))))
                 }
@@ -278,6 +281,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                             put("id", key.id)
                             put("name", folder.name)
                             put("category", folder.category.id)
+                            put("color", folder.color?.id)
                             put("page", page); put("x", x); put("y", y)
                         })
                         folder.apps.forEachIndexed { i, app ->
