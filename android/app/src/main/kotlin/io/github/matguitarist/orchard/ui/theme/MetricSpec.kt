@@ -31,6 +31,10 @@ class MetricSpec(
     val rowGap: Float,
     /** How much lower than the reference the pill and page dots sit. */
     val pillDrop: Float,
+    /** From one dock app's center to the next. */
+    val dockIconPitch: Float,
+    /** From the safe area's bottom to the first row's icon top. */
+    val gridTop: Float,
 ) {
     companion object {
         val Ios = MetricSpec(
@@ -51,6 +55,34 @@ class MetricSpec(
             fiveColumnMargin = 26f,
             rowGap = 8f,
             pillDrop = 14f,
+            // Dock icons: 68 pt images 96 pt apart, centered.
+            dockIconPitch = 96f,
+            gridTop = 32f,
+        )
+
+        /**
+         * One UI 7 and 8 on a 412 dp Galaxy, by eye from Samsung's published screens (S-061): 60 dp icons 100 dp apart,
+         * rows 110 dp apart, no dock platter, page dots just above the dock's apps.
+         */
+        val OneUi = MetricSpec(
+            referenceWidth = 412f,
+            icon = 60f,
+            iconCornerRatio = 0.3f,
+            columnPitch = 100f,
+            // Six rows end above the dots on a 892 dp Pixel 7 Pro (OneUiThemeTest).
+            rowPitch = 110f,
+            dockHeight = 96f,
+            dockCorner = 28f,
+            dockInset = 8f,
+            widgetOutset = 4f,
+            fiveColumnIcon = 0.86f,
+            fiveColumnMargin = 18f,
+            rowGap = 8f,
+            // The dots sit 4 points above the dock, rather than iOS's 28 less 14.
+            pillDrop = 24f,
+            // The dock's apps sit in the grid's columns.
+            dockIconPitch = 100f,
+            gridTop = 24f,
         )
     }
 }

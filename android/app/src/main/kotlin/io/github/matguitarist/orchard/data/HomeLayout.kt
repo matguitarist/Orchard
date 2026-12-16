@@ -54,6 +54,8 @@ data class HomeLayout(
     val grid: Grid = Grid.Default,
     /** Apps that require biometrics (or screen lock) to open from Orchard. */
     val locked: Set<AppKey> = emptySet(),
+    /** Settings › Home Screen Style (S-060). Only the look: the cells mean the same in every style. */
+    val style: HomeStyle = HomeStyle.Ios,
 ) {
     /** Shown and hidden pages, as Edit Pages lists them. */
     val allPages: Int get() = pageCount + hiddenPages

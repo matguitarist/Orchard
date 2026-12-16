@@ -1,6 +1,7 @@
 package io.github.matguitarist.orchard.ui
 
 import io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme
+import io.github.matguitarist.orchard.ui.theme.PageIndicator
 import io.github.matguitarist.orchard.ui.theme.Platter
 import io.github.matguitarist.orchard.ui.theme.Surface
 import io.github.matguitarist.androidlib.glass.LocalWallpaperZoom
@@ -417,8 +418,8 @@ private fun HomePill(c: HomeController, editing: Boolean, look: GlassLook, metri
         pageCount = c.pageCount,
         currentPage = pager.currentPage,
         position = { pager.currentPage + pager.currentPageOffsetFraction },
-        // In edit mode the page dots replace the pill, as on iOS.
-        showDots = showDots || editing,
+        // In edit mode the page dots replace the pill, as on iOS; One UI has only the dots.
+        showDots = showDots || editing || LocalOrchardTheme.current.pageIndicator == PageIndicator.Dots,
         onPage = { scope.launch { pager.animateScrollToPage(it) } },
         onSearch = { if (!editing) c.spotlight = true },
         wallpaper = look.wallpaper,

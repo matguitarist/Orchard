@@ -63,9 +63,12 @@ fun OrchardRoot(
     val tintPreview = remember { TintPreview() }
     tintPreview.rendered = state.renderedTint
     tintPreview.tinted = state.iconStyle.look == io.github.matguitarist.orchard.data.IconLook.Tinted && state.iconStyle.pack == null
-    val iconShape = state.iconStyle.shape.composeShape()
+    // The style's own squircle stands in for iOS's when Customize keeps the default shape (S-061).
+    val theme = io.github.matguitarist.orchard.ui.theme.OrchardTheme.of(state.layout.style)
+    val iconShape = if (state.iconStyle.shape == io.github.matguitarist.orchard.data.IconShape.Squircle) theme.shapes.icon else state.iconStyle.shape.composeShape()
     val badges = io.github.matguitarist.orchard.system.BadgeListener.badges.collectAsStateWithLifecycle()
     CompositionLocalProvider(
+        io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme provides theme,
         LocalBadges provides badges,
         LocalLockedApps provides state.layout.locked,
         LocalIconShape provides iconShape,
@@ -225,6 +228,9 @@ fun OrchardRoot(
                     panWallpaper = state.panWallpaper,
                     onPanWallpaper = model::setPanWallpaper,
                     onChangeWallpaper = onSystemWallpaper,
+                    style = state.layout.style,
+                    onStyle = model::setStyle,
+                    glassShown = theme.usesGlass,
                     grid = state.layout.grid,
                     onGrid = model::setGrid,
                     showLabels = state.showLabels,

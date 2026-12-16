@@ -25,5 +25,7 @@ fun Platter(
 ) {
     when (LocalOrchardTheme.current.material(surface)) {
         Material.LiquidGlass -> GlassPlatter(wallpaper, wallpaperX, frosted, dark, shape, blur, modifier, clip)
+        // Nothing drawn, but the space is kept, so what sits on it stays where it was.
+        Material.None -> androidx.compose.foundation.layout.Box(modifier)
     }
 }

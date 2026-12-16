@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +61,8 @@ import io.github.matguitarist.orchard.BuildConfig
 import io.github.matguitarist.orchard.R
 import io.github.matguitarist.androidlib.shell.AutoBackup
 import io.github.matguitarist.orchard.data.Grid
+import io.github.matguitarist.orchard.data.HomeStyle
+import io.github.matguitarist.orchard.ui.theme.OrchardTheme
 import io.github.matguitarist.orchard.data.NewApps
 
 /** What the Settings page shows and can do (S-011). */
@@ -85,6 +89,10 @@ class SettingsModel(
     val panWallpaper: Boolean = false,
     val onPanWallpaper: (Boolean) -> Unit = {},
     val onChangeWallpaper: () -> Unit = {},
+    /** Settings › Home Screen Style (S-060), and whether Glass Strength has anything to change in it. */
+    val style: HomeStyle = HomeStyle.Ios,
+    val onStyle: (HomeStyle) -> Unit = {},
+    val glassShown: Boolean = true,
     /** Settings › Home Screen Grid and Show App Names. */
     val grid: Grid = Grid.Default,
     val onGrid: (Grid) -> Unit = {},
@@ -173,8 +181,16 @@ fun SettingsScreen(model: SettingsModel, modifier: Modifier = Modifier) {
                 onClick = model.onDoubleTapLock,
             )
         }
-        Group(colors, header = stringResource(R.string.settings_glass), footer = stringResource(R.string.settings_glass_footer)) {
-            GlassSlider(colors, model.glassStrength, model.onGlassStrength)
+        Group(colors, header = stringResource(R.string.settings_style), footer = stringResource(R.string.settings_style_footer)) {
+            HomeStyle.entries.forEachIndexed { i, style ->
+                if (i > 0) Divider(colors)
+                StyleRow(colors, stringResource(style.label), style, selected = style == model.style) { model.onStyle(style) }
+            }
+        }
+        if (model.glassShown) {
+            Group(colors, header = stringResource(R.string.settings_glass), footer = stringResource(R.string.settings_glass_footer)) {
+                GlassSlider(colors, model.glassStrength, model.onGlassStrength)
+            }
         }
         Group(colors, footer = stringResource(R.string.settings_pan_wallpaper_footer)) {
             Row(colors, stringResource(R.string.settings_change_wallpaper), onClick = model.onChangeWallpaper)
@@ -353,6 +369,87 @@ private fun CheckRow(colors: SettingsColors, label: String, selected: Boolean, o
         Text(label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.ink, fontSize = 17.sp))
         if (selected) Text("✓", style = TextStyle(color = colors.accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
     }
+}
+
+/** A style to choose, with a small picture of its page and dock (S-060). */
+@Composable
+private fun StyleRow(colors: SettingsColors, label: String, style: HomeStyle, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ROW_HEIGHT)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StylePreview(OrchardTheme.of(style), Modifier.size(40.dp, 72.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.ink, fontSize = 17.sp))
+        if (selected) Text("✓", style = TextStyle(color = colors.accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+    }
+}
+
+/** A phone in miniature: four rows of icons in the style's shape, and its dock, with or without a platter. */
+@Composable
+private fun StylePreview(theme: OrchardTheme, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier.clearAndSetSemantics {}) {
+        val w = size.width
+        val h = size.height
+        val screen = androidx.compose.ui.geometry.CornerRadius(w * 0.16f)
+        drawRoundRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF5B6FD8), Color(0xFFB45FA8))),
+            cornerRadius = screen,
+        )
+        val spec = theme.spec
+        val scale = w / spec.referenceWidth
+        val icon = spec.icon * scale
+        val corner = androidx.compose.ui.geometry.CornerRadius(icon * spec.iconCornerRatio)
+        val left = (w - 3 * spec.columnPitch * scale - icon) / 2
+        val tile = Color.White.copy(alpha = 0.9f)
+        for (row in 0 until 4) for (column in 0 until 4) {
+            drawRoundRect(
+                tile,
+                topLeft = androidx.compose.ui.geometry.Offset(left + column * spec.columnPitch * scale, h * 0.1f + row * icon * 1.6f),
+                size = androidx.compose.ui.geometry.Size(icon, icon),
+                cornerRadius = corner,
+            )
+        }
+        val dockTop = h - (spec.dockInset + spec.dockHeight) * scale
+        if (theme.material(io.github.matguitarist.orchard.ui.theme.Surface.Dock) == io.github.matguitarist.orchard.ui.theme.Material.LiquidGlass) {
+            drawRoundRect(
+                Color.White.copy(alpha = 0.35f),
+                topLeft = androidx.compose.ui.geometry.Offset(spec.dockInset * scale, dockTop),
+                size = androidx.compose.ui.geometry.Size(w - 2 * spec.dockInset * scale, spec.dockHeight * scale),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(spec.dockCorner * scale),
+            )
+        }
+        val dockIconTop = dockTop + (spec.dockHeight * scale - icon) / 2
+        val dockLeft = w / 2 - 1.5f * spec.dockIconPitch * scale - icon / 2
+        for (slot in 0 until 4) {
+            drawRoundRect(
+                tile,
+                topLeft = androidx.compose.ui.geometry.Offset(dockLeft + slot * spec.dockIconPitch * scale, dockIconTop),
+                size = androidx.compose.ui.geometry.Size(icon, icon),
+                cornerRadius = corner,
+            )
+        }
+        val indicatorY = dockTop - h * 0.04f
+        if (theme.pageIndicator == io.github.matguitarist.orchard.ui.theme.PageIndicator.SearchPill) {
+            drawRoundRect(
+                Color.White.copy(alpha = 0.35f),
+                topLeft = androidx.compose.ui.geometry.Offset(w * 0.36f, indicatorY - h * 0.02f),
+                size = androidx.compose.ui.geometry.Size(w * 0.28f, h * 0.04f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.02f),
+            )
+        } else {
+            for (dot in -1..1) drawCircle(Color.White.copy(alpha = if (dot == -1) 1f else 0.5f), radius = w * 0.025f, center = androidx.compose.ui.geometry.Offset(w / 2 + dot * w * 0.08f, indicatorY))
+        }
+    }
+}
+
+private val HomeStyle.label: Int get() = when (this) {
+    HomeStyle.Ios -> R.string.style_ios
+    HomeStyle.OneUi -> R.string.style_one_ui
 }
 
 @Composable

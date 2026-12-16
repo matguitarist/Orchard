@@ -6,14 +6,14 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** The Home layout in SQLite (layout.db). Null until the first launch has saved one. */
-class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 13) {
+class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", null, 14) {
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.enableWriteAheadLogging()
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0, today_set INTEGER NOT NULL DEFAULT 0, grid TEXT)")
+        db.execSQL("CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK (id = 0), page_count INTEGER NOT NULL, hidden_pages INTEGER NOT NULL DEFAULT 0, today_set INTEGER NOT NULL DEFAULT 0, grid TEXT, style TEXT)")
         createToday(db)
         // page is -1 for the dock; x is then the dock slot.
         db.execSQL(
@@ -59,6 +59,8 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
         if (oldVersion < 12) db.execSQL("ALTER TABLE meta ADD COLUMN grid TEXT")
         // Biometric app lock, version 13.
         if (oldVersion < 13) createLocked(db)
+        // Settings › Home Screen Style (S-060), version 14; null is iOS.
+        if (oldVersion < 14) db.execSQL("ALTER TABLE meta ADD COLUMN style TEXT")
     }
 
     /** Apps that require biometrics to open, version 13. */
@@ -123,9 +125,11 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
 
     fun load(): HomeLayout? = readableDatabase.run {
         var grid = Grid.Default
-        val (pageCount, hiddenPages, todaySet) = rawQuery("SELECT page_count, hidden_pages, today_set, grid FROM meta", null).use { c ->
+        var style = HomeStyle.Ios
+        val (pageCount, hiddenPages, todaySet) = rawQuery("SELECT page_count, hidden_pages, today_set, grid, style FROM meta", null).use { c ->
             if (!c.moveToFirst()) return null
             grid = Grid.fromId(c.getString(3))
+            style = HomeStyle.fromId(c.getString(4))
             Triple(c.getInt(0), c.getInt(1), c.getInt(2) != 0)
         }
         val today = if (!todaySet) null else rawQuery("SELECT app_widget_id, provider, user_serial, size, built_in FROM today ORDER BY ord", null).use { c ->
@@ -199,7 +203,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 while (c.moveToNext()) add(AppKey(c.getString(0), c.getLong(1)))
             }
         }
-        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden, today, grid, locked)
+        HomeLayout(pageCount, items + folderItems + shortcutItems + widgetItems, offHome, folders, hiddenPages, widgets, hidden, today, grid, locked, style)
     }
 
     fun save(layout: HomeLayout) = writableDatabase.run {
@@ -219,6 +223,7 @@ class LayoutStore(context: Context) : SQLiteOpenHelper(context, "layout.db", nul
                 put("id", 0); put("page_count", layout.pageCount); put("hidden_pages", layout.hiddenPages)
                 put("today_set", if (layout.today != null) 1 else 0)
                 put("grid", layout.grid.id)
+                put("style", layout.style.id)
             })
             layout.today?.forEachIndexed { i, w ->
                 insertOrThrow("today", null, ContentValues().apply {

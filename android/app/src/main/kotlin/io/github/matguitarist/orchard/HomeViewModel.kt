@@ -275,6 +275,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(showLabels = show) }
     }
 
+    /** Settings › Home Screen Style (S-060): only the look changes; every app keeps its cell. */
+    fun setStyle(style: io.github.matguitarist.orchard.data.HomeStyle) {
+        change { it.copy(style = style) }
+    }
+
     /** Settings › Home Screen Grid: every page is laid out again on [grid], in the same order. */
     fun setGrid(grid: io.github.matguitarist.orchard.data.Grid) {
         change { LayoutPlanner.regrid(it, grid) }

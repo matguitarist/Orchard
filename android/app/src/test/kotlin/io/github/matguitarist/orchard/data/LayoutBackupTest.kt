@@ -35,6 +35,7 @@ class LayoutBackupTest {
         ),
         hidden = setOf(app("game")),
         locked = setOf(app("bank"), app("maps")),
+        style = HomeStyle.OneUi,
     )
     private val appearance = LayoutBackup.Appearance(
         IconStyle(shape = IconShape.Circle, look = IconLook.Tinted, tint = 0xFF336699.toInt(), size = IconSize.Large),
@@ -119,5 +120,14 @@ class LayoutBackupTest {
         val decoded = LayoutBackup.decode(raw)
         assertEquals(null, decoded.categories)
         assertEquals(null, decoded.iconChoices)
+    }
+
+    /** S-060: the style travels with the layout; a backup from before it opens as iOS. */
+    @Test fun theStyleComesBackAndOlderBackupsAreIos() {
+        val json = LayoutBackup.encode(layout, appearance, ::ref, profileOf)
+        assertEquals(HomeStyle.OneUi, LayoutBackup.decode(json).layout.style)
+        val older = org.json.JSONObject(json).apply { remove("style") }.toString()
+        assertEquals(HomeStyle.Ios, LayoutBackup.decode(older).layout.style)
+        assertEquals(HomeStyle.OneUi, roundTrip(listOf(app("maps"), app("mail"))).layout.style)
     }
 }

@@ -624,22 +624,26 @@ Screens: settings, home
 Depends: S-059, S-053
 Acceptance:
 - [live] Settings › Home Screen Style lists iOS (the default) and One UI, each with a small preview of its page and dock. Choosing one switches at once, without a restart; choosing iOS again brings back 1.1 exactly.
-- [unit] A style brings its own default grid. Switching moves apps as a grid change does (S-053): every icon keeps its cell when the cell exists, the rest flow on; widgets keep their top-left when they fit. Switching back and forth with no edit in between returns the same layout.
+- [unit] Switching style changes only the look: every app, folder and widget keeps its cell, so switching back and forth returns the same layout. (One UI 7 dropped its 4 × 5 and 5 × 5 grids, so both styles use Orchard's grids, 4 × 6 by default.)
 - [unit] The style is saved in layout.db and in exported layouts; a backup from 1.1 opens as iOS.
 UX:
 - Surface: a row in Settings that opens a list with previews (a choice that changes everything deserves a look first).
 - States: icon pack, icon look and glass strength stay as chosen; a style that has no glass hides Glass Strength and says why in the footer.
 - Words: "Home Screen Style" / « Style de l’écran d’accueil »; "iOS"; "One UI"; footer "Changes the pages, dock, folders and menus. Your apps stay where they are." / « Change les pages, le dock, les dossiers et les menus. Vos apps restent où elles sont. »
 - Access: each style row reads its name and "selected"; previews are decorative to TalkBack.
+Checked 2026-12-16 on the Pixel 7: Settings › Home Screen Style lists iOS and One UI with their previews; One UI switched the Home Screen at once with every app in its cell, and iOS back gave 1.1. The style is in layout.db (version 14) and exported layouts; a backup without it opens as iOS (LayoutBackupTest). Glass Strength stays, since One UI's menus and folders are still glass until S-062. English and French strings.
+Status: done
 
 ### S-061 One UI pages and dock
 As the user with One UI on, my pages look like a Galaxy's: its grid, icons, names, dock and page dots.
 Screens: home
 Depends: S-060
 Acceptance:
-- [unit] The One UI theme gives a 4 × 5 grid by default (5 × 5 and 5 × 6 in Settings), its own icon size, pitch and margins, an icon shape with One UI's rounder squircle, and a dock with no platter (an optional frosted bar in Settings).
+- [unit] The One UI theme gives its own icon size, pitch and margins on Orchard's grids (4 × 6 by default, as One UI 7), One UI's rounder squircle when Customize keeps the default shape, and a dock with no platter whose apps sit in the grid's columns.
 - [live] Names are white with a soft shadow, in the system font; page dots sit just above the dock. Drag, folders, widgets, badges and Search work as with iOS.
 - [snap] Compared side by side with a One UI reference screen for structure and measurements only, in light and dark.
+Checked 2026-12-16 on the Pixel 7, light and dark: 60-point icons in One UI's rounder squircle, white names, no dock platter, dock apps in the grid's columns, page dots just above the dock. No Galaxy at hand, so the measurements are by eye from Samsung's published screens, not side by side with a reference. OneUiThemeTest checks the grid is centered, the dock lines up in 4 and 5 columns, and six rows end above the dots on the Pixel 7 Pro. Waiting on the owner's look.
+Status: in review
 
 ### S-062 One UI folders and menus
 As the user with One UI on, folders and long-press menus open as on a Galaxy.

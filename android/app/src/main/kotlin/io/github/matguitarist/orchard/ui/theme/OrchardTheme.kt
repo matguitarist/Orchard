@@ -4,12 +4,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontFamily
 import io.github.matguitarist.orchard.data.Grid
+import io.github.matguitarist.orchard.data.HomeStyle
 
-/** The Home Screen a style copies (S-059). iOS is the only one until One UI (S-060). */
-enum class HomeStyle { Ios }
+/** What a surface is made of: iOS's Liquid Glass, or nothing at all (One UI's bare dock and page dots). */
+enum class Material { LiquidGlass, None }
 
-/** What a surface is made of. One UI's frosted panels come with S-061. */
-enum class Material { LiquidGlass }
+/** Under the pages: iOS's Search pill that turns into dots while the pages move, or One UI's dots alone. */
+enum class PageIndicator { SearchPill, Dots }
 
 /** The surfaces a theme dresses; each can be made of its own [Material]. */
 enum class Surface { Dock, Pill, Folder, FolderPanel, FolderTitle, Menu, MenuButton, Sheet, Alert, Widget, LibraryTile, LibraryPanel, SearchField, ClearIcon, EditPages, Today }
@@ -34,9 +35,13 @@ class OrchardTheme(
     val motion: ThemeMotion,
     val type: ThemeType,
     val appsScreen: AppsScreen,
+    val pageIndicator: PageIndicator,
     private val materials: (Surface) -> Material,
 ) {
     fun material(surface: Surface): Material = materials(surface)
+
+    /** Whether anything is Liquid Glass, so Settings › Glass Strength has something to change. */
+    val usesGlass: Boolean get() = Surface.entries.any { material(it) == Material.LiquidGlass }
 
     /** The style's measurements on this screen. */
     fun metrics(screenWidthDp: Float, navBarDp: Float, grid: Grid, screenHeightDp: Float, safeTopDp: Float): HomeMetrics =
@@ -50,8 +55,30 @@ class OrchardTheme(
             motion = ThemeMotion.Ios,
             type = ThemeType(label = null),
             appsScreen = AppsScreen.Library,
+            pageIndicator = PageIndicator.SearchPill,
             materials = { Material.LiquidGlass },
         )
+
+        /**
+         * One UI 7 and 8, by eye from Samsung's published screens (S-061): a 4 × 6 grid of rounder squircles, a dock with
+         * no platter whose apps line up with the grid's columns, and page dots just above it. Menus, folders and the
+         * Apps screen keep iOS's for now (S-062, S-063); so does the motion (S-064).
+         */
+        val OneUi = OrchardTheme(
+            style = HomeStyle.OneUi,
+            spec = MetricSpec.OneUi,
+            shapes = ThemeShapes(OrchardShapes.OneUiIcon, OrchardShapes.Dock, OrchardShapes.FolderPanel, OrchardShapes.LibraryPanel),
+            motion = ThemeMotion.Ios,
+            type = ThemeType(label = null),
+            appsScreen = AppsScreen.Library,
+            pageIndicator = PageIndicator.Dots,
+            materials = { if (it == Surface.Dock || it == Surface.Pill) Material.None else Material.LiquidGlass },
+        )
+
+        fun of(style: HomeStyle): OrchardTheme = when (style) {
+            HomeStyle.Ios -> Ios
+            HomeStyle.OneUi -> OneUi
+        }
     }
 }
 

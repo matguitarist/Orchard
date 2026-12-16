@@ -33,7 +33,7 @@ class HomeMetrics(
     val columnPitch: Dp = pt(pitchPt)
     /** Whatever the columns leave, split evenly: 34.85 pt on iOS. */
     val sideMargin: Dp = pt((spec.referenceWidth - (grid.columns - 1) * pitchPt - iconPt) / 2)
-    val gridTopBelowSafeArea: Dp = pt(32f)
+    val gridTopBelowSafeArea: Dp = pt(spec.gridTop)
     /** 3 pt on iOS; 7 pt here, where the names sat too close under the icons. */
     val labelGap: Dp = pt(7f)
     val labelHeight: Dp = pt(19.7f)
@@ -97,9 +97,9 @@ class HomeMetrics(
     }
 
     /** Dock icons: 68 pt images 96 pt apart, centered, vertically centered in the 117.3 pt dock frame. */
-    val dockIconPitch: Dp = pt(96f)
+    val dockIconPitch: Dp = pt(if (grid.columns > 4 && spec.dockIconPitch == spec.columnPitch) pitchPt else spec.dockIconPitch)
     /** From the dock icon's bottom to the screen's bottom edge: 956 − (821.7 + (117.3 + 68) ÷ 2). */
-    val dockIconBottom: Dp = pt(41.65f + (spec.icon - iconPt) / 2) + bottomLift.dp
+    val dockIconBottom: Dp = pt(spec.dockInset + (spec.dockHeight - iconPt) / 2) + bottomLift.dp
 
     /** Left edge of the dock icon in [slot] when the dock holds [count] apps. */
     fun dockIconLeft(slot: Int, count: Int): Dp =

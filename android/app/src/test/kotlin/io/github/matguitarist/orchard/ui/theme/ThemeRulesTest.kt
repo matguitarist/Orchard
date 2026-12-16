@@ -1,5 +1,6 @@
 package io.github.matguitarist.orchard.ui.theme
 
+import io.github.matguitarist.orchard.data.HomeStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
