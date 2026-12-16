@@ -603,10 +603,78 @@ Acceptance:
 Checked 2026-11-27 on the Pixel 7 (input motionevent): Calculator dragged from the Utilities tile, Clock from search ("clock") and Files from the opened Utilities tile each landed where dropped; Add to Home Screen put Clock on page 1's first free cell. An app already on the Home Screen moves from where it was (Files left its folder). Menu checked in light and dark, English and French ("Ajouter à l’écran d’accueil").
 Status: done
 
+## M9 Themes (1.2)
+Orchard learns to wear another phone's Home Screen. iOS stays the default and looks exactly as in 1.1; One UI is the second style and proves the theme holds. Styles copy a look, never assets: no Samsung, Microsoft or Apple icons, fonts, wallpapers or brand text, and the system font or Inter stands in for theirs.
+
+### S-059 Gather the look into one theme
+As the user, nothing changes, but every screen now takes its sizes, shapes, materials, type and motion from one theme, so a second style is a new theme and not a fork of every screen.
+Screens: home, folders, app-library, menus, alerts, widgets, today, search
+Depends: none
+Acceptance:
+- [unit] `OrchardTheme` holds the metrics (today's HomeMetrics), the shapes (icon, dock, folder, widget, menu, alert), the material of each surface (Liquid Glass, frosted, flat), the label and title type, the springs, and which apps screen the style uses. The iOS theme gives exactly today's numbers (HomeMetricsTest unchanged).
+- [unit] No screen reads HomeMetrics, OrchardShapes or a spring constant directly: a check in the tests fails on any use outside ui/theme.
+- [snap] Home, edit mode, a folder, the App Library, a menu, an alert, Today and Search match their 1.1 screenshots in light and dark.
+- [live] Cold start and page swipes are as fast as in 1.1 (tools/benchmark-android.sh, within noise).
+
+### S-060 Choose a Home Screen style
+As the user, I pick a style in Settings › Home Screen Style and the whole Home Screen changes, keeping my apps where they are.
+Screens: settings, home
+Depends: S-059, S-053
+Acceptance:
+- [live] Settings › Home Screen Style lists iOS (the default) and One UI, each with a small preview of its page and dock. Choosing one switches at once, without a restart; choosing iOS again brings back 1.1 exactly.
+- [unit] A style brings its own default grid. Switching moves apps as a grid change does (S-053): every icon keeps its cell when the cell exists, the rest flow on; widgets keep their top-left when they fit. Switching back and forth with no edit in between returns the same layout.
+- [unit] The style is saved in layout.db and in exported layouts; a backup from 1.1 opens as iOS.
+UX:
+- Surface: a row in Settings that opens a list with previews (a choice that changes everything deserves a look first).
+- States: icon pack, icon look and glass strength stay as chosen; a style that has no glass hides Glass Strength and says why in the footer.
+- Words: "Home Screen Style" / « Style de l’écran d’accueil »; "iOS"; "One UI"; footer "Changes the pages, dock, folders and menus. Your apps stay where they are." / « Change les pages, le dock, les dossiers et les menus. Vos apps restent où elles sont. »
+- Access: each style row reads its name and "selected"; previews are decorative to TalkBack.
+
+### S-061 One UI pages and dock
+As the user with One UI on, my pages look like a Galaxy's: its grid, icons, names, dock and page dots.
+Screens: home
+Depends: S-060
+Acceptance:
+- [unit] The One UI theme gives a 4 × 5 grid by default (5 × 5 and 5 × 6 in Settings), its own icon size, pitch and margins, an icon shape with One UI's rounder squircle, and a dock with no platter (an optional frosted bar in Settings).
+- [live] Names are white with a soft shadow, in the system font; page dots sit just above the dock. Drag, folders, widgets, badges and Search work as with iOS.
+- [snap] Compared side by side with a One UI reference screen for structure and measurements only, in light and dark.
+
+### S-062 One UI folders and menus
+As the user with One UI on, folders and long-press menus open as on a Galaxy.
+Screens: folders, menus, alerts
+Depends: S-061
+Acceptance:
+- [live] A closed folder shows a tinted rounded square with the first apps inside; open, it is a large centered panel over a blurred page, with its name on top and a choice of folder colors.
+- [live] A long press opens One UI's frosted card: shortcuts as a list, then App info, Select and Remove as a row of icons. Alerts are bottom cards with full-width buttons.
+- [unit] The folder color is saved with the folder and in exported layouts; iOS ignores it.
+UX:
+- Words: "Folder color" / « Couleur du dossier »; "Select" / « Sélectionner »; "App info" / « Infos sur l’app »
+
+### S-063 One UI Apps screen
+As the user with One UI on, a swipe up opens an Apps screen of pages A to Z with a search bar, instead of the App Library page.
+Screens: app-library, home
+Depends: S-061
+Acceptance:
+- [live] A swipe up anywhere on a page opens Apps over a blurred wallpaper; pages turn sideways, with dots. The search bar on top uses Orchard's Search (S-049, S-055). A swipe down or Home closes it.
+- [unit] Apps are sorted A to Z by name in the phone's language (French accents sorted as letters), or in my own order once I drag one; hidden apps stay hidden; work and private apps have their own tabs, as in S-042.
+- [live] Dragging an app out of Apps puts it on a page, as S-058 does from the App Library.
+UX:
+- Words: "Apps" / « Applications »; "Search" / « Rechercher »; "Sort: A to Z / Custom" / « Trier : de A à Z / Personnalisé »
+
+### S-064 One UI motion
+As the user with One UI on, things move as on a Galaxy: quicker, smoother, with little bounce.
+Screens: home, folders, app-library
+Depends: S-061
+Acceptance:
+- [unit] The One UI theme's springs are stiffer and damped further than iOS's; Remove animations (S-039) still turns both off.
+- [live] Opening a folder or Apps, turning pages and dropping an icon feel smooth on the Pixel 7, with no dropped frames in tools/benchmark-android.sh.
+
 ## Later
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.
 - Swipe home into the icon, again: a control test with Lawnchair on Android 17, and the icon surface and finish callback in the reply (S-009 finding).
+- More styles on the theme from M9, one story each when chosen: Nothing OS (black and white, dot-matrix type, monochrome icons from the Tinted look), classic iOS 6 (glossy icons, linen, a shiny dock), Pixel and Material You (wallpaper colors, search bar at the bottom).
+- Windows Phone: its own launcher rather than an Orchard style. Live tiles in a vertical scroll, no dock or pages, and an A to Z list to the right are a different Home Screen; it could reuse Orchard's data layer (apps, icons, widgets, backups) once that is a library.
 
 ## Dropped
 - Fake lock screen: reviewers say it fights the real one.
