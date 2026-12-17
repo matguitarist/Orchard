@@ -52,8 +52,10 @@ fun RemoveAlert(
     val title = stringResource(R.string.remove_title, app.label)
     val ink = if (look.dark) Color.White else Color.Black
     val shape = RoundedCornerShape(metrics.alertCorner)
-    val bottom = LocalOrchardTheme.current.alertLayout == AlertLayout.Bottom
-    Box((if (bottom) modifier.fillMaxWidth() else modifier.width(metrics.alertWidth)).semantics { paneTitle = title }) {
+    val layout = LocalOrchardTheme.current.alertLayout
+    // Buttons side by side in One UI's and Material's alerts; One UI's spans the screen.
+    val bottom = layout != AlertLayout.Centered
+    Box((if (layout == AlertLayout.Bottom) modifier.fillMaxWidth() else modifier.width(metrics.alertWidth)).semantics { paneTitle = title }) {
         Platter(Surface.Alert, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), shape))
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -98,8 +100,10 @@ fun RemoveWidgetAlert(
     val title = stringResource(R.string.widget_remove_title, label)
     val ink = if (look.dark) Color.White else Color.Black
     val shape = RoundedCornerShape(metrics.alertCorner)
-    val bottom = LocalOrchardTheme.current.alertLayout == AlertLayout.Bottom
-    Box((if (bottom) modifier.fillMaxWidth() else modifier.width(metrics.alertWidth)).semantics { paneTitle = title }) {
+    val layout = LocalOrchardTheme.current.alertLayout
+    // Buttons side by side in One UI's and Material's alerts; One UI's spans the screen.
+    val bottom = layout != AlertLayout.Centered
+    Box((if (layout == AlertLayout.Bottom) modifier.fillMaxWidth() else modifier.width(metrics.alertWidth)).semantics { paneTitle = title }) {
         Platter(Surface.Alert, look.wallpaper, look.wallpaperX, look.frosted, look.dark, shape, metrics.glassBlur, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(if (look.dark) Color.Black.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.6f), shape))
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

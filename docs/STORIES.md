@@ -681,12 +681,41 @@ Acceptance:
 Checked 2026-12-16: ThemeMotion.OneUi has every spring at least as stiff and as damped as iOS's (0.75 or more) and every timed curve no longer (OneUiThemeTest); Remove animations still swaps zooms for the fade in either style. tools/benchmark-android.sh gained swipePagesOneUi (the benchmark copy starts in a style from its launch): frame CPU P50 3.8, P90 5.9, P99 9.5 ms, overrun P99 −0.2 ms, so no dropped frames; iOS frosted P50 4.9, P90 7.2, P99 11.4; tinted P50 4.0, P90 5.9, P99 20.1. How it feels waits for the owner.
 Status: in review
 
+### S-065 Pixel style
+As the user, I choose Pixel in Settings › Home Screen Style and my Home Screen looks like a Pixel's.
+Screens: home, folders, app-library, settings
+Depends: S-064
+Acceptance:
+- [live] Round icons, the date over the first page, no dock platter, a search bar under the dock that opens Search, page dots only while the pages move; measured against the Pixel Launcher on the owner's Pixel 7 Pro.
+- [live] Menus, folders, sheets and alerts are Material You panels in the wallpaper's colors (Android 12 and later), light and dark; menus are a list with icons first; alerts are dialogs with their buttons side by side.
+- [live] A swipe up opens an app drawer that scrolls, with tabs for the work profile and private space; a swipe down from its top closes it.
+- [unit] Six rows fit above the dots on a 412 × 892 dp screen; with Settings › Home Screen Grid's new 4 × 5, rows sit 112 dp apart, as the Pixel's.
+UX:
+- Words: "Pixel" / « Pixel »; "4 × 5" / « 4 × 5 »
+- No Google logo, font or icon: the bar shows a magnifier and "Search".
+Checked 2026-12-16 on the Pixel 7 Pro, side by side with its own Pixel Launcher (opened directly, the Home role untouched): home, menu, drawer, dark. Real icons are 61 dp and names 14 sp; Orchard's are 58 and 13 so six rows fit. PixelNothingThemeTest and GridTest pass.
+Status: in review
+
+### S-066 Nothing style
+As the user, I choose Nothing in Settings › Home Screen Style and my Home Screen looks like Nothing OS.
+Screens: home, folders, app-library, settings
+Depends: S-064
+Acceptance:
+- [live] Round icons drawn in black and white everywhere (pages, dock, folders, Apps, Search, menus), the current page's dot in red, no dock platter.
+- [live] Menus, folders, sheets and alerts are plain solid panels, near black in dark and near white in light; alerts are dialogs; the app drawer scrolls.
+- [unit] The theme's materials, filter and accent; six rows fit above the dots.
+UX:
+- Words: "Nothing" / « Nothing »
+- None of Nothing's fonts, icons or wallpapers.
+Checked 2026-12-16 on the Pixel 7 Pro: home, drawer, menu and remove alert, light and dark.
+Status: in review
+
 ## Later
 - One UI Apps screen: a custom order (Sort: A to Z / Custom), dragging apps within Apps in its own edit mode (from S-063).
 - Draw an app's growth out of its icon before the system's open (from S-038), kept only if it doesn't feel slower than the system's 155 ms.
 - XL (4 × 6) sizes and more built-in widgets (weather, photos), after S-047.
 - Swipe home into the icon, again: a control test with Lawnchair on Android 17, and the icon surface and finish callback in the reply (S-009 finding).
-- More styles on the theme from M9, one story each when chosen: Nothing OS (black and white, dot-matrix type, monochrome icons from the Tinted look), classic iOS 6 (glossy icons, linen, a shiny dock), Pixel and Material You (wallpaper colors, search bar at the bottom).
+- More styles on the theme from M9, one story each when chosen: classic iOS 6 (glossy icons, linen, a shiny dock). Pixel and Nothing are S-065 and S-066.
 - Windows Phone: its own launcher rather than an Orchard style. Live tiles in a vertical scroll, no dock or pages, and an A to Z list to the right are a different Home Screen; it could reuse Orchard's data layer (apps, icons, widgets, backups) once that is a library.
 
 ## Dropped

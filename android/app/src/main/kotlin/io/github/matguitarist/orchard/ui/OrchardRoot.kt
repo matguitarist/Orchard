@@ -67,12 +67,23 @@ fun OrchardRoot(
     val theme = io.github.matguitarist.orchard.ui.theme.OrchardTheme.of(state.layout.style)
     val iconShape = if (state.iconStyle.shape == io.github.matguitarist.orchard.data.IconShape.Squircle) theme.shapes.icon else state.iconStyle.shape.composeShape()
     val badges = io.github.matguitarist.orchard.system.BadgeListener.badges.collectAsStateWithLifecycle()
+    // Material You's colors from the wallpaper, for the Pixel style's panels (S-065).
+    val tonal = remember(context, systemDark) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            io.github.matguitarist.orchard.ui.theme.TonalColors(
+                androidx.compose.material3.dynamicLightColorScheme(context).surfaceContainerHigh,
+                androidx.compose.material3.dynamicDarkColorScheme(context).surfaceContainerHigh,
+            )
+        } else io.github.matguitarist.orchard.ui.theme.TonalColors.Neutral
+    }
     CompositionLocalProvider(
         io.github.matguitarist.orchard.ui.theme.LocalOrchardTheme provides theme,
         LocalBadges provides badges,
         LocalLockedApps provides state.layout.locked,
         LocalIconShape provides iconShape,
         LocalIconClip provides if (state.iconStyle.pack != null) RectangleShape else iconShape,
+        io.github.matguitarist.orchard.ui.theme.LocalIconFilter provides theme.iconFilter,
+        io.github.matguitarist.orchard.ui.theme.LocalTonalColors provides tonal,
         LocalTintPreview provides tintPreview,
         LocalTiltLight provides rememberTiltLight(),
         LocalGlassStrength provides state.glassStrength,

@@ -36,8 +36,8 @@ class HomeMetrics(
     val gridTopBelowSafeArea: Dp = pt(spec.gridTop)
     /** 3 pt on iOS; 7 pt here, where the names sat too close under the icons. */
     val labelGap: Dp = pt(7f)
-    val labelHeight: Dp = pt(19.7f)
-    val labelFont: TextUnit = (if (grid.columns > 4) 11f else 12f).let { (it * scale).sp }
+    val labelHeight: Dp = pt(19.7f * spec.labelSize / 12f)
+    val labelFont: TextUnit = (if (grid.columns > 4) spec.labelSize - 1f else spec.labelSize).let { (it * scale).sp }
 
     /** Corner radius of the continuous icon shape. */
     val iconCorner: Dp = pt(iconPt * spec.iconCornerRatio)
@@ -60,6 +60,9 @@ class HomeMetrics(
     val dockHeight: Dp = pt(spec.dockHeight)
     val dockSideInset: Dp = pt(spec.dockInset)
     val dockBottomInset: Dp = pt(spec.dockInset) + bottomLift.dp
+    /** Pixel's search bar under the dock (S-065): zero high in other styles. */
+    val searchBarHeight: Dp = pt(spec.searchBar)
+    val searchBarBottom: Dp = pt(spec.searchBarInset) + bottomLift.dp
     /** Blur of the glass, by eye against the reference. */
     val glassBlur: Dp = pt(14f)
     /** The clearer glass of the dock, the pill and Clear icons, which shows the lensing (S-036), by eye against 01-home. */
@@ -87,10 +90,10 @@ class HomeMetrics(
     val alertWidth: Dp = pt(300f)
     val alertCorner: Dp = pt(34f)
     /**
-     * 108.67 pt on iOS. More rows than 6 share what's between the grid's top and the page dots, leaving
-     * [spec.rowGap] under the last name; never more than iOS's pitch.
+     * 108.67 pt on iOS. Rows that don't fit at the style's pitch (seven anywhere, six on a Pixel) share what's
+     * between the grid's top and the page dots, leaving [spec.rowGap] under the last name; never more than the pitch.
      */
-    val rowPitch: Dp = if (grid.rows <= 6 || screenHeightDp <= 0f) pt(spec.rowPitch) else {
+    val rowPitch: Dp = if (screenHeightDp <= 0f) pt(spec.rowPitch) else {
         val room = screenHeightDp - safeTopDp - gridTopBelowSafeArea.value - pillBottom.value - dotsHeight.value
         val last = iconSize.value + labelGap.value + labelHeight.value + pt(spec.rowGap).value
         minOf(pt(spec.rowPitch).value, (room - last) / (grid.rows - 1)).dp
@@ -124,8 +127,11 @@ class HomeMetrics(
 
     companion object {
         /** How far to raise the dock so its bottom clears the navigation bar by [NAV_GAP] dp. */
-        fun liftFor(screenWidthDp: Float, navBarDp: Float, spec: MetricSpec = MetricSpec.Ios): Float =
-            (navBarDp + NAV_GAP - spec.dockInset * screenWidthDp / spec.referenceWidth).coerceAtLeast(0f)
+        fun liftFor(screenWidthDp: Float, navBarDp: Float, spec: MetricSpec = MetricSpec.Ios): Float {
+            // What sits lowest clears the bar: the dock, or Pixel's search bar under it.
+            val lowest = if (spec.searchBar > 0f) spec.searchBarInset else spec.dockInset
+            return (navBarDp + NAV_GAP - lowest * screenWidthDp / spec.referenceWidth).coerceAtLeast(0f)
+        }
         const val NAV_GAP = 4f
     }
 }

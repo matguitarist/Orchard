@@ -333,6 +333,10 @@ fun HomeScreen(
                     }
                     // Each page draws into its own layer, so sliding it only moves the layer.
                     Box(Modifier.fillMaxSize().graphicsLayer().padding(top = safeTop + metrics.gridTopBelowSafeArea)) {
+                        // Pixel's date, over the first page (S-065).
+                        if (index == 0 && LocalOrchardTheme.current.glance) {
+                            Glance(metrics, Modifier.offset(y = -metrics.gridTopBelowSafeArea).height(metrics.gridTopBelowSafeArea).padding(start = metrics.sideMargin))
+                        }
                         shown.page(index).forEach { item ->
                             if (item.key in hidden || !c.drawable(item.key, shown)) return@forEach
                             key(item.key) {
@@ -370,6 +374,15 @@ fun HomeScreen(
                         .height(metrics.dockHeight)
                         .graphicsLayer { alpha = 1f - libraryShare() },
                 )
+                // Pixel's search bar, under the dock (S-065).
+                if (metrics.searchBarHeight.value > 0f) {
+                    HomeSearchBar(
+                        look, metrics, onClick = { if (!editing) c.spotlight = true },
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(start = metrics.sideMargin, end = metrics.sideMargin, bottom = metrics.searchBarBottom),
+                    )
+                }
                 // The dock fades away on the App Library, and its icons stop answering there: they stay composed but
                 // unplaced, so coming back doesn't build them again.
                 val dock = shown.dock
@@ -423,7 +436,7 @@ private fun HomePill(c: HomeController, editing: Boolean, look: GlassLook, metri
         currentPage = pager.currentPage,
         position = { pager.currentPage + pager.currentPageOffsetFraction },
         // In edit mode the page dots replace the pill, as on iOS; One UI has only the dots.
-        showDots = showDots || editing || LocalOrchardTheme.current.pageIndicator == PageIndicator.Dots,
+        showDots = showDots || editing || LocalOrchardTheme.current.pageIndicator != PageIndicator.SearchPill,
         onPage = { scope.launch { pager.animateScrollToPage(it) } },
         onSearch = { if (!editing) c.spotlight = true },
         wallpaper = look.wallpaper,
@@ -431,7 +444,11 @@ private fun HomePill(c: HomeController, editing: Boolean, look: GlassLook, metri
         frosted = look.frosted,
         dark = look.dark,
         metrics = metrics,
-        modifier = modifier,
+        // Pixel's dots show only while the pages move, and in edit mode.
+        modifier = if (LocalOrchardTheme.current.pageIndicator == PageIndicator.DotsWhileMoving) {
+            val shown by animateFloatAsState(if (showDots || editing) 1f else 0f, LocalOrchardTheme.current.motion.pillMorph.spec(), label = "dotsShown")
+            modifier.graphicsLayer { alpha = shown }
+        } else modifier,
     )
 }
 

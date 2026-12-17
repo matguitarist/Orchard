@@ -215,6 +215,7 @@ fun LibraryIcon(
     Image(
         app.icon,
         contentDescription = label,
+        colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current,
         modifier = modifier
             .onPlaced { placed[0] = it }
             .graphicsLayer { alpha = if (pressed) 0.6f else 1f }
@@ -253,6 +254,7 @@ private fun MiniCluster(apps: List<AppEntry>, metrics: HomeMetrics, description:
             Image(
                 app.icon,
                 contentDescription = null,
+                colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current,
                 modifier = Modifier
                     .offset(((i % 2) * (MINI + MINI_GAP) * s).dp, ((i / 2) * (MINI + MINI_GAP) * s).dp)
                     .size((MINI * s).dp)

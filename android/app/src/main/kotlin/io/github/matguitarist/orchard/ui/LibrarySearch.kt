@@ -244,7 +244,7 @@ internal fun AppRow(app: AppEntry, metrics: HomeMetrics, onLongPress: (androidx.
             .semantics(mergeDescendants = true) { contentDescription = label },
     ) {
         Image(
-            app.icon, contentDescription = null,
+            app.icon, contentDescription = null, colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current,
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .offset(x = (29 * s).dp)

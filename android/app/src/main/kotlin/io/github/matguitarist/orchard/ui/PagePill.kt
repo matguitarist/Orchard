@@ -126,10 +126,12 @@ private fun Dots(pageCount: Int, position: () -> Float, onPage: (Int) -> Unit, m
                     .size(metrics.dotSize)
                     .clickable(remember { MutableInteractionSource() }, indication = null) { onPage(page) },
             ) {
+                val accent = LocalOrchardTheme.current.dotAccent
                 Canvas(Modifier.matchParentSize()) {
-                    // The current page's dot is white; it fades to the others' grey as the page slides away.
+                    // The current page's dot is white (Nothing: red); it fades to the others' grey as the page slides away.
                     val near = (1f - abs(position() - page)).coerceIn(0f, 1f)
-                    drawCircle(Color.White.copy(alpha = 0.35f + 0.65f * near))
+                    if (accent == null) drawCircle(Color.White.copy(alpha = 0.35f + 0.65f * near))
+                    else drawCircle(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.35f), accent, near))
                 }
             }
         }

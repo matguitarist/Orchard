@@ -139,5 +139,37 @@ class ThemeMotion(
             groupFade = Timed(180),
             stackDots = Timed(200),
         )
+
+        /**
+         * Material motion for Pixel and Nothing (S-065, S-066): quick and settled, little bounce, emphasized curves
+         * around 300 ms for what grows and 200 ms for what fades; by eye from Google's motion guidelines.
+         */
+        val Material = ThemeMotion(
+            pageSettle = Springy(1f, 550f),
+            folderOpen = Springy(0.9f, 300f),
+            folderClose = Springy(1f, 380f),
+            fade = Timed(150),
+            itemMove = Springy(1f, 600f),
+            flightJoin = Springy(0.9f, 600f),
+            flightLand = Springy(0.95f, 600f),
+            flightReject = Springy(0.75f, 600f),
+            todaySettle = Springy(1f, 500f),
+            rubberBand = Springy(1f, 400f),
+            iconOutline = Springy(0.85f, 600f),
+            iconRelease = Timed(150),
+            jiggle = Timed(560, LinearEasing),
+            pillMorph = Timed(150),
+            fadeIn = Timed(200),
+            fadeOut = Timed(150),
+            quickFadeIn = Timed(150),
+            quickFadeOut = Timed(100),
+            slideIn = Timed(300),
+            slideOut = Timed(200),
+            scaleIn = Timed(250),
+            scaleOut = Timed(200),
+            crossfadeOut = Timed(100),
+            groupFade = Timed(200),
+            stackDots = Timed(200),
+        )
     }
 }

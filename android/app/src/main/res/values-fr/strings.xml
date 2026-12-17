@@ -42,6 +42,8 @@
     <string name="settings_style">Style de l’écran d’accueil</string>
     <string name="settings_style_footer">Change les pages, le dock et les points des pages. Vos apps restent où elles sont.</string>
     <string name="style_ios">iOS</string>
+    <string name="style_pixel">Pixel</string>
+    <string name="style_nothing">Nothing</string>
     <string name="apps_title">Applications</string>
     <string name="apps_search">Rechercher</string>
     <string name="apps_tab_personal">Personnel</string>
@@ -53,7 +55,7 @@
     <string name="folder_color_blue">Bleu</string>
     <string name="folder_color_purple">Violet</string>
     <string name="folder_color_pink">Rose</string>
-    <string name="settings_style_footer_no_glass">Change les pages, le dock et les points des pages. Vos apps restent où elles sont. One UI n’a pas de verre : l’intensité du verre est masquée.</string>
+    <string name="settings_style_footer_no_glass">Change les pages, le dock et les points des pages. Vos apps restent où elles sont. Ce style n’a pas de verre : l’intensité du verre est masquée.</string>
     <string name="style_one_ui">One UI</string>
     <string name="settings_grid">Grille de l’écran d’accueil</string>
     <string name="settings_grid_size">%1$d × %2$d</string>

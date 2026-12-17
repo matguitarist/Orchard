@@ -5,7 +5,7 @@ package io.github.matguitarist.orchard.data
  * (layout.db version 14) and in exported layouts; anything older is iOS.
  */
 enum class HomeStyle(val id: String) {
-    Ios("ios"), OneUi("oneui");
+    Ios("ios"), OneUi("oneui"), Pixel("pixel"), Nothing("nothing");
 
     companion object {
         fun fromId(id: String?): HomeStyle = entries.firstOrNull { it.id == id } ?: Ios

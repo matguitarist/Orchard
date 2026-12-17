@@ -406,6 +406,15 @@ private fun StylePreview(theme: OrchardTheme, modifier: Modifier) {
         val corner = androidx.compose.ui.geometry.CornerRadius(icon * spec.iconCornerRatio)
         val left = (w - 3 * spec.columnPitch * scale - icon) / 2
         val tile = Color.White.copy(alpha = 0.9f)
+        // Pixel's search bar under the dock.
+        if (spec.searchBar > 0f) {
+            drawRoundRect(
+                Color.White.copy(alpha = 0.55f),
+                topLeft = androidx.compose.ui.geometry.Offset(w * 0.12f, h - (spec.searchBarInset + spec.searchBar) * scale),
+                size = androidx.compose.ui.geometry.Size(w * 0.76f, spec.searchBar * scale),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(spec.searchBar * scale / 2),
+            )
+        }
         for (row in 0 until 4) for (column in 0 until 4) {
             drawRoundRect(
                 tile,
@@ -442,7 +451,7 @@ private fun StylePreview(theme: OrchardTheme, modifier: Modifier) {
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(h * 0.02f),
             )
         } else {
-            for (dot in -1..1) drawCircle(Color.White.copy(alpha = if (dot == -1) 1f else 0.5f), radius = w * 0.025f, center = androidx.compose.ui.geometry.Offset(w / 2 + dot * w * 0.08f, indicatorY))
+            for (dot in -1..1) drawCircle(if (dot == -1) theme.dotAccent ?: Color.White else Color.White.copy(alpha = 0.5f), radius = w * 0.025f, center = androidx.compose.ui.geometry.Offset(w / 2 + dot * w * 0.08f, indicatorY))
         }
     }
 }
@@ -450,6 +459,8 @@ private fun StylePreview(theme: OrchardTheme, modifier: Modifier) {
 private val HomeStyle.label: Int get() = when (this) {
     HomeStyle.Ios -> R.string.style_ios
     HomeStyle.OneUi -> R.string.style_one_ui
+    HomeStyle.Pixel -> R.string.style_pixel
+    HomeStyle.Nothing -> R.string.style_nothing
 }
 
 @Composable

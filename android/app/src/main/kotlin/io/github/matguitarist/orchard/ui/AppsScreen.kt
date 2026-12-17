@@ -24,6 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import io.github.matguitarist.orchard.ui.theme.AppsLayout
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,12 +103,19 @@ fun AppsScreen(
             AppsList.sorted(AppsList.of(apps.values.toList(), tab, hidden, { it.key }, { it.profile })) { it.label }
         }
         val pages = AppsList.pages(list, columns * APPS_ROWS)
+        // Pixel's and Nothing's drawers scroll; a swipe down closes them only from the top of the list.
+        val scroll = LocalOrchardTheme.current.appsLayout == AppsLayout.Scroll
+        val grid = rememberLazyGridState()
         Box(
             Modifier
                 .fillMaxSize()
                 .semantics { paneTitle = title }
                 // Down closes; up is left to Android's gesture bar.
-                .verticalSwipe(enabled = { c.categoryMenu == null }, takesUp = { false }, onSwipe = { up -> if (!up) c.appsOpen = false }),
+                .verticalSwipe(
+                    enabled = { c.categoryMenu == null && (!scroll || (grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0)) },
+                    takesUp = { false },
+                    onSwipe = { up -> if (!up) c.appsOpen = false },
+                ),
         ) {
             Platter(Surface.LibraryPanel, look.wallpaper, look.wallpaperX, look.frosted, look.dark, RectangleShape, metrics.glassBlur, Modifier.matchParentSize(), clip = false)
             Column(Modifier.fillMaxSize().padding(top = safeTop + 12.dp).navigationBarsPadding()) {
@@ -143,6 +156,17 @@ fun AppsScreen(
                                 .clickable(role = Role.Button) { c.actions.setProfileLocked(tab.profile, false) }
                                 .padding(horizontal = 24.dp, vertical = 14.dp),
                         )
+                    }
+                } else if (scroll) {
+                    LazyVerticalGrid(
+                        GridCells.Fixed(columns),
+                        Modifier.weight(1f).fillMaxWidth(),
+                        state = grid,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                    ) {
+                        items(list, key = { it.key.toString() }) { app ->
+                            AppCell(c, app, ink, metrics, Modifier.height(metrics.iconSize + 48.dp))
+                        }
                     }
                 } else {
                     key(tab) {
@@ -186,23 +210,27 @@ private fun AppsPage(c: HomeController, apps: List<AppEntry>, columns: Int, ink:
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 12.dp)) {
         apps.chunked(columns).let { rows -> rows + List(APPS_ROWS - rows.size) { emptyList() } }.forEach { row ->
             Row(Modifier.weight(1f).fillMaxWidth()) {
-                row.forEach { app ->
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        LibraryIcon(app, c::open, Modifier.size(metrics.iconSize), onLongPress = { a, r -> c.categoryMenu = CategoryMenu(a, r) })
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            app.label,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            style = TextStyle(color = ink, fontSize = (metrics.labelFont.value / LocalDensity.current.fontScale).sp, fontFamily = LocalOrchardTheme.current.type.label),
-                            modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {},
-                        )
-                    }
-                }
+                row.forEach { app -> AppCell(c, app, ink, metrics, Modifier.weight(1f).fillMaxHeight()) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** An app on the Apps screen: its icon, which opens it or, held, its menu; its name under it in the screen's ink. */
+@Composable
+private fun AppCell(c: HomeController, app: AppEntry, ink: Color, metrics: HomeMetrics, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        LibraryIcon(app, c::open, Modifier.size(metrics.iconSize), onLongPress = { a, r -> c.categoryMenu = CategoryMenu(a, r) })
+        Spacer(Modifier.height(6.dp))
+        Text(
+            app.label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            style = TextStyle(color = ink, fontSize = (metrics.labelFont.value / LocalDensity.current.fontScale).sp, fontFamily = LocalOrchardTheme.current.type.label),
+            modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {},
+        )
     }
 }
 

@@ -35,6 +35,12 @@ class MetricSpec(
     val dockIconPitch: Float,
     /** From the safe area's bottom to the first row's icon top. */
     val gridTop: Float,
+    /** A search bar under the dock, this high (Pixel, S-065); 0 for none. */
+    val searchBar: Float = 0f,
+    /** From the screen's bottom (above the navigation bar) to the search bar. */
+    val searchBarInset: Float = 0f,
+    /** The names under the icons, in points: 12 on iOS. */
+    val labelSize: Float = 12f,
 ) {
     companion object {
         val Ios = MetricSpec(
@@ -83,6 +89,58 @@ class MetricSpec(
             // The dock's apps sit in the grid's columns.
             dockIconPitch = 100f,
             gridTop = 24f,
+        )
+
+        /**
+         * Android 16's Pixel Launcher, measured from its screenshots on the owner's Pixel 7 Pro (412 dp) on 2026-12-16
+         * (S-065): round icons 61 dp across, 97 apart, 14 sp names, the date over the first page, no dock platter, and a
+         * 50 dp search bar 48 dp from the bottom, 23 dp under the dock's icons. Icons at 58 and names at 13 here, so six
+         * rows still fit; with five, rows sit 112 apart as the Pixel's.
+         */
+        val Pixel = MetricSpec(
+            referenceWidth = 412f,
+            icon = 58f,
+            iconCornerRatio = 0.5f,
+            columnPitch = 97f,
+            // Pixel's five rows; six share what's left (HomeMetrics.rowPitch).
+            rowPitch = 112f,
+            dockHeight = 80f,
+            dockCorner = 0f,
+            // The dock's icons end 23 above the search bar: 44 + 50 + 23 − (80 − 58) ÷ 2.
+            dockInset = 106f,
+            widgetOutset = 4f,
+            fiveColumnIcon = 0.88f,
+            fiveColumnMargin = 20f,
+            rowGap = 8f,
+            // The dots show only while the pages move, just over the dock; edit mode's Edit and Done clear its icons.
+            pillDrop = 32f,
+            dockIconPitch = 97f,
+            gridTop = 72f,
+            searchBar = 50f,
+            searchBarInset = 44f,
+            labelSize = 13f,
+        )
+
+        /**
+         * Nothing OS 3 (412 dp), by eye from Nothing's published screens (S-066): round icons in black and white, no
+         * dock platter, page dots above the dock.
+         */
+        val Nothing = MetricSpec(
+            referenceWidth = 412f,
+            icon = 58f,
+            iconCornerRatio = 0.5f,
+            columnPitch = 98f,
+            rowPitch = 108f,
+            dockHeight = 96f,
+            dockCorner = 0f,
+            dockInset = 8f,
+            widgetOutset = 4f,
+            fiveColumnIcon = 0.86f,
+            fiveColumnMargin = 18f,
+            rowGap = 8f,
+            pillDrop = 24f,
+            dockIconPitch = 98f,
+            gridTop = 28f,
         )
     }
 }

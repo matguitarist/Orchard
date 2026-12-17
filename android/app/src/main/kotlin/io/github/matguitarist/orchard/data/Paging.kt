@@ -5,7 +5,8 @@ package io.github.matguitarist.orchard.data
  * picks another. The layout keeps its grid: its cells mean nothing without it.
  */
 enum class Grid(val id: String, val columns: Int, val rows: Int) {
-    FourBySix("4x6", 4, 6), FourBySeven("4x7", 4, 7), FiveBySix("5x6", 5, 6), FiveBySeven("5x7", 5, 7);
+    // 4 × 5 is the Pixel's own grid (S-065).
+    FourByFive("4x5", 4, 5), FourBySix("4x6", 4, 6), FourBySeven("4x7", 4, 7), FiveBySix("5x6", 5, 6), FiveBySeven("5x7", 5, 7);
 
     val cells: Int get() = columns * rows
 

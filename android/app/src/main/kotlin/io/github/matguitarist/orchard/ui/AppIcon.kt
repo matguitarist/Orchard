@@ -119,7 +119,7 @@ fun AppIcon(
         highlighted = highlighted,
         badge = badge,
         badgeDotOnly = locked,
-    ) { imageModifier -> Image(app.icon, contentDescription = null, modifier = imageModifier) }
+    ) { imageModifier -> Image(app.icon, contentDescription = null, modifier = imageModifier, colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current) }
 }
 
 /**

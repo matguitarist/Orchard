@@ -24,6 +24,9 @@ val LocalIconShape = staticCompositionLocalOf<Shape> { OrchardShapes.Icon }
  */
 val LocalIconClip = staticCompositionLocalOf<Shape> { OrchardShapes.Icon }
 
+/** Drawn over app icon images: the theme's [OrchardTheme.iconFilter] (Nothing's black and white, S-066). */
+val LocalIconFilter = staticCompositionLocalOf<androidx.compose.ui.graphics.ColorFilter?> { null }
+
 /**
  * Tinted's live preview (S-033): while a slider moves, icons drawn in [rendered] show [target] through a color
  * matrix. Snapshot state read only inside graphicsLayer, so a drag redraws layers without recomposing the screen.

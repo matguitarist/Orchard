@@ -58,4 +58,13 @@ class GridTest {
         assertEquals(1, after.hiddenPages)
         assertTrue(after.items.all { (it.place as Place.Cell).page == (before.placeOf(it.key) as Place.Cell).page })
     }
+
+    /** S-065: going to the Pixel's 4 × 5 keeps every app, in the same order. */
+    @Test fun fourByFiveKeepsEveryApp() {
+        val before = apps(30)
+        val after = LayoutPlanner.regrid(before, Grid.FourByFive)
+        assertEquals(Grid.FourByFive, after.grid)
+        assertEquals(before.items.map { it.key }, after.items.sortedBy { (it.place as Place.Cell).let { c -> c.page * 100 + c.y * 10 + c.x } }.map { it.key })
+        assertEquals(Grid.FourByFive, Grid.fromId("4x5"))
+    }
 }

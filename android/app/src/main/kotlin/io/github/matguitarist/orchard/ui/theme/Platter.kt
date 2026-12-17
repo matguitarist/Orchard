@@ -54,6 +54,9 @@ fun Platter(
             Box(Modifier.matchParentSize().then(if (clip) Modifier.clip(shape) else Modifier).background(tint.copy(alpha = 0.55f)))
         }
         Material.Frosted -> FrostedPlatter(wallpaper, wallpaperX, frosted, dark, shape, blur, modifier, clip, tint)
+        Material.Tonal -> LocalTonalColors.current.let { SolidPlatter(if (dark) it.dark else it.light, shape, modifier, tint) }
+        // Nothing's panels: near black on dark, near white on light.
+        Material.Solid -> SolidPlatter(if (dark) Color(0xFF1B1B1D) else Color(0xFFF2F2F2), shape, modifier, tint)
         // Nothing drawn, but the space is kept, so what sits on it stays where it was.
         Material.None -> Box(modifier)
     }
@@ -117,6 +120,26 @@ private fun FrostedPlatter(
         if (tint != null) Box(Modifier.matchParentSize().background(tint.copy(alpha = if (dark) 0.5f else 0.6f)))
     }
 }
+
+/** A panel of one color: Material You's tonal surface, or Nothing's plain one; [tint] over it. */
+@Composable
+private fun SolidPlatter(color: Color, shape: Shape, modifier: Modifier, tint: Color?) {
+    Box(modifier.background(color, shape)) {
+        if (tint != null) Box(Modifier.matchParentSize().background(tint.copy(alpha = 0.6f), shape))
+    }
+}
+
+/**
+ * Material You's panel colors (S-065): the system's surface container, drawn from the wallpaper, in light and dark.
+ * OrchardRoot reads them from Android 12 and later; before, or in tests, a neutral grey.
+ */
+class TonalColors(val light: Color, val dark: Color) {
+    companion object {
+        val Neutral = TonalColors(Color(0xFFECE6EE), Color(0xFF2B2930))
+    }
+}
+
+val LocalTonalColors = androidx.compose.runtime.staticCompositionLocalOf { TonalColors.Neutral }
 
 /** One UI blurs what's behind its panels more than iOS's glass does. */
 private const val FROST_BLUR = 1.8f

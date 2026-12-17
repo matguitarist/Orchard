@@ -102,6 +102,8 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
         val iconRow = LocalOrchardTheme.current.menuLayout == MenuLayout.ShortcutsThenIcons
         val actions = if (iconRow) rows.filter { it.glyph != null } else emptyList()
         val listed = if (iconRow) rows.filter { it.glyph == null } else rows
+        // Material's menu (Pixel): icons at the start of each row, no lines between rows, 15 sp text.
+        val material = LocalOrchardTheme.current.menuLayout == MenuLayout.IconsFirst
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             if (title != null) {
                 Text(
@@ -111,34 +113,42 @@ fun GlassMenu(rows: List<MenuRow>, look: GlassLook, metrics: HomeMetrics, modifi
                 )
             }
             listed.forEachIndexed { i, row ->
-                if (i > 0 || title != null) HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = ink.copy(alpha = 0.15f))
+                if ((i > 0 || title != null) && !material) HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = ink.copy(alpha = 0.15f))
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = maxOf(metrics.menuRow, 48.dp))
                         .clickable(enabled = row.onClick != null, role = Role.Button) { row.onClick?.invoke() }
                         .semantics { selected = row.checked }
-                        .padding(start = if (checks) 40.dp else 16.dp, end = 16.dp),
+                        .padding(start = if (checks || material) 40.dp else 16.dp, end = 16.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     val rowColor = if (row.destructive) MenuDestructiveRed else ink
                     val rowAlpha = if (row.onClick != null) 1f else 0.35f
                     if (row.checked) CheckMark(rowColor, Modifier.offset(x = (-26).dp).size(14.dp))
-                    if (row.icon != null) {
+                    if (material) {
+                        // Material puts the icon first, in the start padding.
+                        val at = Modifier.align(Alignment.CenterStart).offset(x = (-28).dp)
+                        if (row.icon != null) {
+                            Image(row.icon, contentDescription = null, modifier = at.size(20.dp).clip(LocalOrchardTheme.current.shapes.icon), colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current)
+                        } else if (row.glyph != null) {
+                            MenuGlyphIcon(row.glyph, rowColor.copy(alpha = rowAlpha * 0.9f), at.size(18.dp))
+                        }
+                    } else if (row.icon != null) {
                         // A shortcut's icon sits at the end of its row, as on iOS (S-018).
-                        Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(LocalOrchardTheme.current.shapes.icon))
+                        Image(row.icon, contentDescription = null, modifier = Modifier.align(Alignment.CenterEnd).size(24.dp).clip(LocalOrchardTheme.current.shapes.icon), colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current)
                     } else if (row.glyph != null) {
                         MenuGlyphIcon(row.glyph, rowColor.copy(alpha = rowAlpha * 0.9f), Modifier.align(Alignment.CenterEnd).size(20.dp))
                     }
                     Text(
                         row.label,
-                        modifier = Modifier.padding(end = if (row.icon != null || row.glyph != null) 36.dp else 0.dp),
+                        modifier = Modifier.padding(end = if (!material && (row.icon != null || row.glyph != null)) 36.dp else 0.dp),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
                             color = rowColor.copy(alpha = rowAlpha),
                             // iOS menus use 17 pt text and follow the text size setting.
-                            fontSize = (17f * metrics.scale).sp,
+                            fontSize = ((if (material) 15f else 17f) * metrics.scale).sp,
                             fontWeight = FontWeight.Normal,
                         ),
                     )
@@ -243,12 +253,14 @@ fun GlassCapsuleButton(
     ) {
         Box(Modifier.widthIn(min = metrics.topButtonWidth).height(height), contentAlignment = Alignment.Center) {
             Platter(Surface.MenuButton, look.wallpaper, look.wallpaperX, look.frosted, look.dark, RoundedCornerShape(50), metrics.glassBlur, Modifier.matchParentSize())
+            // White on glass; on an opaque light panel (Pixel, Nothing), dark.
+            val opaque = LocalOrchardTheme.current.material(Surface.MenuButton).let { it == io.github.matguitarist.orchard.ui.theme.Material.Tonal || it == io.github.matguitarist.orchard.ui.theme.Material.Solid }
             Text(
                 label,
                 maxLines = 1,
                 modifier = Modifier.padding(horizontal = 12.dp),
                 style = TextStyle(
-                    color = Color.White,
+                    color = if (opaque && !look.dark) Color(0xFF1C1B1F) else Color.White,
                     fontSize = (metrics.labelFont.value * 1.1f / fontScale).sp,
                     fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
                 ),

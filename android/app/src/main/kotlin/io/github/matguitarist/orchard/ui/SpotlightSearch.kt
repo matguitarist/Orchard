@@ -221,7 +221,7 @@ private fun Suggestions(apps: List<AppEntry>, metrics: HomeMetrics, onOpen: (App
                 Modifier.width((84 * s).dp).clickable(role = Role.Button) { onOpen(app, null) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Image(app.icon, contentDescription = null, modifier = Modifier.size((60 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current))
+                Image(app.icon, contentDescription = null, modifier = Modifier.size((60 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current), colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current)
                 Text(
                     app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (6 * s).dp),
                     style = TextStyle(color = SearchInk, fontSize = (12 * s / fontScale).sp, textAlign = TextAlign.Center),
@@ -264,7 +264,7 @@ private fun ShortcutRow(shortcut: ShortcutEntry, app: String?, metrics: HomeMetr
     val s = metrics.scale
     ResultRow(if (app != null) "${shortcut.label} · $app" else shortcut.label, metrics, onOpen) {
         val icon = shortcut.icon
-        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size((52 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current))
+        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size((52 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current), colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current)
         else Box(Modifier.size((52 * s).dp).clip(CircleShape).background(Color(0xFF8E8E93)))
     }
 }
@@ -285,7 +285,7 @@ private fun WebRow(query: String, metrics: HomeMetrics, onSearch: () -> Unit) {
 private fun SettingRow(page: SettingsPage, icon: ImageBitmap?, metrics: HomeMetrics, onOpen: () -> Unit) {
     val s = metrics.scale
     ResultRow(page.label, metrics, onOpen) {
-        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size((52 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current))
+        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size((52 * s).dp).clip(io.github.matguitarist.orchard.ui.theme.LocalIconClip.current), colorFilter = io.github.matguitarist.orchard.ui.theme.LocalIconFilter.current)
         else Box(Modifier.size((52 * s).dp).clip(CircleShape).background(Color(0xFF8E8E93)))
     }
 }
